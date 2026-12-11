@@ -1,0 +1,21 @@
+Waterfall is a minimal, one-handed launcher. Your favorite apps sit in one list within reach of your thumb, and every other app is one slide along the alphabet at the edge of the screen.
+
+It has no ads, no tracking, no accounts and <b>no internet permission</b>. Every feature is free.
+
+<b>Features</b>
+<ul>
+<li><b>Alphabet strip</b>: slide your thumb along the letters to jump through your apps, then slide inward to pick one and let go to open it.</li>
+<li><b>Fast search</b>: forgiving matching, ranked by the apps you use; a calculator, timers, phone numbers, web addresses, Android settings pages and web search with shortcuts such as ".w" for Wikipedia.</li>
+<li><b>Header</b>: clock, date, battery, next alarm and calendar event, and media controls with the app's own like and save buttons. Rearrange them and add widgets above or below.</li>
+<li><b>Notification previews</b> under your favorites, and dots on apps.</li>
+<li><b>Built-in Arcticons</b> line icons, with matching line icons generated for apps the set doesn't cover. Icon packs, greyscale and themed icons are supported too, or turn icons off.</li>
+<li><b>Animation-free mode</b> for older and low-end phones.</li>
+<li>Folders, hidden apps, renaming, widgets with live previews, list or grid layout, gestures, left-handed layout, fonts and colours.</li>
+<li>Work profiles and Android 15 Private Space.</li>
+<li><b>Automatic backups</b> to a folder you choose, plus export and import.</li>
+</ul>
+
+<b>Permissions</b>
+Waterfall asks for notification access (previews and media controls), calendar access and an accessibility service (only to lock the screen) only if you turn those features on. The accessibility service reads no screen content.
+
+Waterfall includes code adapted from KISS Launcher and Fokus Launcher, and the Arcticons icons by Arcticons-Team (CC BY-SA 4.0). It is not affiliated with Niagara Launcher.

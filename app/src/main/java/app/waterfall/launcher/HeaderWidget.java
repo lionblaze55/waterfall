@@ -1,0 +1,415 @@
+/*
+ * Waterfall Launcher
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package app.waterfall.launcher;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.content.ContentUris;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.provider.AlarmClock;
+import android.provider.CalendarContract;
+import android.text.TextUtils;
+import android.text.format.DateFormat;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextClock;
+import android.widget.TextView;
+
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * The built-in home screen blocks: the clock, the date and battery row, the "at a glance" row
+ * (next alarm, next event) and the now-playing controls. Each is a separate view so the home
+ * screen can place them in any order among the user's widgets. Their on/off switches are in
+ * Waterfall settings.
+ *
+ * Type follows the shared scale in {@link Look}: one big clock, and one style for everything else
+ * in the header, as Fokus and Niagara do.
+ */
+final class HeaderWidget {
+    /** Taps that need the home screen (it can ask which clock app to use). */
+    interface Host {
+        /** Opens the user's clock app, asking which one first if that isn't settled yet. */
+        void openClock();
+    }
+
+    static final String CLOCK = "clock", DATE = "date", GLANCE = "glance", MEDIA = "media";
+    static final String[] BUILT_INS = {CLOCK, DATE, GLANCE, MEDIA};
+
+    private final Context ctx;
+    private final Look look;
+    private final Prefs prefs;
+    private final Host host;
+
+    final TextClock clock;
+    final LinearLayout dateRow, glanceRow;
+    final MediaView media;
+    private final TextClock date;
+    private final TextView dateDivider, battery, alarm, glanceDivider, event;
+
+    private String eventLine;
+    private long eventId = -1, eventBegin, lastEventQuery;
+
+    HeaderWidget(Context c, Look look, Prefs prefs, Host host) {
+        this.ctx = c;
+        this.host = host;
+        this.look = look;
+        this.prefs = prefs;
+        int g = look.mirrored ? Gravity.RIGHT : Gravity.LEFT;
+
+        clock = new TextClock(c);
+        clock.setFormat12Hour("h:mm");
+        clock.setFormat24Hour("H:mm");
+        look.style(clock, Look.CLOCK_SP, look.text, true);
+        clock.setLetterSpacing(-0.02f);
+        clock.setIncludeFontPadding(false);
+        clock.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0); // lines up with the padded items below
+        clock.setGravity(g);
+        clock.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                HeaderWidget.this.host.openClock();
+            }
+        });
+        tappable(clock);
+
+        dateRow = row(g);
+        date = new TextClock(c);
+        String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd");
+        date.setFormat12Hour(pattern);
+        date.setFormat24Hour(pattern);
+        item(date);
+        date.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openCalendar(-1, System.currentTimeMillis());
+            }
+        });
+        dateDivider = divider();
+        battery = item(new TextView(c));
+        battery.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                start(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY), "Couldn’t open battery settings");
+            }
+        });
+        dateRow.addView(date);
+        dateRow.addView(dateDivider);
+        dateRow.addView(battery);
+
+        glanceRow = row(g);
+        alarm = item(new TextView(c));
+        alarm.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openAlarm();
+            }
+        });
+        glanceDivider = divider();
+        event = item(new TextView(c));
+        event.setSingleLine(true);
+        event.setEllipsize(TextUtils.TruncateAt.END);
+        event.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (eventId >= 0) openCalendar(eventId, eventBegin);
+            }
+        });
+        glanceRow.addView(alarm);
+        glanceRow.addView(glanceDivider);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        glanceRow.addView(event, elp);
+
+        media = new MediaView(c, look);
+    }
+
+    /** A horizontal row of header items; right-to-left in the left-handed layout. */
+    private LinearLayout row(int g) {
+        LinearLayout r = new LinearLayout(ctx);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(g | Gravity.CENTER_VERTICAL);
+        if (look.mirrored) r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        return r;
+    }
+
+    /** Every header item shares one style: the header size in the medium weight. */
+    private <T extends TextView> T item(T t) {
+        look.style(t, Look.HEADER_SP, look.text, true);
+        int h = Ui.dp(ctx, 6);
+        t.setPadding(h, Ui.dp(ctx, 4), h, Ui.dp(ctx, 4));
+        tappable(t);
+        return t;
+    }
+
+    /** A soft highlight while pressed, so it's clear the tap landed. */
+    private void tappable(View v) {
+        v.setBackground(Ui.pressable(Ui.withAlpha(look.text, 0.18f), Ui.dpf(ctx, 12)));
+    }
+
+    /** The faint "|" between items on the same row, as Fokus Launcher draws it. */
+    private TextView divider() {
+        TextView d = new TextView(ctx);
+        look.style(d, Look.HEADER_SP, Ui.withAlpha(look.text, 0.45f), false);
+        d.setText("|");
+        int p = Ui.dp(ctx, 10);
+        d.setPadding(p, 0, p, 0);
+        return d;
+    }
+
+    /** The view for a built-in block id, or null. */
+    View view(String id) {
+        if (CLOCK.equals(id)) return clock;
+        if (DATE.equals(id)) return dateRow;
+        if (GLANCE.equals(id)) return glanceRow;
+        if (MEDIA.equals(id)) return media;
+        return null;
+    }
+
+    /** The name of a built-in block, for its long-press menu. */
+    static String label(String id) {
+        if (CLOCK.equals(id)) return "Clock";
+        if (DATE.equals(id)) return "Date and battery";
+        if (GLANCE.equals(id)) return "Next alarm and event";
+        if (MEDIA.equals(id)) return "Media controls";
+        return "Widget";
+    }
+
+    /** Whether the block shows anything right now (switched on and has content). */
+    boolean visible(String id) {
+        View v = view(id);
+        return v != null && v.getVisibility() == View.VISIBLE;
+    }
+
+    /** Recomputes battery, alarm and event. Cheap enough for every minute and battery change. */
+    void refresh() {
+        clock.setVisibility(prefs.b(Prefs.SHOW_CLOCK, true) ? View.VISIBLE : View.GONE);
+        boolean showDate = prefs.b(Prefs.SHOW_DATE, true), showBattery = prefs.b(Prefs.SHOW_BATTERY, true);
+        date.setVisibility(showDate ? View.VISIBLE : View.GONE);
+        battery.setVisibility(showBattery ? View.VISIBLE : View.GONE);
+        dateDivider.setVisibility(showDate && showBattery ? View.VISIBLE : View.GONE);
+        dateRow.setVisibility(showDate || showBattery ? View.VISIBLE : View.GONE);
+        if (showBattery) battery.setText(batteryText());
+        renderGlance();
+
+        final boolean wantEvent = prefs.b(Prefs.SHOW_EVENT, false)
+                && ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED;
+        if (!wantEvent) {
+            eventLine = null;
+            eventId = -1;
+            renderGlance();
+            return;
+        }
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastEventQuery < 30000L) return; // calendar queries are slow; 30 s is fresh enough
+        lastEventQuery = nowMs;
+        WaterfallApp.self.io.execute(new Runnable() {
+            @Override
+            public void run() {
+                final Object[] found = queryEvent();
+                WaterfallApp.self.main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        eventLine = (String) found[0];
+                        eventId = (Long) found[1];
+                        eventBegin = (Long) found[2];
+                        renderGlance();
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * "56%", "56% charging" or "100% full", read from the sticky battery broadcast (no receiver
+     * needed).
+     */
+    private String batteryText() {
+        try {
+            Intent b = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b != null) {
+                int level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                int status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                if (level >= 0 && scale > 0) {
+                    String s = Math.round(level * 100f / scale) + "%";
+                    if (status == BatteryManager.BATTERY_STATUS_CHARGING) s += " charging";
+                    else if (status == BatteryManager.BATTERY_STATUS_FULL) s += " full";
+                    return s;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
+    /**
+     * Fills the alarm and event items and hides the row when both are empty. Alarms more than a
+     * week away are left out.
+     */
+    private void renderGlance() {
+        String alarmText = null;
+        if (prefs.b(Prefs.SHOW_ALARM, true)) {
+            try {
+                AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                AlarmManager.AlarmClockInfo next = am.getNextAlarmClock();
+                long now = System.currentTimeMillis();
+                if (next != null && next.getTriggerTime() > now
+                        && next.getTriggerTime() - now < 7L * 24L * 3600L * 1000L) {
+                    alarmText = "Alarm " + formatWhen(ctx, next.getTriggerTime(), now);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        alarm.setText(alarmText == null ? "" : alarmText);
+        alarm.setVisibility(alarmText == null ? View.GONE : View.VISIBLE);
+        event.setText(eventLine == null ? "" : eventLine);
+        event.setVisibility(eventLine == null ? View.GONE : View.VISIBLE);
+        glanceDivider.setVisibility(alarmText != null && eventLine != null ? View.VISIBLE : View.GONE);
+        glanceRow.setVisibility(alarmText != null || eventLine != null ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * The next timed (not all-day) calendar event in the next 36 hours: {title line, event id,
+     * start time}. Background thread.
+     */
+    private Object[] queryEvent() {
+        String line = null;
+        long id = -1, begin = 0;
+        Cursor cur = null;
+        try {
+            long now = System.currentTimeMillis();
+            Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
+            ContentUris.appendId(b, now);
+            ContentUris.appendId(b, now + 36L * 3600L * 1000L);
+            cur = ctx.getContentResolver().query(b.build(),
+                    new String[]{CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN,
+                            CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_ID,
+                            CalendarContract.Instances.END},
+                    null, null, CalendarContract.Instances.BEGIN + " ASC");
+            while (cur != null && cur.moveToNext()) {
+                if (cur.getInt(2) != 0) continue;
+                if (cur.getLong(4) <= now) continue;
+                String title = cur.getString(0);
+                begin = cur.getLong(1);
+                id = cur.getLong(3);
+                if (title == null || title.trim().length() == 0) title = "Event";
+                line = title.trim() + " " + formatWhen(ctx, begin, now);
+                break;
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (cur != null) cur.close();
+        }
+        return new Object[]{line, Long.valueOf(line == null ? -1 : id), Long.valueOf(begin)};
+    }
+
+    /**
+     * "7:30" for times in the next 20 hours, "Tue 7:30" further out, in the phone's 12 or 24 hour
+     * style.
+     */
+    private static String formatWhen(Context c, long when, long now) {
+        String time = DateFormat.getTimeFormat(c).format(new Date(when));
+        if (when - now > 20L * 3600L * 1000L) return DateFormat.format("EEE", when) + " " + time;
+        return time;
+    }
+
+    // ---- taps ---------------------------------------------------------------------------------
+
+    /** Starts an activity, or shows {@code failure} as a toast if no app can handle it. */
+    private void start(Intent i, String failure) {
+        try {
+            ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) {
+            Ui.toast(ctx, failure);
+        }
+    }
+
+    /** Opens the chosen clock app if there is one; otherwise the alarm in the app that set it. */
+    private void openAlarm() {
+        if (prefs.s(Prefs.CLOCK_APP, "").length() > 0) {
+            host.openClock();
+            return;
+        }
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            AlarmManager.AlarmClockInfo next = am.getNextAlarmClock();
+            if (next != null && next.getShowIntent() != null) {
+                next.getShowIntent().send();
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        host.openClock();
+    }
+
+    private static final String[] CLOCK_PACKAGES = {
+            "com.google.android.deskclock", "com.sec.android.app.clockpackage", "com.android.deskclock",
+            "com.oneplus.deskclock", "com.coloros.alarmclock", "com.oplus.alarmclock", "com.miui.clock",
+            "com.huawei.deskclock", "com.motorola.blur.alarmclock", "com.lge.clock", "com.sonyericsson.organizer",
+            "org.fossify.clock", "com.simplemobiletools.clock",
+    };
+
+    /**
+     * Installed apps that look like clock apps: whatever handles "show alarms", "set an alarm" or
+     * "set a timer", plus well-known clock packages. Several can be installed at once.
+     */
+    static java.util.List<String> clockPackages(Context c) {
+        PackageManager pm = c.getPackageManager();
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        String[] actions = {AlarmClock.ACTION_SHOW_ALARMS, AlarmClock.ACTION_SET_ALARM, AlarmClock.ACTION_SET_TIMER};
+        for (String a : actions) {
+            try {
+                for (ResolveInfo ri : pm.queryIntentActivities(new Intent(a), 0)) {
+                    if (ri.activityInfo != null && !"android".equals(ri.activityInfo.packageName)) {
+                        out.add(ri.activityInfo.packageName);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        for (String p : CLOCK_PACKAGES) {
+            try {
+                if (pm.getLaunchIntentForPackage(p) != null) out.add(p);
+            } catch (Throwable ignored) {
+            }
+        }
+        out.remove(c.getPackageName());
+        return new java.util.ArrayList<>(out);
+    }
+
+    /**
+     * Opens an event ({@code id} >= 0) or the calendar at a time, falling back to any calendar app.
+     */
+    private void openCalendar(long id, long when) {
+        try {
+            Intent i;
+            if (id >= 0) {
+                i = new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id));
+                i.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, when);
+            } else {
+                Uri.Builder b = CalendarContract.CONTENT_URI.buildUpon().appendPath("time");
+                ContentUris.appendId(b, when);
+                i = new Intent(Intent.ACTION_VIEW, b.build());
+            }
+            ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) {
+            try {
+                ctx.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable t2) {
+                Ui.toast(ctx, "No calendar app found");
+            }
+        }
+    }
+}

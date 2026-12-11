@@ -1,0 +1,6 @@
+Arcticons by Arcticons-Team and contributors
+https://github.com/Arcticons-Team/Arcticons
+Commit: 9eaf5af2b768e03b2a5b760f54a523d14ba9662c
+Icons licensed under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Converted from SVG to a compact vector format by tools/arcticons/build_assets.py.
+15459 icons, 50995 app mappings.

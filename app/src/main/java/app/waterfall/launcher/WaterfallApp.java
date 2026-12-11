@@ -1,0 +1,141 @@
+/*
+ * Waterfall Launcher
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package app.waterfall.launcher;
+
+import android.app.ActivityManager;
+import android.app.Application;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Handler;
+import android.provider.Settings;
+import android.os.Looper;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * The process-wide state shared by every screen: settings, installed apps, icons, notifications,
+ * media and usage, plus the main-thread handler and the background thread pool.
+ */
+public class WaterfallApp extends Application {
+    static WaterfallApp self;
+
+    final Handler main = new Handler(Looper.getMainLooper());
+    /**
+     * Background work (icons, app loading, backups) runs at background priority so it never
+     * competes with scrolling and touch on phones with few, slow cores.
+     */
+    final ExecutorService io = Executors.newFixedThreadPool(
+            Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 1)),
+            new java.util.concurrent.ThreadFactory() {
+                private int n;
+
+                @Override
+                public Thread newThread(final Runnable r) {
+                    Thread t = new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                            r.run();
+                        }
+                    }, "waterfall-io-" + (++n));
+                    t.setDaemon(true);
+                    return t;
+                }
+            });
+
+    /** Wallpaper brightness, cached: asking for it can take a long time on slow phones. */
+    volatile Boolean wallpaperLight;
+
+    Prefs prefs;
+    IconCache icons;
+    NotifStore notifs;
+    MediaWatcher media;
+    AppRepo apps;
+    Usage usage;
+
+    /** Held strongly: SharedPreferences only keeps a weak reference to its listeners. */
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener backupWatcher =
+            new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
+                @Override
+                public void onSharedPreferenceChanged(android.content.SharedPreferences sp, String key) {
+                    if (AutoBackup.worthBackingUp(key)) AutoBackup.changed(WaterfallApp.this, prefs);
+                }
+            };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        self = this;
+        prefs = new Prefs(this);
+        icons = new IconCache(this);
+        notifs = new NotifStore();
+        media = new MediaWatcher(this);
+        usage = new Usage(prefs.sp);
+        prefs.sp.registerOnSharedPreferenceChangeListener(backupWatcher);
+        io.execute(new Runnable() {
+            @Override
+            public void run() {
+                AutoBackup.schedule(WaterfallApp.this, prefs);
+                SearchExtras.warmUp(WaterfallApp.this); // so the first search doesn't wait on the system
+            }
+        });
+        try {
+            registerReceiver(new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    wallpaperLight = null;
+                    prefs.version++; // let the home screen re-pick its text colour
+                }
+            }, new IntentFilter(Intent.ACTION_WALLPAPER_CHANGED));
+        } catch (Throwable ignored) {
+        }
+        apps = new AppRepo(this);
+        apps.reload();
+        // Work profile paused/resumed, Private Space locked/unlocked, profiles added/removed.
+        IntentFilter f = new IntentFilter();
+        for (String a : Profiles.CHANGE_ACTIONS) f.addAction(a);
+        try {
+            registerReceiver(new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    apps.reload();
+                }
+            }, f);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Animation-free mode defaults to on for low-RAM phones and when system animations are off. */
+    boolean lite() {
+        return prefs.b(Prefs.LITE, liteByDefault());
+    }
+
+    private Boolean liteDefault;
+
+    /**
+     * True on phones that report low RAM or a memory class of 128 MB or less, or when system
+     * animations are turned off. Worked out once.
+     */
+    boolean liteByDefault() {
+        if (liteDefault == null) {
+            boolean low = false;
+            try {
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                low = am.isLowRamDevice() || am.getMemoryClass() <= 128;
+            } catch (Throwable ignored) {
+            }
+            try {
+                float scale = Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+                if (scale == 0f) low = true;
+            } catch (Throwable ignored) {
+            }
+            liteDefault = Boolean.valueOf(low);
+        }
+        return liteDefault.booleanValue();
+    }
+}

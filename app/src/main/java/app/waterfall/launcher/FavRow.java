@@ -1,0 +1,301 @@
+/*
+ * Waterfall Launcher
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package app.waterfall.launcher;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.List;
+
+/**
+ * One row of the home list: an app or a folder, with an optional notification preview. Handles tap, long-press, swipe-to-open and drag-to-reorder itself.
+ */
+final class FavRow extends LinearLayout {
+
+    /** What a row asks the home screen to do: open, show menus, reorder, open a notification. */
+    interface Host {
+        void onRowTap(FavRow r);
+
+        void onRowMenu(FavRow r);
+
+        void onRowDragStart(FavRow r);
+
+        void onRowDragMove(FavRow r, float dy);
+
+        void onRowDragEnd(FavRow r);
+
+        void onRowNotification(FavRow r, NotifStore.Item item);
+    }
+
+    private static final int IDLE = 0, PENDING = 1, SWIPE = 2, MENU = 3, DRAG = 4, DEAD = 5;
+
+    final IconView icon;
+    final TextView label;
+    final TextView preview;
+
+    AppEntry app;
+    Prefs.Fav fav;
+    boolean draggable = true;
+
+    private final Look look;
+    private final Host host;
+    private final int slop;
+    private final float openDistance;
+    private int state = IDLE;
+    private float rx0, ry0, dragY0, lastRx, lastRy, menuRx, menuRy;
+    private NotifStore.Item shown;
+    private FolderIcon folderIcon;
+
+    private final Runnable longPress = new Runnable() {
+        @Override
+        public void run() {
+            if (state != PENDING) return;
+            state = MENU;
+            menuRx = lastRx;
+            menuRy = lastRy;
+            setPressed(false);
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            Ui.haptic(FavRow.this, HapticFeedbackConstants.LONG_PRESS);
+            host.onRowMenu(FavRow.this);
+        }
+    };
+
+    FavRow(Context c, Look look, Host host) {
+        super(c);
+        this.look = look;
+        this.host = host;
+        slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        openDistance = Ui.dpf(c, 56); // sideways swipe needed to open the app's menu (one row height)
+
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER_VERTICAL);
+        // Clickable rows ignore pressed state handed down by their parents.
+        setClickable(true);
+        int padV = Ui.dp(c, 9), padH = Ui.dp(c, 10);
+        setPadding(padH, padV, padH, padV);
+        setBackground(Ui.pressable(Ui.withAlpha(look.text, 0.16f), Ui.dpf(c, 16)));
+        setMinimumHeight(look.iconPx + padV * 2);
+
+        icon = new IconView(c);
+        LayoutParams ilp = new LayoutParams(look.iconPx, look.iconPx);
+
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(VERTICAL);
+        col.setGravity(look.mirrored ? Gravity.RIGHT : Gravity.LEFT);
+        LayoutParams clp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        int gap = look.hideIcons ? 0 : Ui.dp(c, 16);
+        if (look.mirrored) clp.rightMargin = gap;
+        else clp.leftMargin = gap;
+
+        label = new TextView(c);
+        look.style(label, look.labelSp, look.text, false);
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setIncludeFontPadding(false);
+        label.setGravity(look.mirrored ? Gravity.RIGHT : Gravity.LEFT);
+        col.addView(label, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        preview = new TextView(c);
+        look.style(preview, Look.CAPTION_SP, look.sub, false);
+        preview.setSingleLine(true);
+        scrolling(preview);
+        preview.setGravity(look.mirrored ? Gravity.RIGHT : Gravity.LEFT);
+        preview.setPadding(0, Ui.dp(c, 3), 0, 0);
+        preview.setVisibility(GONE);
+        preview.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (shown != null) FavRow.this.host.onRowNotification(FavRow.this, shown);
+            }
+        });
+        col.addView(preview, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+
+        if (look.mirrored) {
+            addView(col, clp);
+            if (!look.hideIcons) addView(icon, ilp);
+        } else {
+            if (!look.hideIcons) addView(icon, ilp);
+            addView(col, clp);
+        }
+    }
+
+    /**
+     * Text too long for the row pans slowly across (after a short pause, then loops) so the whole
+     * notification or track name can be read. Animation-free mode keeps a plain "…" instead.
+     */
+    private void scrolling(TextView t) {
+        if (look.lite) {
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            return;
+        }
+        t.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        t.setMarqueeRepeatLimit(-1);
+        t.setHorizontalFadingEdgeEnabled(true);
+        t.setFadingEdgeLength(Ui.dp(getContext(), 18));
+        t.setSelected(true); // a marquee only runs on a selected (or focused) view
+    }
+
+    /** Re-setting the same text would restart the pan from the beginning on every update. */
+    private static void setIfChanged(TextView t, CharSequence text) {
+        if (!TextUtils.equals(t.getText(), text)) t.setText(text);
+    }
+
+    /** @param f the favorites entry this row represents, or null for a temporary row */
+    void bindApp(AppEntry e, Prefs.Fav f) {
+        app = e;
+        fav = f;
+        draggable = f != null;
+        label.setText(e.label);
+        setContentDescription(e.label);
+        if (!look.hideIcons) WaterfallApp.self.icons.bind(icon, e);
+    }
+
+    /** Shows a folder: its name and a 2 by 2 preview of its first four apps. */
+    void bindFolder(Prefs.Fav f, List<AppEntry> members) {
+        app = null;
+        fav = f;
+        label.setText(f.name);
+        setContentDescription(f.name);
+        if (look.hideIcons) return;
+        folderIcon = new FolderIcon(Ui.withAlpha(look.text, 0.16f));
+        icon.setImageDrawable(folderIcon);
+        int n = Math.min(4, members.size());
+        for (int i = 0; i < n; i++) {
+            final int slot = i;
+            final FolderIcon target = folderIcon;
+            WaterfallApp.self.icons.load(members.get(i), new IconCache.Callback() {
+                @Override
+                public void onIcon(String key, Bitmap bmp) {
+                    target.set(slot, bmp);
+                }
+            });
+        }
+    }
+
+    /** Shows the newest notification under the label, or clears it. */
+    void setNotification(NotifStore.Item item, boolean showPreview, String prefix) {
+        shown = item;
+        boolean has = item != null;
+        if (look.hideIcons) {
+            CharSequence base = app != null ? app.label : (fav != null ? fav.name : "");
+            label.setText(has ? base + "  •" : base);
+        } else {
+            icon.setDot(has, look.accent);
+        }
+        if (has && showPreview) {
+            CharSequence line = item.line();
+            setIfChanged(preview, prefix == null ? line : prefix + " \u00b7 " + line);
+            preview.setVisibility(VISIBLE);
+        } else {
+            preview.setVisibility(GONE);
+        }
+    }
+
+    // ---- touch ----------------------------------------------------------------------------
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        float dir = look.mirrored ? -1f : 1f;
+        lastRx = e.getRawX();
+        lastRy = e.getRawY();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                rx0 = e.getRawX();
+                ry0 = e.getRawY();
+                state = PENDING;
+                drawableHotspotChanged(e.getX(), e.getY());
+                setPressed(true);
+                removeCallbacks(longPress);
+                postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
+                return true;
+
+            case MotionEvent.ACTION_MOVE: {
+                float dx = e.getRawX() - rx0, dy = e.getRawY() - ry0;
+                if (state == PENDING) {
+                    if (dx * dir > slop && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+                        state = SWIPE;
+                        removeCallbacks(longPress);
+                        setPressed(false);
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    } else if (Math.abs(dx) > slop * 3 || Math.abs(dy) > slop * 3 || e.getX() < -slop
+                            || e.getY() < -slop || e.getX() > getWidth() + slop
+                            || e.getY() > getHeight() + slop) {
+                        // Small jitter still counts as a tap; a real slide abandons it.
+                        state = DEAD;
+                        removeCallbacks(longPress);
+                        setPressed(false);
+                    }
+                } else if (state == MENU) {
+                    if (draggable && Math.hypot(lastRx - menuRx, lastRy - menuRy) > slop * 1.5f) {
+                        state = DRAG;
+                        dragY0 = e.getRawY();
+                        host.onRowDragStart(this);
+                    }
+                }
+                if (state == SWIPE) {
+                    // The row follows the finger at 60% speed and stops a little short of the
+                    // finger at the threshold, so it feels like it resists.
+                    float t = Math.max(0f, Math.min(openDistance * 1.6f, dx * dir)) * 0.6f;
+                    setTranslationX(t * dir);
+                } else if (state == DRAG) {
+                    host.onRowDragMove(this, e.getRawY() - dragY0);
+                }
+                return true;
+            }
+
+            case MotionEvent.ACTION_UP: {
+                int was = state;
+                finish();
+                if (was == PENDING) {
+                    host.onRowTap(this);
+                } else if (was == SWIPE) {
+                    if ((e.getRawX() - rx0) * dir > openDistance) {
+                        Ui.haptic(this, HapticFeedbackConstants.VIRTUAL_KEY);
+                        host.onRowMenu(this);
+                    }
+                } else if (was == DRAG) {
+                    host.onRowDragEnd(this);
+                }
+                return true;
+            }
+
+            case MotionEvent.ACTION_CANCEL: {
+                int was = state;
+                finish();
+                if (was == DRAG) host.onRowDragEnd(this);
+                return true;
+            }
+
+            default:
+                return true;
+        }
+    }
+
+    /** Ends any touch gesture: cancels the long-press timer and springs a swiped row back. */
+    private void finish() {
+        state = IDLE;
+        removeCallbacks(longPress);
+        setPressed(false);
+        if (getTranslationX() != 0f) {
+            if (look.lite) setTranslationX(0f);
+            else animate().translationX(0f).setDuration(160).start();
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(longPress);
+        super.onDetachedFromWindow();
+    }
+}

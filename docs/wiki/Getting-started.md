@@ -1,0 +1,41 @@
+# Getting started
+
+## Install
+
+Waterfall needs Android 8.0 or newer.
+
+1. Install the APK (from the project's release page or F-Droid).
+2. Open **Waterfall** from your app list. This opens Waterfall's settings.
+3. Tap **Home screen** at the top and choose Waterfall as your home app.
+
+Press the home button: you are now on Waterfall. On the first start it fills your favorites with
+your phone, messages, browser, camera, gallery and settings apps (those it finds) and shows a
+short welcome card.
+
+## Optional permissions
+
+Waterfall works without any of these. Each one switches on extra features.
+
+| What | Turns on | Where |
+| --- | --- | --- |
+| Notification access | Notification previews under favorites, dots on apps, media controls | Settings → Setup → Notification access |
+| Screen lock service | The "Lock screen" gesture (double-tap to lock is the default where supported) | Settings → Gestures → Screen lock service |
+| Calendar | The next calendar event in the header | Settings → Home screen → Next calendar event |
+
+Waterfall only uses these on your phone. It has no internet permission, so nothing can be sent
+anywhere.
+
+### "Restricted setting" on Android 13 and newer
+
+If you installed Waterfall from an APK file rather than an app store, Android greys out the
+notification access and accessibility switches with a "Restricted setting" message. To allow
+them:
+
+1. Open Android **Settings → Apps → Waterfall**.
+2. Tap the **⋮** menu in the top corner and choose **Allow restricted settings**.
+3. Go back and turn the switch on.
+
+## Going back to your old launcher
+
+Open Android **Settings → Apps → Default apps → Home app** and pick another launcher. Your
+Waterfall favorites and settings stay in place if you switch back later.

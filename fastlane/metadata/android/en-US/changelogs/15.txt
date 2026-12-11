@@ -1,0 +1,4 @@
+First public release.
+• Opening search and the app list now moves up and down instead of sideways.
+• Home screen code split into smaller, documented classes; no change in behaviour.
+• New documentation: architecture guide, contributor guide, privacy policy and user wiki.
