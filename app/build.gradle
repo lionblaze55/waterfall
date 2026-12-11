@@ -1,0 +1,28 @@
+// Convenience only and not exercised: the supported build is ./build.sh.
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "app.waterfall.launcher"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "app.waterfall.launcher"
+        minSdk 26
+        targetSdk 33
+        versionCode 15
+        versionName "1.7.0"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// No dependencies: Waterfall uses only the Android framework.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Waterfall</string>
+    <string name="lock_service_label">Waterfall screen lock</string>
+    <string name="lock_service_description">Lets Waterfall lock your screen when you double-tap the home screen or use a gesture you set to \"Lock screen\". It reads nothing from other apps and has no internet access.</string>
+</resources>

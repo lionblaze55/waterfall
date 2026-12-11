@@ -1,0 +1,395 @@
+/*
+ * Waterfall Launcher
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package app.waterfall.launcher;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.util.LruCache;
+import android.widget.ImageView;
+
+import java.lang.reflect.Method;
+
+/** Renders app icons to bitmaps off the main thread and keeps them in memory. */
+final class IconCache {
+
+    /** Receives a finished icon on the main thread. */
+    interface Callback {
+        void onIcon(String key, Bitmap bmp);
+    }
+
+    static final String STYLE_ORIGINAL = "original", STYLE_GRAY = "gray", STYLE_THEMED = "themed";
+
+    private final WaterfallApp app;
+    private final LruCache<String, Bitmap> cache;
+    private int px;
+    private String style = STYLE_ORIGINAL;
+    private String packName = "";
+    private int tint = 0xFFFFFFFF;
+    private volatile IconPack pack;
+    private volatile ArcticonsPack arc;
+    private volatile boolean arcGenerate = true;
+    private boolean arcLoading, packLoadingNow;
+    private volatile int gen;
+    private int day = -1;
+    private boolean lite;
+    final IconDiskCache disk;
+    /** Icons being made right now, with everyone waiting for them, so each is made only once. */
+    private final java.util.HashMap<String, java.util.ArrayList<Callback>> inFlight = new java.util.HashMap<>();
+
+    IconCache(WaterfallApp app) {
+        this.app = app;
+        this.px = Ui.dp(app, 46); // rendered once at the largest icon size; smaller sizes scale down
+        disk = new IconDiskCache(app);
+        // 32 MB holds roughly 250 to 400 icons (46 dp at 3x to 4x density): a full app list.
+        cache = new LruCache<String, Bitmap>(32 * 1024 * 1024) {
+            @Override
+            protected int sizeOf(String key, Bitmap value) {
+                return value.getByteCount();
+            }
+        };
+    }
+
+    /** Animation-free mode also means a small cache: about 50 icons instead of 300+. */
+    void setLite(boolean on) {
+        if (on == lite) return;
+        lite = on;
+        cache.resize(on ? 6 * 1024 * 1024 : 32 * 1024 * 1024);
+    }
+
+    /** Calendar icons from icon packs change daily; call when the screen comes back. */
+    boolean checkDay() {
+        int d = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR);
+        boolean changed = day != -1 && d != day;
+        day = d;
+        IconPack p = pack;
+        if (changed && p != null && p.hasCalendars()) {
+            clear();
+            return true;
+        }
+        return false;
+    }
+
+    /** Paused work apps are drawn faded, so they get their own cache slot. */
+    static String keyOf(AppEntry e) {
+        return e.paused ? e.key + "#paused" : e.key;
+    }
+
+    /** Sets how icons are rendered; drops the cache when anything changed. */
+    void configure(int px, String style, String packName, int tint) {
+        if (packName == null) packName = "";
+        boolean samePack = packName.equals(this.packName);
+        boolean tinted = STYLE_THEMED.equals(style) || ArcticonsPack.ID.equals(packName);
+        if (px == this.px && style.equals(this.style) && samePack && (tint == this.tint || !tinted)) {
+            return;
+        }
+        this.px = px;
+        this.style = style;
+        this.tint = tint;
+        if (!samePack) {
+            this.packName = packName;
+            this.pack = null;
+            this.arc = null;
+            if (ArcticonsPack.ID.equals(packName)) {
+                loadArcticons();
+            } else if (packName.length() > 0) {
+                final String name = packName;
+                packLoadingNow = true;
+                app.io.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        final IconPack p = IconPack.load(app, name);
+                        app.main.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (name.equals(IconCache.this.packName)) {
+                                    packLoadingNow = false;
+                                    pack = p;
+                                    clear();
+                                    app.apps.notifyChanged();
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        }
+        clear();
+    }
+
+    /**
+     * Forgets every icon in memory and switches the disk cache to the current setup. Pending loads
+     * are discarded when they finish.
+     */
+    void clear() {
+        gen++;
+        cache.evictAll();
+        inFlight.clear();
+        final String config = configKey();
+        app.io.execute(new Runnable() {
+            @Override
+            public void run() {
+                disk.use(config);
+            }
+        });
+    }
+
+    /** Everything that changes how an icon looks; part of the disk cache folder name. */
+    private String configKey() {
+        if (appVersion < 0) {
+            try {
+                appVersion = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode;
+            } catch (Throwable t) {
+                appVersion = 0;
+            }
+        }
+        return appVersion + "|" + px + "|" + style + "|" + packName + "|" + Integer.toHexString(tint) + "|"
+                + arcGenerate + "|" + lite;
+    }
+
+    private int appVersion = -1;
+
+    /** An app was installed, updated, changed or removed: its saved icons are out of date. */
+    void forgetPackage(final String pkg) {
+        final boolean isPack = pkg != null && pkg.equals(packName);
+        app.io.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isPack) disk.clearAll(); // the icon pack itself changed
+                else disk.forgetPackage(pkg);
+            }
+        });
+    }
+
+    /** Whether apps missing from the built-in Arcticons get a generated line icon. */
+    void setArcticonsGenerate(boolean on) {
+        if (on == arcGenerate) return;
+        arcGenerate = on;
+        if (ArcticonsPack.ID.equals(packName)) clear();
+    }
+
+    /** Loads the built-in pack, or rescans it when new apps were installed. Main thread. */
+    void loadArcticons() {
+        if (!ArcticonsPack.ID.equals(packName) || arcLoading) return;
+        final ArcticonsPack current = arc;
+        final java.util.ArrayList<AppEntry> apps = new java.util.ArrayList<>(app.apps.all());
+        if (current != null && !current.needsScan(apps)) return;
+        arcLoading = true;
+        app.io.execute(new Runnable() {
+            @Override
+            public void run() {
+                final ArcticonsPack p;
+                if (current != null) {
+                    current.scan(app, apps);
+                    p = current;
+                } else {
+                    p = ArcticonsPack.load(app, apps);
+                }
+                app.main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        arcLoading = false;
+                        if (!ArcticonsPack.ID.equals(packName)) return;
+                        arc = p;
+                        clear();
+                        app.apps.notifyChanged();
+                        if (p != null) loadArcticons(); // apps installed while this was loading
+                    }
+                });
+            }
+        });
+    }
+
+    /** The icon if it is already in memory; never starts a load. */
+    Bitmap peek(AppEntry e) {
+        return cache.get(keyOf(e));
+    }
+
+    /** Delivers the icon on the main thread, synchronously when it is already cached. */
+    void load(final AppEntry e, final Callback cb) {
+        final String ck = keyOf(e);
+        Bitmap hit = cache.get(ck);
+        if (hit != null) {
+            cb.onIcon(ck, hit);
+            return;
+        }
+        final int g = gen;
+        final int size = px;
+        final String st = style;
+        final int tn = tint;
+        final IconPack pk = pack;
+        final ArcticonsPack ap = arc;
+        final boolean lines = ArcticonsPack.ID.equals(packName) && ap != null;
+        final boolean genMissing = arcGenerate;
+        final boolean liteNow = lite;
+        // While an icon pack is still loading, saved icons from last time can be shown at once,
+        // but nothing new is drawn or saved until the pack is ready.
+        final boolean packLoading = ArcticonsPack.ID.equals(packName) ? ap == null && arcLoading
+                : packName.length() > 0 && pk == null && packLoadingNow;
+        final boolean ready = !packLoading && (!ArcticonsPack.ID.equals(packName) || ap != null || !arcLoading);
+        final boolean canSave = packName.length() == 0 || (ArcticonsPack.ID.equals(packName) ? ap != null : pk != null);
+        java.util.ArrayList<Callback> waiting = inFlight.get(ck);
+        if (waiting != null) {
+            waiting.add(cb);
+            return;
+        }
+        waiting = new java.util.ArrayList<>();
+        waiting.add(cb);
+        inFlight.put(ck, waiting);
+        final java.util.ArrayList<Callback> listeners = waiting;
+        // Calendar icons change every day, so they are never saved to disk.
+        final boolean dynamic = (pk != null && pk.isCalendar(e.cn)) || (lines && ap.isCalendar(e.cn));
+        app.io.execute(new Runnable() {
+            @Override
+            public void run() {
+                Bitmap bmp = dynamic ? null : disk.get(ck);
+                if (bmp == null && ready) {
+                    try {
+                        bmp = lines ? renderLines(e, size, tn, ap, genMissing, liteNow)
+                                : render(e, size, st, tn, pk, liteNow);
+                    } catch (Throwable ignored) {
+                    }
+                    if (bmp != null && !dynamic && canSave) disk.put(ck, bmp);
+                }
+                final Bitmap out = bmp;
+                app.main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (inFlight.get(ck) == listeners) inFlight.remove(ck);
+                        if (out == null) return;
+                        if (g == gen) cache.put(ck, out);
+                        for (Callback c : listeners) c.onIcon(ck, out);
+                    }
+                });
+            }
+        });
+    }
+
+    /** Binds an icon to a view, ignoring results that arrive after the view was reused. */
+    void bind(final ImageView v, final AppEntry e) {
+        v.setTag(keyOf(e));
+        Bitmap hit = cache.get(keyOf(e));
+        if (hit != null) {
+            v.setImageBitmap(hit);
+            return;
+        }
+        v.setImageDrawable(null);
+        load(e, new Callback() {
+            @Override
+            public void onIcon(String key, Bitmap bmp) {
+                if (key.equals(v.getTag())) v.setImageBitmap(bmp);
+            }
+        });
+    }
+
+    /**
+     * Draws one icon: from an installed icon pack, as a themed monochrome icon (Android 13+), or
+     * the app's own icon, optionally in grey, then faded if its work profile is paused. Background
+     * thread.
+     */
+    private Bitmap render(AppEntry e, int size, String st, int tn, IconPack pk, boolean liteNow) {
+        // Animation-free mode decodes icons at the screen's own density instead of one step sharper.
+        int screenDpi = app.getResources().getDisplayMetrics().densityDpi;
+        int dpi = liteNow ? screenDpi : Math.min(640, screenDpi * 3 / 2);
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+
+        Drawable d = pk != null ? pk.iconFor(e.cn, dpi) : null;
+        boolean fromPack = d != null;
+        boolean generate = !fromPack && pk != null && pk.canGenerate();
+
+        if (!fromPack && !generate && STYLE_THEMED.equals(st) && Build.VERSION.SDK_INT >= 33) {
+            try {
+                Drawable base = e.info.getIcon(dpi);
+                if (base != null
+                        && "android.graphics.drawable.AdaptiveIconDrawable".equals(base.getClass().getName())) {
+                    Method m = base.getClass().getMethod("getMonochrome");
+                    Drawable mono = (Drawable) m.invoke(base);
+                    if (mono != null) {
+                        mono = mono.mutate();
+                        mono.setTint(tn);
+                        // Adaptive layers are 108dp with a 72dp visible window: scale by 1.5.
+                        int o = size / 4;
+                        mono.setBounds(-o, -o, size + o, size + o);
+                        mono.draw(canvas);
+                        return e.paused ? faded(bmp) : bmp;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        if (d == null) {
+            try {
+                d = e.info.getBadgedIcon(dpi);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (d == null) {
+            try {
+                d = e.info.getIcon(dpi);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (d == null) d = app.getPackageManager().getDefaultActivityIcon();
+        d.setBounds(0, 0, size, size);
+        d.draw(canvas);
+
+        if (generate) {
+            Bitmap g = pk.generate(bmp, e.key, dpi);
+            bmp.recycle();
+            bmp = g;
+            fromPack = true;
+        }
+        if (e.paused) return faded(bmp);
+        if (!fromPack && !STYLE_ORIGINAL.equals(st)) {
+            Bitmap gray = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(0f);
+            p.setColorFilter(new ColorMatrixColorFilter(cm));
+            new Canvas(gray).drawBitmap(bmp, 0, 0, p);
+            bmp.recycle();
+            return gray;
+        }
+        return bmp;
+    }
+
+    /**
+     * Built-in Arcticons: the pack's line icon, or a generated one in the same style, or (when
+     * generating is off) the app's own icon in grey so it doesn't clash with the line icons.
+     */
+    private Bitmap renderLines(AppEntry e, int size, int tint, ArcticonsPack ap, boolean generate, boolean liteNow) {
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        boolean done = ap.draw(canvas, e.cn, size, tint);
+        if (!done && generate) {
+            ArcticonsPack.generate(app, e, canvas, size, tint, liteNow);
+            done = true;
+        }
+        if (!done) {
+            bmp.recycle();
+            return render(e, size, STYLE_GRAY, tint, null, liteNow);
+        }
+        return e.paused ? faded(bmp) : bmp;
+    }
+
+    /** Greyed out and half transparent, the usual look for a paused work app. */
+    private static Bitmap faded(Bitmap src) {
+        Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        ColorMatrix cm = new ColorMatrix();
+        cm.setSaturation(0f);
+        p.setColorFilter(new ColorMatrixColorFilter(cm));
+        p.setAlpha(130); // about half opacity, as the system shows paused work apps
+        new Canvas(out).drawBitmap(src, 0, 0, p);
+        src.recycle();
+        return out;
+    }
+}
