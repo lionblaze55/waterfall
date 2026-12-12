@@ -55,12 +55,17 @@ final class Look {
         } else if ("dark".equals(mode)) {
             k.lightText = false;
         } else {
+            // Automatic text colour: dark text only on a light wallpaper that is barely dimmed.
+            // Above 25% dim the dark scrim makes even a light wallpaper dark enough for white text.
             k.lightText = !(dim <= 25 && wallpaperLight(c));
         }
         k.text = k.lightText ? 0xFFFFFFFF : 0xFF101418;
         k.sub = Ui.withAlpha(k.text, k.lightText ? 0.78f : 0.72f);
         k.faint = Ui.withAlpha(k.text, 0.55f);
         int scrimBase = k.lightText ? 0x000000 : 0xFFFFFF;
+        // The dim is a translucent layer over the wallpaper: black under light text, white under
+        // dark text, so it always increases contrast. dim is a percentage; 2.55 turns it into an
+        // alpha byte (0 to 255).
         k.scrim = (Math.round(dim * 2.55f) << 24) | scrimBase;
 
         k.accent = accent(c, p.s(Prefs.ACCENT, "auto"), k.lightText);
@@ -69,7 +74,7 @@ final class Look {
         k.iconPx = Ui.dp(c, "s".equals(size) ? 38 : ("l".equals(size) ? 54 : 46));
         String ts = p.s(Prefs.TEXT_SIZE, "m");
         k.labelSp = "s".equals(ts) ? 20f : ("l".equals(ts) ? 26f : 23f);
-        k.listSp = k.labelSp - 3f;
+        k.listSp = k.labelSp - 3f; // the app list uses slightly smaller text than favorites
 
         String family = p.s(Prefs.FONT, "sans-serif");
         k.face = Typeface.create(family, Typeface.NORMAL);
@@ -80,12 +85,16 @@ final class Look {
         k.mirrored = p.b(Prefs.MIRROR, false);
         k.hideIcons = p.b(Prefs.HIDE_ICONS, false);
         k.night = Ui.isNight(c);
+        // Pop-up cards follow the system's dark mode rather than the wallpaper: they sit on a solid
+        // background of their own, so readability doesn't depend on what's behind them.
         k.cardBg = k.night ? 0xF51D2126 : 0xFAFFFFFF;
         k.cardText = k.night ? 0xFFF1F3F6 : 0xFF14171A;
         k.cardSub = k.night ? 0xB3F1F3F6 : 0x99101418;
         k.cardLine = k.night ? 0x1FFFFFFF : 0x1A000000;
         k.cardPress = k.night ? 0x33FFFFFF : 0x22000000;
 
+        // Side margins: wider on the side the alphabet strip is on, so text never runs under the
+        // letters.
         k.sideNear = Ui.dp(c, p.b(Prefs.ALPHABET, true) ? 52 : 28);
         k.sideFar = Ui.dp(c, 28);
         k.shadowR = Ui.dpf(c, 4);
@@ -113,7 +122,9 @@ final class Look {
             }
         }
         if ("sans-serif".equals(family)) return Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        if ("sans-serif-condensed".equals(family)) return Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL);
+        if ("sans-serif-condensed".equals(family)) {
+            return Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL);
+        }
         return Typeface.create(family, Typeface.BOLD);
     }
 

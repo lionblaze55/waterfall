@@ -19,7 +19,6 @@ import java.util.Map;
 
 /** Remembers how often and how recently each app was opened, on-device only. */
 final class Usage {
-    private static final String KEY = "usage";
     private static final long DAY = 24L * 3600L * 1000L;
     private static final int MAX_ENTRIES = 400;
 
@@ -35,7 +34,7 @@ final class Usage {
     void load() {
         map.clear();
         try {
-            JSONObject o = new JSONObject(sp.getString(KEY, "{}"));
+            JSONObject o = new JSONObject(sp.getString(Prefs.USAGE, "{}"));
             Iterator<String> it = o.keys();
             while (it.hasNext()) {
                 String k = it.next();
@@ -87,7 +86,7 @@ final class Usage {
             }
         } catch (Exception ignored) {
         }
-        sp.edit().putString(KEY, o.toString()).apply();
+        sp.edit().putString(Prefs.USAGE, o.toString()).apply();
     }
 
     /**

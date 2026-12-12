@@ -51,7 +51,7 @@ Defaults are shown in **bold**.
 | --- | --- |
 | Web search | **Default web search** (your browser's). Or DuckDuckGo, Startpage, Brave Search, Ecosia, Google, Bing, Wikipedia, YouTube, Maps, F-Droid, app store |
 | Search shortcuts | Shows the dot shortcuts. See [[Search]] |
-| Quick answers | **On**: calculator, timers, phone numbers |
+| Quick answers | **On**: calculator and timers |
 | Settings pages | **On** |
 | Rank by usage | **On** |
 | Clear usage history | Forgets which apps you open most |

@@ -1,3 +1,7 @@
+/*
+ * Waterfall Launcher
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 package app.waterfall.launcher;
 
 /** Desktop-JVM checks for the line-icon tracer and backup bookkeeping. Run with tests/run.sh. */
@@ -21,7 +25,8 @@ public class LineArtTest {
                 if (Math.hypot(x - 64, y - 64) < 40) disk[y * n + x] = 0xFF2266DD;
         LineArt.Result r = LineArt.trace(disk, n, LineArt.COLOR);
         check("disk -> one closed outline", r.lines.size() + " " + r.closed, "1 [true]");
-        check("disk outline spans the disk", Math.round(r.maxX - r.minX) >= 76 && Math.round(r.maxX - r.minX) <= 82, true);
+        long span = Math.round(r.maxX - r.minX);
+        check("disk outline spans the disk", span >= 76 && span <= 82, true);
 
         int[] bar = new int[n * n];
         for (int y = 60; y < 66; y++) for (int x = 20; x < 108; x++) bar[y * n + x] = 0xFF000000 | 0xEE3333;

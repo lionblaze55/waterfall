@@ -45,6 +45,9 @@ final class Shortcuts {
         if (Build.VERSION.SDK_INT < 25) return out;
         try {
             LauncherApps la = (LauncherApps) c.getSystemService(Context.LAUNCHER_APPS_SERVICE);
+            // Shortcuts arrived in Android 7.1 (API 25), newer than the API 23 jar this compiles
+            // against, so every call goes through reflection. Android only lets the current default
+            // launcher read them; for any other app this check fails and the list stays empty.
             Method has = LauncherApps.class.getMethod("hasShortcutHostPermission");
             if (!((Boolean) has.invoke(la)).booleanValue()) return out;
 
@@ -67,6 +70,8 @@ final class Shortcuts {
             int dpi = c.getResources().getDisplayMetrics().densityDpi;
 
             for (Object o : (List<?>) res) {
+                // Skip shortcuts the app has disabled (for example, one pointing at a deleted
+                // chat), and prefer the short label, which fits a menu row.
                 if (o == null || !((Boolean) isEnabled.invoke(o)).booleanValue()) continue;
                 Sc s = new Sc();
                 s.id = (String) getId.invoke(o);
@@ -87,6 +92,8 @@ final class Shortcuts {
             Collections.sort(out, new Comparator<Sc>() {
                 @Override
                 public int compare(Sc a, Sc b) {
+                    // Fixed shortcuts from the app's manifest first ("New message"), then dynamic
+                    // ones ("Chat with Sam"), each in the app's own order (rank).
                     if (a.manifest != b.manifest) return a.manifest ? -1 : 1;
                     return a.rank < b.rank ? -1 : (a.rank == b.rank ? 0 : 1);
                 }

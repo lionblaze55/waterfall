@@ -36,6 +36,9 @@ public class NotifService extends NotificationListenerService {
 
     static boolean isEnabled(Context c) {
         try {
+            // There is no public API to ask "is my listener enabled?" before Android 8.1, so read
+            // the same colon-separated list of allowed listeners that the settings screen edits.
+            // Entries may be written in full or short form, so check both.
             String flat = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
             if (flat == null) return false;
             String mine = new ComponentName(c, NotifService.class).flattenToString();
@@ -52,6 +55,8 @@ public class NotifService extends NotificationListenerService {
     public void onListenerConnected() {
         instance = this;
         scheduleReload();
+        // Media sessions are only readable while a notification listener is connected, so the music
+        // controls start and stop with this service.
         WaterfallApp.self.media.start();
     }
 
@@ -106,6 +111,10 @@ public class NotifService extends NotificationListenerService {
         HashMap<String, ArrayList<NotifStore.Item>> map = new HashMap<>();
         if (arr != null) {
             UserManager um = (UserManager) getSystemService(Context.USER_SERVICE);
+            // Chat apps bundle messages into a group: one summary ("3 new messages") plus one
+            // notification per message. Show the individual messages and skip the summary, unless
+            // the summary is all there is. First pass: find the groups that have at least one real
+            // child.
             HashSet<String> groupsWithChildren = new HashSet<>();
             for (StatusBarNotification sbn : arr) {
                 try {
@@ -120,6 +129,8 @@ public class NotifService extends NotificationListenerService {
             for (StatusBarNotification sbn : arr) {
                 try {
                     Notification n = sbn.getNotification();
+                    // Ongoing notifications (music players, downloads, "USB debugging connected")
+                    // can't be swiped away and aren't messages, so they don't show under favorites.
                     if (n == null || !sbn.isClearable()) continue;
                     boolean summary = (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
                     if (summary && groupsWithChildren.contains(sbn.getPackageName() + "|" + n.getGroup())) {
@@ -128,6 +139,7 @@ public class NotifService extends NotificationListenerService {
                     Bundle ex = n.extras;
                     CharSequence title = ex == null ? null : ex.getCharSequence(Notification.EXTRA_TITLE);
                     CharSequence text = ex == null ? null : ex.getCharSequence(Notification.EXTRA_TEXT);
+                    // Some apps only fill in the expanded text.
                     if (text == null && ex != null) text = ex.getCharSequence(Notification.EXTRA_BIG_TEXT);
                     if ((title == null || title.length() == 0) && (text == null || text.length() == 0)) {
                         continue;
@@ -139,6 +151,8 @@ public class NotifService extends NotificationListenerService {
                     it.when = sbn.getPostTime();
                     it.intent = n.contentIntent;
                     it.autoCancel = (n.flags & Notification.FLAG_AUTO_CANCEL) != 0;
+                    // Group by app and profile, so a work copy of an app shows its own
+                    // notifications, not the personal copy's.
                     long serial = um.getSerialNumberForUser(sbn.getUser());
                     String k = NotifStore.appKey(sbn.getPackageName(), serial);
                     ArrayList<NotifStore.Item> list = map.get(k);
@@ -158,6 +172,8 @@ public class NotifService extends NotificationListenerService {
             };
             for (ArrayList<NotifStore.Item> list : map.values()) Collections.sort(list, newestFirst);
         }
+        // Replace everything at once rather than patching: the full list is small, and a fresh
+        // snapshot can never drift out of step with the system.
         WaterfallApp.self.notifs.set(map);
     }
 

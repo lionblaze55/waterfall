@@ -41,6 +41,10 @@ final class LineArt {
      * outline kept; thin straight parts become single centre lines; the 24 longest lines are kept.
      */
     static Result trace(int[] argb, int n, int kind) {
+        // The pipeline: segment the icon into a few flat colour regions, then turn each region into
+        // lines. Thin straight regions become one centre line; everything else becomes its traced
+        // outline. Finally keep only the longest lines, because Arcticons are sparse and a busy
+        // trace looks wrong next to them.
         boolean[] plate = new boolean[1];
         int[] label = segment(argb, n, kind, plate);
         int maxLabel = 0;
@@ -58,6 +62,9 @@ final class LineArt {
 
         int[] comp = new int[n * n];
         int[] stack = new int[n * n];
+        // For each colour, split its pixels into connected pieces with a flood fill (4-neighbour,
+        // using an explicit stack rather than recursion, which would overflow on large regions).
+        // Each piece is either a bar or part of the mask whose outlines get traced.
         ArrayList<Integer> members = new ArrayList<>();
         for (int c = 1; c <= maxLabel; c++) {
             java.util.Arrays.fill(mask, false);
@@ -95,6 +102,8 @@ final class LineArt {
         Integer[] order = new Integer[all.size()];
         for (int i = 0; i < order.length; i++) order[i] = i;
         final ArrayList<float[]> fAll = all;
+        // Sort line indices by length, longest first, and keep the first MAX_LINES; then work out
+        // the bounding box so the caller can centre the result.
         java.util.Arrays.sort(order, new Comparator<Integer>() {
             @Override
             public int compare(Integer a, Integer b) {
@@ -152,6 +161,9 @@ final class LineArt {
         }
         mx /= a;
         my /= a;
+        // Principal axis of the piece: the covariance of its pixel positions gives the direction it
+        // is longest in (th). Then measure its extent along that axis (u, the length) and across it
+        // (v, the width).
         double cxx = 0, cyy = 0, cxy = 0;
         for (int i : px) {
             double dx = i % n - mx, dy = i / n - my;
@@ -171,6 +183,9 @@ final class LineArt {
             maxV = Math.max(maxV, v);
         }
         double len = maxU - minU + 1, wid = maxV - minV + 1;
+        // A bar is narrow (at most 6.5% of the icon), at least 2.5 times longer than wide, and
+        // fills at least 70% of its own bounding box, so curves and L-shapes don't count. The line
+        // is pulled in by a quarter of the width at each end so round caps end where the bar did.
         if (wid > n * 0.065 || len < wid * 2.5 || a < 0.7 * len * wid) return null;
         double half = wid / 2, vc = (minV + maxV) / 2;
         double u0 = minU + half * 0.5, u1 = maxU - half * 0.5;
@@ -186,12 +201,14 @@ final class LineArt {
         int[] label = new int[n * n];
         int opaque = 0;
         for (int i = 0; i < px.length; i++) {
+            // Pixels at least half opaque are "ink"; everything else is background (label 0).
             if ((px[i] >>> 24) >= 128) {
                 label[i] = 1;
                 opaque++;
             }
         }
         if (opaque == 0) return label;
+        // Monochrome themed-icon layers have one colour by definition: no clustering needed.
         if (kind == MONO) {
             cleanup(label, n, 1);
             return label;
@@ -245,6 +262,8 @@ final class LineArt {
             setCenter(centers[used], px[bi]);
         }
         k = used;
+        // Six rounds of k-means: assign every pixel to its nearest centre, move each centre to the
+        // mean of its pixels. Six is enough for icons, which have few, flat colours.
         int[] cls = new int[n * n];
         for (int it = 0; it < 6; it++) {
             float[][] sum = new float[k][3];
@@ -288,7 +307,8 @@ final class LineArt {
         for (int a1 = 0; a1 < k; a1++) {
             for (int b1 = a1 + 1; b1 < k; b1++) {
                 if (count[a1] == 0 || count[b1] == 0) continue;
-                boolean colourful = chsv[a1][1] > 0.3f && chsv[b1][1] > 0.3f && chsv[a1][2] > 0.2f && chsv[b1][2] > 0.2f;
+                boolean colourful = chsv[a1][1] > 0.3f && chsv[b1][1] > 0.3f
+                        && chsv[a1][2] > 0.2f && chsv[b1][2] > 0.2f;
                 float dh = Math.abs(chsv[a1][0] - chsv[b1][0]);
                 dh = Math.min(dh, 360f - dh);
                 // Shadows change brightness; pale details (a light-blue picture on a blue page) change
@@ -309,6 +329,9 @@ final class LineArt {
         // A full-bleed icon whose biggest colour covers most of it is a plate: treat as background.
         int biggest = 0;
         for (int c = 1; c < k; c++) if (count[c] > count[biggest]) biggest = c;
+        // Many icons are a symbol on a coloured disc or rounded square. If the icon fills most of
+        // the canvas and one colour covers at least 40% of it, that colour is the plate: treat it
+        // as background so the symbol on it gets traced, not the plate.
         boolean plate = opaque > n * n * 0.5f && count[biggest] > opaque * 0.4f;
         if (plateOut != null) plateOut[0] = plate;
         for (int i = 0; i < px.length; i++) {
@@ -368,6 +391,9 @@ final class LineArt {
 
     /** Majority filter, then folds specks smaller than ~0.4% of the icon into their surroundings. */
     private static void cleanup(int[] label, int n, int labels) {
+        // Pass 1, majority filter: a pixel takes the label most of its 3x3 neighbourhood has, if at
+        // least 5 of 9 agree. This removes anti-aliasing fringes and single stray pixels. It reads
+        // from a copy so results don't feed into their neighbours.
         int[] copy = label.clone();
         int[] votes = new int[labels + 1];
         for (int y = 0; y < n; y++) {
@@ -385,6 +411,9 @@ final class LineArt {
                 label[y * n + x] = votes[best] >= 5 ? best : copy[y * n + x]; // 5 of the 9 pixels
             }
         }
+        // Pass 2: flood-fill each connected piece, counting the labels around its edge (the image
+        // border counts as background). Pieces smaller than minArea take on the label they touch
+        // most, so specks merge into whatever surrounds them.
         int minArea = Math.max(6, Math.round(n * n * 0.004f));
         int[] comp = new int[n * n];
         java.util.Arrays.fill(comp, -1);

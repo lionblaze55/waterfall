@@ -46,8 +46,11 @@ final class SearchExtras {
     }
 
     // ---- search engines ---------------------------------------------------------------------------
-    // id, label, URL template (%s = query) or "" for the system web search, dot-shortcut letter.
-
+    // Each engine: {id stored in settings, name shown, URL template, dot-shortcut letter}. In the
+    // template %s is the encoded query and %l the phone's language code. An empty template means
+    // Android's own web search (whatever the default browser does). geo: and market: links open any
+    // maps or app-store app. The first entry must stay "system": it is the fallback for unknown
+    // ids.
     static final String[][] ENGINES = {
             {"system", "Default web search", "", ""},
             {"duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q=%s", "d"},
@@ -99,6 +102,8 @@ final class SearchExtras {
     static Item web(String[] engine, String query) {
         Item it = new Item();
         it.glyph = Glyph.SEARCH;
+        // Shown as "Search the web for “x”" for the default engine, "Search Wikipedia for “x”"
+        // otherwise.
         it.title = "Search " + ("system".equals(engine[0]) ? "the web" : engine[1]) + " for “" + query + "”";
         if (engine[2].length() == 0) {
             it.intent = new Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, query);
@@ -121,6 +126,8 @@ final class SearchExtras {
 
     // ---- dot syntax (from Fokus) -------------------------------------------------------------------
 
+    // ".w cats": a dot, one engine letter, then optionally a space and the search. ". cats": a dot,
+    // a space and the search, for the default engine.
     private static final Pattern DOT_ALIAS = Pattern.compile("^\\.([a-z])(?:\\s+(.*))?$");
     private static final Pattern DOT_DEFAULT = Pattern.compile("^\\.\\s+(.+)$");
 
@@ -135,6 +142,8 @@ final class SearchExtras {
         if (m.matches()) {
             String[] e = engineByAlias(m.group(1).charAt(0));
             String text = m.group(2) == null ? "" : m.group(2).trim();
+            // Unknown letter: show nothing rather than falling back to app results, so the list
+            // doesn't flicker while the person is still typing the shortcut.
             if (e == null) return out;
             if (text.length() == 0) {
                 Item hint = new Item();
@@ -152,6 +161,8 @@ final class SearchExtras {
             out.add(web(engine(prefs.s(Prefs.SEARCH_ENGINE, "system")), m.group(1).trim()));
             return out;
         }
+        // A lone "." is the start of a shortcut: show nothing yet. Anything else starting with "."
+        // (".5*2") isn't dot syntax.
         if (trimmed.equals(".")) return out;
         return null;
     }
@@ -167,6 +178,9 @@ final class SearchExtras {
         String t = q.trim();
         if (t.length() == 0) return out;
 
+        // Order matters: the calculator first, then a timer, a phone number and a web address. Only the
+        // calculator and the timer are behind the "Quick answers" switch (SEARCH_CALC); phone numbers
+        // and web addresses always show.
         BigDecimal value = prefs.b(Prefs.SEARCH_CALC, true) ? Calculator.compute(t) : null;
         if (value != null) {
             Item it = new Item();
@@ -190,6 +204,8 @@ final class SearchExtras {
             out.add(it);
         }
 
+        // "12*3" both computes and looks like a phone number (digits and *). If it computed and
+        // contains an operator, it is a sum, so don't also offer to call it.
         boolean looksLikeMath = value != null && t.replaceAll("^\\+", "").matches(".*[*+/x^%×÷].*");
         if (!looksLikeMath && Calculator.isPhoneNumber(t) && hasTelephony(c)) {
             Item it = new Item();
@@ -199,6 +215,8 @@ final class SearchExtras {
             out.add(it);
         }
 
+        // Web address: no spaces, a dot that is neither first nor last ("f-droid.org" but not "v.",
+        // ".com"), and Android's own URL pattern. Addresses without a scheme get https://.
         if (t.indexOf(' ') < 0 && t.indexOf('.') > 0 && !t.endsWith(".") && Patterns.WEB_URL.matcher(t).matches()) {
             String url = t.contains("://") ? t : "https://" + t;
             Item it = new Item();
@@ -218,6 +236,8 @@ final class SearchExtras {
             {"Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS, "bt headphones pair"},
             {"Mobile network", Settings.ACTION_WIRELESS_SETTINGS, "data cellular sim network internet"},
             {"Airplane mode", Settings.ACTION_AIRPLANE_MODE_SETTINGS, "flight"},
+            // No public intent action opens the tethering page; it is reached by class name in
+            // settingsIntents().
             {"Hotspot & tethering", "", "tether hotspot"},
             {"Display", Settings.ACTION_DISPLAY_SETTINGS, "brightness screen dark theme"},
             {"Sound", Settings.ACTION_SOUND_SETTINGS, "volume ringtone vibrate"},
@@ -281,13 +301,16 @@ final class SearchExtras {
 
     /**
      * System settings pages matching the query (at least 2 letters): a close fuzzy match on the
-     * name, or a keyword starting with it. At most four; "sett..." lists them all.
+     * name, or a keyword starting with it. At most four. Typing "sett", "setti"... matches every
+     * page, but the four-row limit still applies, so only the first four in {@link #SETTINGS} show.
      */
     static List<Item> settings(Context c, String q, Prefs prefs) {
         ArrayList<Item> out = new ArrayList<>();
         if (!prefs.b(Prefs.SEARCH_SETTINGS, true)) return out;
         String pat = FuzzyScore.foldQuery(q);
         if (pat.length() < 2) return out;
+        // A page matches on a strong fuzzy match of its name (score of at least 100 means a fairly
+        // clean match) or when one of its keywords starts with the query, so "gps" finds Location.
         boolean all = pat.length() >= 4 && "settings".startsWith(pat);
         FuzzyScore fs = new FuzzyScore(pat);
         Intent[] available = settingsIntents(c);

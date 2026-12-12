@@ -55,6 +55,11 @@ final class AppRepo {
         }
         mySerial = s;
         try {
+            // LauncherApps reports installs, updates and removals in every profile (the work
+            // profile included), which a plain package broadcast would miss. Each one drops the
+            // app's saved icons and reloads the list. A changed package (an update, or an icon pack
+            // update) also clears the in-memory icons, because the change may be in the icon pack
+            // being used.
             launcher.registerCallback(new LauncherApps.Callback() {
                 @Override
                 public void onPackageRemoved(String packageName, UserHandle user) {
@@ -150,6 +155,10 @@ final class AppRepo {
 
     /** Reloads in the background; coalesces bursts of package events. */
     void reload() {
+        // Coalesce bursts: installing an app can fire several broadcasts in a row (added, changed,
+        // profile updated). The very first load runs at once; after that each reload waits 250 ms
+        // and any requests arriving meanwhile merge into it. Renames are copied on the main thread
+        // because the background thread must not read Prefs while it may be changing.
         if (reloadQueued) return;
         reloadQueued = true;
         app.main.postDelayed(new Runnable() {
@@ -184,6 +193,9 @@ final class AppRepo {
         ArrayList<AppEntry> list = new ArrayList<>();
         List<UserHandle> profiles = null;
         try {
+            // Every profile that belongs to this person: the main one, a work profile, and on
+            // Android 15 the Private Space. Each app key ends in the profile's serial number, so
+            // the work copy of an app is a separate entry from the personal copy.
             profiles = users.getUserProfiles();
         } catch (Throwable ignored) {
         }
@@ -195,6 +207,9 @@ final class AppRepo {
             try {
                 long serial = users.getSerialNumberForUser(u);
                 boolean isPrivate = Profiles.isPrivate(app, u);
+                // A "quiet" profile is a paused work profile or a locked Private Space. Paused work
+                // apps still list (faded, tap to resume); a locked Private Space hides its apps
+                // completely, as Android intends.
                 boolean quiet = !u.equals(Process.myUserHandle()) && Profiles.isQuiet(users, u);
                 if (isPrivate) {
                     priv[0] = u;
@@ -226,6 +241,8 @@ final class AppRepo {
      */
     static void sort(List<AppEntry> list) {
         final Collator collator = Collator.getInstance();
+        // A Collator sorts the way people expect in their language (accents next to their base
+        // letter, case ignored), unlike String.compareTo, which sorts by character code.
         collator.setStrength(Collator.SECONDARY);
         Collections.sort(list, new Comparator<AppEntry>() {
             @Override

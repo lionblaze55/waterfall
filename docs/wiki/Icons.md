@@ -12,7 +12,7 @@ icons at all, which saves memory on older phones.
   - *Original*: each app's own icon.
   - *Greyscale*: the app's own icon without colour.
   - *Themed outlines* (Android 13+): the single-colour icon apps provide for themed icons, in
-    your text colour. Apps that don't provide one fall back to their own icon.
+    your text colour. Apps that don't provide one show their own icon in grey.
 
 ## Built-in Arcticons
 

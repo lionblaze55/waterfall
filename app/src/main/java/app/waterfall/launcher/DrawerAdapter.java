@@ -69,7 +69,13 @@ final class DrawerAdapter extends BaseAdapter {
     private final Context ctx;
     private final Look look;
     private final WaterfallApp app;
+    // The rows, as plain objects whose class decides how each is drawn (see getItemViewType): a
+    // Character is a letter header, a String a section title, AppEntry or Hit an app,
+    // SearchExtras.Item a quick answer or web search, GridRow a row of grid cells, PRIVATE_TOGGLE
+    // the Private Space lock row.
     private final ArrayList<Object> items = new ArrayList<>();
+    // The letters shown on the alphabet strip, and the list position of each letter's header (same
+    // order). Only filled in A-to-Z mode; search results have no sections.
     final ArrayList<Character> letters = new ArrayList<>();
     final ArrayList<Integer> letterPos = new ArrayList<>();
     String query = "";
@@ -152,7 +158,9 @@ final class DrawerAdapter extends BaseAdapter {
         if (hitCount != 1 || topCount != 0) return null;
         for (Object o : items) {
             if (o instanceof Hit) return ((Hit) o).app;
-            if (o instanceof GridRow && ((GridRow) o).cells[0] instanceof Hit) return ((Hit) ((GridRow) o).cells[0]).app;
+            if (o instanceof GridRow && ((GridRow) o).cells[0] instanceof Hit) {
+                return ((Hit) ((GridRow) o).cells[0]).app;
+            }
         }
         return null;
     }
@@ -178,6 +186,9 @@ final class DrawerAdapter extends BaseAdapter {
         topCount = 0;
         String trimmed = query.trim();
         if (trimmed.length() == 0) {
+            // A to Z: visible() is already sorted, so a new section starts whenever the first
+            // letter changes. Apps are collected per section so that grid mode can pack each letter
+            // into its own rows.
             char last = 0;
             ArrayList<AppEntry> section = new ArrayList<>();
             for (AppEntry e : app.apps.visible()) {
@@ -198,11 +209,17 @@ final class DrawerAdapter extends BaseAdapter {
                 addApps(app.apps.privateApps());
             }
         } else {
+            // A query starting with "." is a search-engine shortcut (".w cats"): show only those
+            // rows.
             List<SearchExtras.Item> dot = SearchExtras.dot(trimmed, app.prefs);
             if (dot != null) {
                 items.addAll(dot);
                 topCount = dot.size();
             } else {
+                // Search results, top to bottom: quick answers (sum, timer, phone number, web
+                // address), matching apps, matching Android settings pages, and finally a web
+                // search with the chosen engine. Unknown engine ids (from an old backup) fall back
+                // to the first entry, the system default.
                 List<SearchExtras.Item> top = SearchExtras.top(ctx, trimmed, app.prefs);
                 topCount = top.size();
                 items.addAll(top);
@@ -226,6 +243,7 @@ final class DrawerAdapter extends BaseAdapter {
         FuzzyScore fs = new FuzzyScore(FuzzyScore.foldQuery(q));
         ArrayList<Hit> out = new ArrayList<>();
         if (fs.isEmpty()) return out;
+        // One FuzzyScore is reused for every app; match() refills its matched/score/indices fields.
         boolean oneLetter = FuzzyScore.foldQuery(q).length() == 1;
         boolean useUsage = app.prefs.b(Prefs.SEARCH_USAGE, true);
         long now = System.currentTimeMillis();
@@ -239,6 +257,8 @@ final class DrawerAdapter extends BaseAdapter {
             if (useUsage) score += app.usage.boost(e.key, now);
             out.add(new Hit(e, score, fs.indices));
         }
+        // Best score first; equal scores fall back to alphabetical order so results don't jump
+        // around as you type.
         Collections.sort(out, new Comparator<Hit>() {
             @Override
             public int compare(Hit a, Hit b) {
@@ -294,6 +314,8 @@ final class DrawerAdapter extends BaseAdapter {
     public View getView(int position, View convertView, ViewGroup parent) {
         Object o = items.get(position);
         int type = getItemViewType(position);
+        // Rows are recycled by the ListView: convertView is an old row of the same type to refill,
+        // so every field is set every time (labels, icons, dots and highlights).
         if (type == TYPE_GRID) {
             GridRowView row = convertView instanceof GridRowView ? (GridRowView) convertView
                     : new GridRowView(ctx, look, columns, this);
@@ -312,6 +334,7 @@ final class DrawerAdapter extends BaseAdapter {
             } else {
                 row.label.setText(e.label);
             }
+            // The icon cache fades paused work apps; this line says why.
             row.setSub(e.paused ? "Work apps paused · tap to resume" : null);
             if (!look.hideIcons) {
                 WaterfallApp.self.icons.bind(row.icon, e);
@@ -383,6 +406,10 @@ final class DrawerAdapter extends BaseAdapter {
             setPadding(padH, padV, padH, padV);
             setLayoutParams(new AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT,
                     AbsListView.LayoutParams.WRAP_CONTENT));
+            // One app-list row: icon, then a column with the label and an optional second line
+            // (used for "Work apps paused" and quick-answer details). In the left-handed layout the
+            // order flips so the text lines up with the strip on the left. List icons are drawn at
+            // 90% of the favorites' size.
             int size = Math.round(look.iconPx * 0.9f);
             icon = new IconView(c);
             LinearLayout col = new LinearLayout(c);
@@ -484,6 +511,9 @@ final class DrawerAdapter extends BaseAdapter {
             addView(label, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         }
 
+        // One grid cell. Cells handle their own taps (a ListView only reports taps on whole rows)
+        // and pass them to the adapter's CellHost. Empty cells at the end of a short last row stay
+        // invisible but keep their space, so the columns line up.
         void bind(Object o, final DrawerAdapter adapter) {
             item = o;
             AppEntry e = appOf(o);

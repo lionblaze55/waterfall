@@ -40,7 +40,11 @@ final class HomeBlocks {
         boolean first = true;
         for (int i = 0; i < home.widgetBox.getChildCount(); i++) {
             View f = home.widgetBox.getChildAt(i);
-            View inner = f instanceof ViewGroup && ((ViewGroup) f).getChildCount() > 0 ? ((ViewGroup) f).getChildAt(0) : null;
+            // Each block sits in a WidgetFrame (for the long-press menu). The frame follows its
+            // content: if the clock is switched off or nothing is playing, the frame disappears
+            // too, so it leaves no gap.
+            View inner = f instanceof ViewGroup && ((ViewGroup) f).getChildCount() > 0
+                    ? ((ViewGroup) f).getChildAt(0) : null;
             boolean show = inner != null && inner.getVisibility() != View.GONE;
             f.setVisibility(show ? View.VISIBLE : View.GONE);
             if (!show) continue;
@@ -84,6 +88,9 @@ final class HomeBlocks {
         home.widgetBox.removeAllViews();
         int rowPad = Ui.dp(home, 10);
         boolean pruned = false;
+        // First drop widgets whose app was uninstalled: Android no longer knows their id, and
+        // showing them would leave an empty box. Iterates over a copy because it removes from the
+        // list.
         for (Prefs.Widget w : new ArrayList<>(home.prefs.widgets)) {
             AppWidgetProviderInfo info = null;
             try {
@@ -102,6 +109,10 @@ final class HomeBlocks {
         }
         if (pruned) home.prefs.saveWidgets();
 
+        // Then lay out every block in the saved order (Prefs.layout() fills in any built-in block
+        // missing from the saved order, and appends new widgets at the end). Built-in blocks are
+        // existing HeaderWidget views moved into a fresh frame; widgets get a new host view each
+        // time.
         for (final String id : home.prefs.layout()) {
             final WidgetFrame frame = new WidgetFrame(home);
             frame.setTag(id);
@@ -120,6 +131,9 @@ final class HomeBlocks {
                     hv.setAppWidget(w.id, info);
                     frame.addView(hv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT));
+                    // Tell the widget the size it actually has, so it can pick a suitable layout:
+                    // the screen width minus the side margins and alphabet strip, and the height
+                    // the person chose.
                     int widthDp = Math.max(120, home.getResources().getConfiguration().screenWidthDp - 100);
                     hv.updateAppWidgetSize(null, widthDp, w.heightDp, widthDp, w.heightDp);
                     height = Ui.dp(home, w.heightDp);
@@ -166,6 +180,8 @@ final class HomeBlocks {
         int j = i;
         do {
             j += up ? -1 : 1;
+        // Skip blocks that are switched off or empty: moving past something invisible would look
+        // like nothing happened.
         } while (j >= 0 && j < order.size() && !blockShown(order.get(j)));
         if (j < 0 || j >= order.size()) return false;
         order.remove(i);
@@ -199,7 +215,7 @@ final class HomeBlocks {
             s.action("Make taller", new Runnable() {
                 @Override
                 public void run() {
-                    w.heightDp = Math.min(480, w.heightDp + 32);
+                    w.heightDp = Math.min(480, w.heightDp + 32); // 32 dp steps, up to 480 dp
                     home.prefs.saveWidgets();
                     rebuildBlocks();
                 }
@@ -207,7 +223,7 @@ final class HomeBlocks {
             s.action("Make shorter", new Runnable() {
                 @Override
                 public void run() {
-                    w.heightDp = Math.max(56, w.heightDp - 32);
+                    w.heightDp = Math.max(56, w.heightDp - 32); // down to 56 dp, about one row
                     home.prefs.saveWidgets();
                     rebuildBlocks();
                 }
@@ -272,6 +288,9 @@ final class HomeBlocks {
         }
         boolean bound = false;
         try {
+            // Allowed without asking only if the person has already ticked "always allow" for
+            // Waterfall in Android's prompt. Otherwise the prompt is shown, and the id is
+            // remembered in case the activity is recreated before it returns.
             bound = home.widgetMgr.bindAppWidgetIdIfAllowed(id, info.provider);
         } catch (Throwable ignored) {
         }
@@ -309,7 +328,8 @@ final class HomeBlocks {
         if (info.configure != null) {
             home.prefs.put(Prefs.PENDING_WIDGET, id);
             try {
-                home.widgetHost.startAppWidgetConfigureActivityForResult(home, id, 0, HomeActivity.REQ_CONFIG_WIDGET, null);
+                home.widgetHost.startAppWidgetConfigureActivityForResult(home, id, 0,
+                        HomeActivity.REQ_CONFIG_WIDGET, null);
                 return;
             } catch (Throwable ignored) {
                 // Fall through and add it unconfigured.
@@ -326,6 +346,8 @@ final class HomeBlocks {
         float density = home.getResources().getDisplayMetrics().density;
         Prefs.Widget w = new Prefs.Widget();
         w.id = id;
+        // minHeight is in pixels; convert to dp and keep it between 64 and 320 dp. The person can
+        // resize it afterwards from the block menu.
         w.heightDp = Math.max(64, Math.min(320, Math.round(info.minHeight / density)));
         home.prefs.widgets.add(w);
         home.prefs.put(Prefs.PENDING_WIDGET, -1);

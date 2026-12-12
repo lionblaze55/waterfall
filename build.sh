@@ -8,6 +8,10 @@
 #
 # Override ANDROID_JAR to compile against another platform jar. If d8 is on PATH it is used
 # instead of dx.
+#
+# DEBUG=1 ./build.sh makes a debuggable build, named Waterfall-<version>-debug.apk so it can't be
+# mistaken for a release. Debuggable builds let `adb shell run-as app.waterfall.launcher` read
+# the app's own files (settings, saved icons). Never publish one.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -21,6 +25,12 @@ SRC=app/src/main
 OUT=build
 KS=signing/waterfall.jks
 KS_PASS="${WATERFALL_KS_PASS:-waterfall}"
+APK="Waterfall-$VERSION_NAME"
+DEBUG_FLAG=""
+if [ "${DEBUG:-0}" = 1 ]; then
+    DEBUG_FLAG="--debug-mode"   # sets android:debuggable="true" in the packaged manifest
+    APK="$APK-debug"
+fi
 
 [ -f "$ANDROID_JAR" ] || { echo "android.jar not found at $ANDROID_JAR" >&2; exit 1; }
 
@@ -35,7 +45,7 @@ aapt2 link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
     -A "$SRC/assets" -0 bin \
     --min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" \
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-    "$OUT/res.zip"
+    $DEBUG_FLAG "$OUT/res.zip"
 
 echo "== compile"
 find "$SRC/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
@@ -59,6 +69,6 @@ if [ ! -f "$KS" ]; then
         -keyalg RSA -keysize 3072 -validity 10950 -dname "CN=Waterfall Launcher" >/dev/null 2>&1
 fi
 apksigner sign --ks "$KS" --ks-pass "pass:$KS_PASS" --ks-key-alias waterfall \
-    --min-sdk-version "$MIN_SDK" --out "$OUT/Waterfall-$VERSION_NAME.apk" "$OUT/aligned.apk"
-apksigner verify "$OUT/Waterfall-$VERSION_NAME.apk"
-echo "== done: $OUT/Waterfall-$VERSION_NAME.apk"
+    --min-sdk-version "$MIN_SDK" --out "$OUT/$APK.apk" "$OUT/aligned.apk"
+apksigner verify "$OUT/$APK.apk"
+echo "== done: $OUT/$APK.apk"

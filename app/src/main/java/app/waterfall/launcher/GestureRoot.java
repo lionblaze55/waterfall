@@ -48,6 +48,10 @@ final class GestureRoot extends FrameLayout {
     }
 
     @Override
+    // Android asks a parent view about each touch before its children get it. Returning false lets
+    // the touch through to the rows, the list or widgets as normal; returning true (a swipe was
+    // recognised) cancels it for them and sends the rest of the gesture to onTouchEvent here. That
+    // is how a swipe can start on top of an app without opening it.
     public boolean onInterceptTouchEvent(MotionEvent e) {
         return track(e);
     }
@@ -94,6 +98,8 @@ final class GestureRoot extends FrameLayout {
                 // Mostly vertical: within about 30 degrees of straight up or down.
                 if (Math.abs(dy) > threshold && Math.abs(dy) > 1.8f * Math.abs(dx)) {
                     boolean up = dy < 0;
+                    // The host can refuse: for example, swiping down in the app list should scroll
+                    // the list unless it is already at the top.
                     if (host.canSwipe(up)) {
                         fired = true;
                         host.onSwipe(up);

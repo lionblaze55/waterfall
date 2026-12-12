@@ -41,6 +41,8 @@ final class AutoBackup {
     static final String[] FREQ_IDS = {"off", "change", "daily", "weekly"};
     static final String[] FREQ_LABELS = {"Off", "When something changes", "Daily", "Weekly"};
 
+    // Two JobScheduler jobs: a repeating one (daily or weekly) and a one-off that runs a couple of
+    // minutes after a change. The ids just have to be unique within this app ("WA", "WB" in hex).
     private static final int JOB_PERIODIC = 0x5741;
     private static final int JOB_SOON = 0x5742;
     private static final long DAY = 24L * 3600L * 1000L;
@@ -62,6 +64,10 @@ final class AutoBackup {
     /** Keeps read/write access to the picked folder across reboots and saves it. */
     static boolean setFolder(Context c, Prefs p, Uri tree) {
         try {
+            // The folder comes from Android's folder picker (Storage Access Framework), which
+            // grants access to that one folder only, so Waterfall needs no storage permission. The
+            // grant normally ends at reboot unless it is "taken" like this. The previous folder's
+            // grant is released so they don't pile up.
             c.getContentResolver().takePersistableUriPermission(tree,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         } catch (Throwable t) {
@@ -111,6 +117,9 @@ final class AutoBackup {
         // "When something changes" still keeps a daily safety net.
         long period = "weekly".equals(freq) ? 7 * DAY : DAY;
         try {
+            // Rescheduling a periodic job restarts its timer, so leave it alone if one with the
+            // right interval already exists. Otherwise calling this on every settings change would
+            // keep postponing the backup forever.
             for (JobInfo j : js.getAllPendingJobs()) {
                 if (j.getId() == JOB_PERIODIC && j.getIntervalMillis() == period) return;
             }
@@ -145,8 +154,7 @@ final class AutoBackup {
 
     /** Keys whose changes are worth a backup: not usage counts, not backup bookkeeping. */
     static boolean worthBackingUp(String key) {
-        return key != null && !key.startsWith("backup_") && !"usage".equals(key)
-                && !Prefs.PENDING_WIDGET.equals(key) && !"widgets".equals(key);
+        return key != null && !Prefs.deviceOnly(key) && !Prefs.USAGE.equals(key);
     }
 
     // ---- writing --------------------------------------------------------------------------------
@@ -161,11 +169,16 @@ final class AutoBackup {
         SharedPreferences.Editor ed = p.sp.edit();
         try {
             String json = p.exportJson();
+            // The file includes usage counts, but the "has anything changed?" check leaves them
+            // out: opening apps changes the counts constantly, and that alone shouldn't produce a
+            // new backup every day.
             String hash = Integer.toHexString(p.exportJson(false).hashCode());
             if (!force && hash.equals(p.s(Prefs.BACKUP_HASH, ""))) {
                 return null; // unchanged: no new file
             }
             ContentResolver cr = c.getContentResolver();
+            // Files in a picked folder are created through DocumentsContract, not java.io.File.
+            // Names carry the date and time, so sorting them by name sorts them by age.
             Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
             String name = PREFIX + new SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(new Date()) + SUFFIX;
             Uri doc = DocumentsContract.createDocument(cr, dir, "application/json", name);
@@ -181,12 +194,15 @@ final class AutoBackup {
             ed.putLong(Prefs.BACKUP_LAST, System.currentTimeMillis()).putString(Prefs.BACKUP_HASH, hash)
                     .putString(Prefs.BACKUP_ERROR, "").apply();
             return null;
+        // The folder was deleted, the SD card removed, or access revoked. The message is saved so
+        // the settings screen can show it under the backup rows.
         } catch (SecurityException e) {
             String msg = "Waterfall lost access to the backup folder. Pick it again.";
             ed.putString(Prefs.BACKUP_ERROR, msg).apply();
             return msg;
         } catch (Throwable t) {
-            String msg = "Couldn’t write to the backup folder" + (t.getMessage() == null ? "" : " (" + t.getMessage() + ")");
+            String msg = "Couldn’t write to the backup folder"
+                    + (t.getMessage() == null ? "" : " (" + t.getMessage() + ")");
             ed.putString(Prefs.BACKUP_ERROR, msg).apply();
             return msg;
         }
@@ -205,6 +221,8 @@ final class AutoBackup {
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
             while (cur != null && cur.moveToNext()) {
                 String name = cur.getString(1);
+                // Only Waterfall's own backups are listed, and so only they can ever be pruned;
+                // anything else the person keeps in that folder is left alone.
                 if (name == null || !name.startsWith(PREFIX) || !name.endsWith(SUFFIX)) continue;
                 Entry e = new Entry();
                 e.name = name;

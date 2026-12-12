@@ -60,6 +60,9 @@ final class HomeMenus {
         final Sheet s = home.newSheet();
         s.title(iconDrawable(e), e.label);
 
+        // The card is built top to bottom: title, the app's newest notifications (up to four; tap
+        // opens, X dismisses), the app's own shortcuts (up to five), then Waterfall's actions for
+        // it. Dividers only appear after groups that are actually there.
         List<NotifStore.Item> notes = home.app.notifs.get(e);
         int shown = 0;
         for (final NotifStore.Item it : notes) {
@@ -93,6 +96,8 @@ final class HomeMenus {
         }
         if (!shortcuts.isEmpty()) s.divider();
 
+        // The actions depend on where the app is: not a favorite yet offers "Add to favorites"; a
+        // favorite offers moving it into a folder (or out of the one it is in) and removing it.
         final Prefs.Fav folder = home.prefs.folderOf(e.key);
         if (!home.prefs.isFavorite(e.key)) {
             s.action("Add to favorites", new Runnable() {
