@@ -17,7 +17,7 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install the build tools
         run: |
@@ -30,7 +30,7 @@ jobs:
         run: tools/check.sh
 
       - name: Keep the test APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: waterfall-test-apk
           path: build/Waterfall-*.apk
