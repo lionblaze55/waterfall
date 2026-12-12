@@ -181,6 +181,10 @@ framework *behaviour* can be tested this way: `Prefs` (with a small fake `Shared
 search ranking and quick answers, the line tracer, layout order and the Arcticons decoder. UI
 changes need testing on a phone.
 
+`tools/check.sh` runs the build, the tests and `tools/lint.py`, which also checks that names like
+`HomeActions.runAction` in comments and in the wiki still exist. The wiki's developer pages go into
+more depth than this file: see the [Developer guide](docs/wiki/Developer-guide.md).
+
 ## Where to start for common changes
 
 | I want to… | Look at |
@@ -193,3 +197,5 @@ changes need testing on a phone.
 | change an app's long-press menu | `HomeMenus.showAppSheet` |
 | change list rows | `DrawerAdapter` (app list), `FavRow` (favorites) |
 | change how icons are drawn | `IconCache.render`, `ArcticonsPack`, `LineArt` |
+
+Step-by-step recipes for these are in [Common changes](docs/wiki/Common-changes.md).

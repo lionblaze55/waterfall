@@ -18,7 +18,8 @@ off with Settings → Search → **Hide keyboard when scrolling**.
 
 ## Quick answers
 
-Shown above the apps. Calculator, timers and phone numbers need **Quick answers** on (the default):
+Shown above the apps. Sums and timers need **Quick answers** on (the default); phone numbers and
+web addresses always show.
 
 | Type | Example | Result |
 | --- | --- | --- |

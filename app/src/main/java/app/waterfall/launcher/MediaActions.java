@@ -37,6 +37,10 @@ final class MediaActions {
         Bundle extras;
     }
 
+    // There is no standard "like" or "save" action in Android's media API: every app invents its
+    // own custom actions. So this is guesswork by keyword, tuned against the apps people use most.
+    // If an app's button isn't found or shows the wrong state, these lists are the place to adjust
+    // (they are matched against the action id and its label, lower-cased).
     private static final String[][] KEYWORDS = {
             {"like", "thumb", "favorite", "favourite", "heart", "love", "add_to_liked", "liked_songs"},
             {"save", "library", "collection", "bookmark", "add_to_library", "add_to_collection", "add_song",
@@ -72,9 +76,13 @@ final class MediaActions {
         for (PlaybackState.CustomAction a : actions) {
             String id = a.getAction() == null ? "" : a.getAction();
             String label = a.getName() == null ? "" : a.getName().toString();
+            // Match against the id and the visible label together. Locale.ROOT keeps lower-casing
+            // predictable on phones set to Turkish, where "I" would otherwise become a dotless ı.
             String hay = (id + " " + label).toLowerCase(Locale.ROOT);
             if (hay.trim().length() == 0) continue;
             int mine = score(hay, KEYWORDS[kind]), other = score(hay, KEYWORDS[1 - kind]);
+            // Skip actions that match the other kind at least as well ("add to liked songs library"
+            // is ambiguous) and keep the best match so far.
             if (mine <= 0 || other >= mine || mine <= bestScore) continue;
             Button b = new Button();
             b.action = id;
@@ -100,6 +108,9 @@ final class MediaActions {
      * its label ("Remove from library" means saved).
      */
     private static boolean active(String hay, Bundle extras, MediaMetadata md, int kind) {
+        // Work out whether the button is on, from the most to the least reliable signal: a state
+        // flag in the action's extras, the track's own rating (for likes), and finally the wording
+        // of the label: an action offering to "remove" means the track is already saved.
         Boolean fromExtras = fromExtras(extras);
         if (fromExtras != null) return fromExtras;
         if (kind == LIKE && md != null) {

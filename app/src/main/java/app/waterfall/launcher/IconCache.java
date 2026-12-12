@@ -85,6 +85,9 @@ final class IconCache {
     void configure(int px, String style, String packName, int tint) {
         if (packName == null) packName = "";
         boolean samePack = packName.equals(this.packName);
+        // The tint (text colour) only affects icons drawn in it: themed icons and the built-in
+        // Arcticons. For other styles a tint change (say, a new wallpaper flipping the text colour)
+        // is no reason to redraw everything.
         boolean tinted = STYLE_THEMED.equals(style) || ArcticonsPack.ID.equals(packName);
         if (px == this.px && style.equals(this.style) && samePack && (tint == this.tint || !tinted)) {
             return;
@@ -100,6 +103,9 @@ final class IconCache {
                 loadArcticons();
             } else if (packName.length() > 0) {
                 final String name = packName;
+                // Reading another app's appfilter.xml is slow, so it happens in the background. If
+                // the person switched packs again before it finished, the result is thrown away
+                // (the name check below).
                 packLoadingNow = true;
                 app.io.execute(new Runnable() {
                     @Override
@@ -128,6 +134,8 @@ final class IconCache {
      * are discarded when they finish.
      */
     void clear() {
+        // gen is a generation counter: a load that started before this clear() sees a different gen
+        // when it finishes and doesn't put its now-outdated bitmap in the memory cache.
         gen++;
         cache.evictAll();
         inFlight.clear();
@@ -149,6 +157,8 @@ final class IconCache {
                 appVersion = 0;
             }
         }
+        // Waterfall's own versionCode is included so an update that changes how icons are drawn
+        // never shows icons saved by an older version.
         return appVersion + "|" + px + "|" + style + "|" + packName + "|" + Integer.toHexString(tint) + "|"
                 + arcGenerate + "|" + lite;
     }
@@ -179,6 +189,9 @@ final class IconCache {
         if (!ArcticonsPack.ID.equals(packName) || arcLoading) return;
         final ArcticonsPack current = arc;
         final java.util.ArrayList<AppEntry> apps = new java.util.ArrayList<>(app.apps.all());
+        // Already loaded and every installed app already looked up: nothing to do. Otherwise either
+        // load the pack for the first time or rescan its mapping for newly installed apps (the icon
+        // data itself is already mapped).
         if (current != null && !current.needsScan(apps)) return;
         arcLoading = true;
         app.io.execute(new Runnable() {
@@ -219,6 +232,8 @@ final class IconCache {
             cb.onIcon(ck, hit);
             return;
         }
+        // Capture the current setup now: the background job must draw with the settings that were
+        // in force when it was asked, even if they change before it runs.
         final int g = gen;
         final int size = px;
         final String st = style;
@@ -234,6 +249,9 @@ final class IconCache {
                 : packName.length() > 0 && pk == null && packLoadingNow;
         final boolean ready = !packLoading && (!ArcticonsPack.ID.equals(packName) || ap != null || !arcLoading);
         final boolean canSave = packName.length() == 0 || (ArcticonsPack.ID.equals(packName) ? ap != null : pk != null);
+        // The same icon is often asked for several times at once (a favorite also visible in a
+        // folder, a list scrolling back and forth). Only the first request does the work; the rest
+        // wait on its list of callbacks.
         java.util.ArrayList<Callback> waiting = inFlight.get(ck);
         if (waiting != null) {
             waiting.add(cb);
@@ -248,6 +266,10 @@ final class IconCache {
         app.io.execute(new Runnable() {
             @Override
             public void run() {
+                // Background thread: disk first, then draw (only once any pack has finished
+                // loading), then save the drawn icon for next time. Results go back to the main
+                // thread, where they are cached in memory (unless a clear() happened meanwhile) and
+                // handed to every waiting callback.
                 Bitmap bmp = dynamic ? null : disk.get(ck);
                 if (bmp == null && ready) {
                     try {
@@ -273,6 +295,9 @@ final class IconCache {
 
     /** Binds an icon to a view, ignoring results that arrive after the view was reused. */
     void bind(final ImageView v, final AppEntry e) {
+        // List rows are recycled while scrolling, so by the time an icon arrives the view may show
+        // a different app. The tag records which icon this view wants now; late results for
+        // anything else are ignored.
         v.setTag(keyOf(e));
         Bitmap hit = cache.get(keyOf(e));
         if (hit != null) {
@@ -300,6 +325,10 @@ final class IconCache {
         Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
 
+        // Where the icon comes from, in order: the icon pack's own drawing; the pack's generated
+        // version of the app's icon (its background, mask and scale) if the pack offers that; the
+        // app's themed monochrome layer (themed style, Android 13+); the app's icon with the
+        // system's work badge; the plain icon; Android's default icon.
         Drawable d = pk != null ? pk.iconFor(e.cn, dpi) : null;
         boolean fromPack = d != null;
         boolean generate = !fromPack && pk != null && pk.canGenerate();
@@ -327,7 +356,7 @@ final class IconCache {
 
         if (d == null) {
             try {
-                d = e.info.getBadgedIcon(dpi);
+                d = e.info.getBadgedIcon(dpi); // adds the briefcase badge to work-profile apps
             } catch (Throwable ignored) {
             }
         }
@@ -347,6 +376,8 @@ final class IconCache {
             bmp = g;
             fromPack = true;
         }
+        // Paused work apps are faded and returned as they are, so they never also go grey.
+        // Greyscale only applies to the apps' own icons, never to icons an icon pack drew.
         if (e.paused) return faded(bmp);
         if (!fromPack && !STYLE_ORIGINAL.equals(st)) {
             Bitmap gray = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);

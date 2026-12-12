@@ -70,6 +70,9 @@ final class MediaWatcher {
         try {
             msm = (MediaSessionManager) app.getSystemService(Context.MEDIA_SESSION_SERVICE);
             ComponentName cn = new ComponentName(app, NotifService.class);
+            // Android only shares media sessions with apps that hold notification access; passing
+            // our listener service's name is how it checks. Without access this throws, and the
+            // controls simply never appear.
             msm.addOnActiveSessionsChangedListener(sessionsListener, cn);
             started = true;
             watch(msm.getActiveSessions(cn));
@@ -92,6 +95,8 @@ final class MediaWatcher {
 
     /** Re-registers callbacks on the current set of sessions, then picks which one to show. */
     private void watch(List<MediaController> controllers) {
+        // Drop the callbacks on the old sessions before watching the new list, or a closed player
+        // would keep calling back.
         for (int i = 0; i < watched.size(); i++) {
             try {
                 watched.get(i).unregisterCallback(callbacks.get(i));
@@ -146,6 +151,8 @@ final class MediaWatcher {
      */
     private void pick() {
         MediaController chosen = null;
+        // Android lists active sessions most recent first, so the first one playing (or buffering)
+        // is the one the person is most likely listening to.
         for (MediaController c : watched) {
             int st = stateOf(c);
             if (st == PlaybackState.STATE_PLAYING || st == PlaybackState.STATE_BUFFERING) {
@@ -176,6 +183,9 @@ final class MediaWatcher {
                 int st = ps == null ? PlaybackState.STATE_NONE : ps.getState();
                 nPlaying = st == PlaybackState.STATE_PLAYING || st == PlaybackState.STATE_BUFFERING;
                 nBuffering = st == PlaybackState.STATE_BUFFERING || st == PlaybackState.STATE_CONNECTING;
+                // Apps say which buttons they support through a bit mask of actions. Some apps
+                // report none at all, so "nothing advertised" means "show everything" rather than
+                // "disable everything".
                 long acts = ps == null ? 0 : ps.getActions();
                 if (acts != 0) { // apps that advertise nothing get every button
                     nPrev = (acts & PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0;
@@ -183,6 +193,9 @@ final class MediaWatcher {
                 }
                 MediaMetadata md = chosen.getMetadata();
                 if (md != null) {
+                    // Players fill in different fields: try the display title, then the title; for
+                    // the second line the artist, the album artist, then the display subtitle
+                    // (podcast apps often put the show name there).
                     CharSequence t = md.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
                     if (t == null || t.length() == 0) t = md.getText(MediaMetadata.METADATA_KEY_TITLE);
                     CharSequence a = md.getText(MediaMetadata.METADATA_KEY_ARTIST);
@@ -198,6 +211,8 @@ final class MediaWatcher {
                 nPkg = null;
             }
         }
+        // Players report progress many times a second. Comparing a signature of everything the
+        // controls actually show means the home screen only redraws when something visible changes.
         String sig = nPkg + "|" + nTitle + "|" + nArtist + "|" + nPlaying + nBuffering + nPrev + nNext + "|"
                 + (nLike == null ? "-" : nLike.action + nLike.active) + "|"
                 + (nSave == null ? "-" : nSave.action + nSave.active);

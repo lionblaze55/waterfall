@@ -35,7 +35,10 @@ final class FirstRun {
      * shows the welcome card.
      */
     void maybeFirstRun() {
-        if (!home.resumed || home.prefs.b(Prefs.SETUP_DONE, false) || !home.app.apps.loaded || home.sheet != null) return;
+        if (!home.resumed || home.prefs.b(Prefs.SETUP_DONE, false) || !home.app.apps.loaded
+                || home.sheet != null) {
+            return;
+        }
         home.prefs.put(Prefs.SETUP_DONE, true);
         if (home.prefs.favs.isEmpty()) seedFavorites();
         home.rebuildHome();

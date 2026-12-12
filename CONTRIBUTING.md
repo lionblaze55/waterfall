@@ -26,9 +26,13 @@ when they:
 
 ## Getting started
 
-1. Build and run the tests as described in [README.md](README.md#build).
-2. Read [ARCHITECTURE.md](ARCHITECTURE.md). It explains how the pieces fit and where to start
-   for common changes.
+1. Install the tools and run `tools/check.sh` as described in
+   [README.md](README.md#building-it-yourself). It builds the APK, runs the tests and runs the
+   lint checks.
+2. Read [ARCHITECTURE.md](ARCHITECTURE.md) and the
+   [Developer guide](docs/wiki/Developer-guide.md). Together with the other developer pages of the
+   wiki they explain how the pieces fit, and [Common changes](docs/wiki/Common-changes.md) has
+   recipes for the usual additions.
 
 ## Code style
 
@@ -45,10 +49,12 @@ when they:
 
 ## Testing
 
-Run `tests/run.sh` before sending a change. If you change logic that can be tested on the desktop
+Run `tools/check.sh` before sending a change; GitHub runs it on every pull request too. It must
+end with no errors (warnings are fine, but worth a look in code you touched). If you change logic that can be tested on the desktop
 JVM (preferences, search, backups, the icon tracer), add or update a test. For UI changes, say in
 your pull request which phones and Android versions you tried it on, including animation-free
-mode.
+mode. `DEBUG=1 ./build.sh` makes a debuggable build; see
+[Testing and debugging](docs/wiki/Testing-and-debugging.md).
 
 ## Code from other projects
 
@@ -64,9 +70,16 @@ first step towards translations, and a welcome contribution.
 
 ## The wiki
 
-User documentation lives in `docs/wiki/` and is written for GitHub's wiki (`[[Page name]]`
+User and developer documentation lives in `docs/wiki/` and is written for GitHub's wiki (`[[Page name]]`
 links). To publish it, copy the files into the wiki's own git repository. Please update the wiki
-page that a change affects in the same pull request.
+page that a change affects in the same pull request. The lint checks catch wiki links to missing
+pages and `Class.member` names that no longer exist in the code.
+
+## The website
+
+The website in `docs/index.html` is generated: edit the sources in `site/src/` (the words are in
+`Main.dc.html`) and run `python3 site/build.py`. `tools/check.sh` fails if the page wasn't rebuilt
+after a change. GitHub Pages serves the `docs/` folder of `main`.
 
 ## Licence
 

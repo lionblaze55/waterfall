@@ -197,6 +197,8 @@ final class HeaderWidget {
         boolean showDate = prefs.b(Prefs.SHOW_DATE, true), showBattery = prefs.b(Prefs.SHOW_BATTERY, true);
         date.setVisibility(showDate ? View.VISIBLE : View.GONE);
         battery.setVisibility(showBattery ? View.VISIBLE : View.GONE);
+        // The "|" divider only shows when there is something on both sides of it; the whole row
+        // disappears when both halves are off. The glance row below works the same way.
         dateDivider.setVisibility(showDate && showBattery ? View.VISIBLE : View.GONE);
         dateRow.setVisibility(showDate || showBattery ? View.VISIBLE : View.GONE);
         if (showBattery) battery.setText(batteryText());
@@ -262,6 +264,8 @@ final class HeaderWidget {
         if (prefs.b(Prefs.SHOW_ALARM, true)) {
             try {
                 AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                // The next alarm set in any clock app (Android tracks it centrally, no permission
+                // needed). Alarms more than a week away aren't worth the space.
                 AlarmManager.AlarmClockInfo next = am.getNextAlarmClock();
                 long now = System.currentTimeMillis();
                 if (next != null && next.getTriggerTime() > now
@@ -289,6 +293,9 @@ final class HeaderWidget {
         Cursor cur = null;
         try {
             long now = System.currentTimeMillis();
+            // Instances, not Events: the Instances table expands repeating events into each
+            // occurrence, so a weekly meeting shows up on the right day. The window is now to now +
+            // 36 hours.
             Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
             ContentUris.appendId(b, now);
             ContentUris.appendId(b, now + 36L * 3600L * 1000L);
@@ -298,6 +305,9 @@ final class HeaderWidget {
                             CalendarContract.Instances.END},
                     null, null, CalendarContract.Instances.BEGIN + " ASC");
             while (cur != null && cur.moveToNext()) {
+                // Skip all-day events (birthdays, holidays) and anything already over. An event
+                // that has started but not yet ended still counts, so a meeting in progress stays
+                // visible until it ends.
                 if (cur.getInt(2) != 0) continue;
                 if (cur.getLong(4) <= now) continue;
                 String title = cur.getString(0);

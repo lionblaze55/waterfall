@@ -18,7 +18,8 @@ import android.widget.TextView;
 import java.util.List;
 
 /**
- * One row of the home list: an app or a folder, with an optional notification preview. Handles tap, long-press, swipe-to-open and drag-to-reorder itself.
+ * One row of the home list: an app or a folder, with an optional notification preview. Handles
+ * tap, long-press, swipe-to-open and drag-to-reorder itself.
  */
 final class FavRow extends LinearLayout {
 
@@ -37,6 +38,11 @@ final class FavRow extends LinearLayout {
         void onRowNotification(FavRow r, NotifStore.Item item);
     }
 
+    // Touch state machine. A touch starts PENDING (might be a tap). Moving sideways toward the
+    // screen middle makes it a SWIPE (opens the menu if it goes far enough). Holding still makes it
+    // a MENU (the long-press menu opens), and moving after that starts a DRAG to reorder. Moving
+    // any other way makes it DEAD: the touch is ignored until the finger lifts, so scrolling the
+    // home screen never opens an app.
     private static final int IDLE = 0, PENDING = 1, SWIPE = 2, MENU = 3, DRAG = 4, DEAD = 5;
 
     final IconView icon;
@@ -223,6 +229,9 @@ final class FavRow extends LinearLayout {
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getRawX() - rx0, dy = e.getRawY() - ry0;
                 if (state == PENDING) {
+                    // Sideways and toward the inside of the screen (dir flips it for the
+                    // left-handed layout), clearly more horizontal than vertical: a swipe. From
+                    // here the row owns the touch, so the scroll view can't steal it.
                     if (dx * dir > slop && Math.abs(dx) > Math.abs(dy) * 1.5f) {
                         state = SWIPE;
                         removeCallbacks(longPress);
@@ -237,6 +246,9 @@ final class FavRow extends LinearLayout {
                         setPressed(false);
                     }
                 } else if (state == MENU) {
+                    // Moving after the long-press menu appeared turns it into a drag. Distance is
+                    // measured from where the finger was when the menu opened, not where the touch
+                    // began.
                     if (draggable && Math.hypot(lastRx - menuRx, lastRy - menuRy) > slop * 1.5f) {
                         state = DRAG;
                         dragY0 = e.getRawY();
@@ -260,6 +272,7 @@ final class FavRow extends LinearLayout {
                 if (was == PENDING) {
                     host.onRowTap(this);
                 } else if (was == SWIPE) {
+                    // Let go far enough out: open the menu. Short swipes just spring back.
                     if ((e.getRawX() - rx0) * dir > openDistance) {
                         Ui.haptic(this, HapticFeedbackConstants.VIRTUAL_KEY);
                         host.onRowMenu(this);

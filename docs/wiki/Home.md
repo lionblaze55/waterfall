@@ -18,6 +18,13 @@ and newer and works well on older, low-end phones.
 - [[Troubleshooting]]: common problems and questions
 - [[Building from source]]
 - [[Privacy]]
+- [[Features]]: everything Waterfall does, in one list
 
-For developers, the code is described in `ARCHITECTURE.md` in the source tree, and
-`CONTRIBUTING.md` explains how to send changes.
+## For developers
+
+- [[Developer guide]]: set up, build, and find your way around the code
+- [[Code tour]]: what happens in the code when you use the app
+- [[How the home screen works]], [[How search works]], [[How icons work]], [[How data is stored]]
+- [[Common changes]]: adding a setting, a gesture action, a quick answer and more
+- [[Testing and debugging]]
+- [[Glossary]]

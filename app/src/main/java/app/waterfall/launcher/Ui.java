@@ -69,7 +69,8 @@ final class Ui {
         StateListDrawable s = new StateListDrawable();
         s.setExitFadeDuration(0);
         s.setEnterFadeDuration(0);
-        s.addState(new int[]{android.R.attr.state_pressed}, round(bgColor == 0 ? pressColor : blend(bgColor, pressColor), radiusPx));
+        int pressed = bgColor == 0 ? pressColor : blend(bgColor, pressColor);
+        s.addState(new int[]{android.R.attr.state_pressed}, round(pressed, radiusPx));
         if (bgColor != 0) s.addState(new int[0], round(bgColor, radiusPx));
         return s;
     }

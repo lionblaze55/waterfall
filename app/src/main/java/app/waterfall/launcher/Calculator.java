@@ -24,7 +24,9 @@ final class Calculator {
     private static final Pattern NUMBER_ONLY = Pattern.compile("^\\+?[.,()\\d]+$");
     private static final Pattern TRAILING_PERCENT = Pattern.compile("^([^%]+?)([+\\-])(\\d+(?:[.,]\\d+)?)%$");
     private static final Pattern TIMER = Pattern.compile(
-            "^(?:\\s*([0-9]*\\.?[0-9]+)\\s*h)?(?:\\s*([0-9]*\\.?[0-9]+)\\s*m(?:in)?)?(?:\\s*([0-9]*\\.?[0-9]+)\\s*s)?\\s*$",
+            "^(?:\\s*([0-9]*\\.?[0-9]+)\\s*h)?"
+                    + "(?:\\s*([0-9]*\\.?[0-9]+)\\s*m(?:in)?)?"
+                    + "(?:\\s*([0-9]*\\.?[0-9]+)\\s*s)?\\s*$",
             Pattern.CASE_INSENSITIVE);
     // '+' only at the start or right after '*' / '#', so 12*3+4 is not a phone number.
     private static final Pattern PHONE = Pattern.compile("^(?=.{3,}$)\\+?(?:[0-9 ]|[*#]\\+?)+$");
@@ -34,8 +36,14 @@ final class Calculator {
 
     /** @return the value of an arithmetic query, or null if the query is not arithmetic */
     static BigDecimal compute(String query) {
+        // Cheap filters first, so ordinary searches never reach the parser: at least three
+        // characters, only calculator characters, and not just a number on its own (that would turn
+        // every phone number or year into a "result").
         String q = query.replaceAll("\\s+", "");
         if (q.length() < 3 || !COMPUTABLE.matcher(q).matches() || NUMBER_ONLY.matcher(q).matches()) return null;
+        // Shop-style percentages: "80+15%" means 80 plus 15% of 80 (92), not 80 + (15 mod ...).
+        // Only a final "+n%" or "-n%" is read this way; a % anywhere else is the remainder
+        // operator.
         Matcher pm = TRAILING_PERCENT.matcher(q);
         if (pm.matches()) {
             BigDecimal base = evaluate(pm.group(1));
@@ -52,6 +60,8 @@ final class Calculator {
      * "0.3333333333333333".
      */
     static String format(BigDecimal v) {
+        // stripTrailingZeros turns 1000 into 1E+3, so whole numbers that still fit in 16 digits are
+        // put back to scale 0. Only huge values keep scientific notation.
         BigDecimal r = v.round(MathContext.DECIMAL64).stripTrailingZeros();
         if (r.scale() < 0 && r.precision() - r.scale() <= 16) r = r.setScale(0);
         String s = r.abs().compareTo(new BigDecimal("1e16")) >= 0 ? r.toString() : r.toPlainString();
@@ -130,6 +140,8 @@ final class Calculator {
         for (int i = 0; i < e.length(); i++) {
             char c = e.charAt(i);
             Token last = out.peekLast();
+            // A sign is binary ("5-3") only when it follows a number or ")". Otherwise it is a
+            // unary sign ("-3", "2*-3", "(-3)").
             boolean afterValue = last != null && (last.type == NUM || last.type == CLOSE);
             Token t;
             switch (c) {
@@ -140,6 +152,7 @@ final class Calculator {
                     t = new Token(afterValue ? SUB : UMINUS, null);
                     break;
                 case '*':
+                    // "**" is an alternative way to write a power.
                     if (i + 1 < e.length() && e.charAt(i + 1) == '*') {
                         i++;
                         t = new Token(EXP, null);
@@ -168,6 +181,9 @@ final class Calculator {
                     t = new Token(CLOSE, null);
                     break;
                 default: {
+                    // Anything else must start a number. Read the whole run of number characters,
+                    // drop "'" thousands separators and accept "," as the decimal point. Two
+                    // decimal points ("1.2.3") is not a number.
                     if (!partOfNumber(c)) return null;
                     StringBuilder b = new StringBuilder().append(c);
                     while (i + 1 < e.length() && partOfNumber(e.charAt(i + 1))) b.append(e.charAt(++i));
@@ -193,6 +209,7 @@ final class Calculator {
                 out.add(t);
             } else if (t.type == OPEN) {
                 ops.push(t);
+            // Pop operators until the matching "(". Running out first means an unmatched ")".
             } else if (t.type == CLOSE) {
                 if (ops.isEmpty()) return null;
                 while (ops.peek().type != OPEN) {
@@ -201,6 +218,10 @@ final class Calculator {
                 }
                 ops.pop();
             } else {
+                // Before pushing an operator, move to the output every stacked operator that binds
+                // at least as tightly (left-associative) or strictly more tightly
+                // (right-associative). Note that ^ is treated as left-associative here, so 2^3^2 is
+                // (2^3)^2 = 64, and unary minus binds tighter than ^, so -2^2 is 4.
                 while (!ops.isEmpty() && ops.peek().type != OPEN) {
                     int p1 = t.precedence(), p2 = ops.peek().precedence();
                     if ((!t.rightAssoc() && p1 <= p2) || (t.rightAssoc() && p1 < p2)) out.add(ops.pop());
@@ -211,6 +232,7 @@ final class Calculator {
         }
         while (!ops.isEmpty()) {
             Token t = ops.pop();
+            // A "(" left on the stack at the end was never closed.
             if (t.type == OPEN) return null;
             out.add(t);
         }
@@ -218,6 +240,9 @@ final class Calculator {
     }
 
     private static BigDecimal run(ArrayDeque<Token> postfix) {
+        // Standard postfix evaluation with a value stack. BigDecimal keeps 0.1+0.2 exact; division
+        // and remainder round to 16 significant digits (DECIMAL64), and powers go through double
+        // because BigDecimal has no fractional power.
         ArrayDeque<BigDecimal> st = new ArrayDeque<>();
         for (Token t : postfix) {
             if (t.type == NUM) {
@@ -257,6 +282,8 @@ final class Calculator {
                     return null;
             }
         }
+        // Exactly one value left means the expression was complete ("3 4" or "3+" leave the wrong
+        // count).
         return st.size() == 1 ? st.pop() : null;
     }
 
@@ -265,6 +292,9 @@ final class Calculator {
     /** "5m", "1h 30m", "45s", "2 min" in seconds, or -1. */
     static int timerSeconds(String query) {
         if (query == null || query.trim().length() == 0) return -1;
+        // Each of the hours, minutes and seconds parts is optional, but at least one must be
+        // present. Fractions are allowed ("1.5h") and rounded up to whole seconds. Android timers
+        // top out at 24 hours, so longer ones are rejected.
         Matcher m = TIMER.matcher(query.trim());
         if (!m.matches() || (m.group(1) == null && m.group(2) == null && m.group(3) == null)) return -1;
         try {

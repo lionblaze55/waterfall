@@ -36,6 +36,10 @@ final class Glyph extends Drawable {
     @Override
     public void draw(Canvas c) {
         Rect b = getBounds();
+        // All glyphs are drawn relative to the centre (cx, cy) and the size s of the square they
+        // sit in, so the coordinates below read as fractions of the icon: s * 0.25f is a quarter of
+        // its width. That keeps every glyph sharp at any size without image files. To add one: add
+        // a constant, a case here, and use it with new Glyph(TYPE, colour).
         float s = Math.min(b.width(), b.height());
         float cx = b.exactCenterX(), cy = b.exactCenterY();
         paint.setStyle(Paint.Style.FILL);
@@ -113,7 +117,8 @@ final class Glyph extends Drawable {
                 for (int i = 0; i < 8; i++) {
                     double a = Math.PI * i / 4;
                     float cs = (float) Math.cos(a), sn = (float) Math.sin(a);
-                    c.drawLine(cx + cs * s * 0.20f, cy + sn * s * 0.20f, cx + cs * s * 0.28f, cy + sn * s * 0.28f, paint);
+                    c.drawLine(cx + cs * s * 0.20f, cy + sn * s * 0.20f,
+                            cx + cs * s * 0.28f, cy + sn * s * 0.28f, paint);
                 }
                 break;
             case LOCK:

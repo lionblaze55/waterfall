@@ -113,8 +113,9 @@ Debian or Ubuntu. You don't need Gradle or the Google SDK.
 
 ```sh
 sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
-     libandroid-23-java android-sdk-platform-23 zip
+     libandroid-23-java libandroid-json-java zip python3
 ./build.sh          # -> build/Waterfall-<version>.apk
+tools/check.sh      # build, tests and lint checks in one go
 ```
 
 The first build makes a signing key in `signing/`. Keep it safe and out of version control:
@@ -141,13 +142,17 @@ python3 tools/arcticons/build_assets.py Arcticons
 ### Tests
 
 ```sh
-sudo apt install libandroid-json-java
 ./build.sh && tests/run.sh
 ```
 
 The tests run on a desktop JVM. They cover favorites, folders, backups and resets, the home layout
 order, search (ranking, calculator, timers, phone numbers, usage), the line-icon tracer and the
 Arcticons data. The UI doesn't have automated tests yet, so please try UI changes on a real phone.
+
+`DEBUG=1 ./build.sh` makes a debuggable APK, and `tools/lint.py` checks licence headers, doc
+comments, stale references in comments and the wiki, and broken links. The
+[developer pages of the wiki](docs/wiki/Developer-guide.md) explain how the code works, and
+[RELEASING.md](RELEASING.md) lists the steps for a release.
 
 ## How the code is laid out
 
@@ -181,9 +186,9 @@ Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
 ## More documentation
 
 - [docs/index.html](docs/index.html): the website, served by GitHub Pages from the `docs/` folder.
-  It's one self-contained HTML file, so you can edit it directly.
+  It's generated: edit `site/src/` and run `python3 site/build.py`.
 - [docs/wiki](docs/wiki/Home.md): the user guide (getting started, search, icons, backups, every
-  setting, troubleshooting), written for the GitHub wiki
+  setting, troubleshooting) and the developer guide, written for the GitHub wiki
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the code fits together
 - [CONTRIBUTING.md](CONTRIBUTING.md): reporting bugs and sending changes
 - [PRIVACY.md](PRIVACY.md): what Waterfall reads and why (all of it stays on your phone)

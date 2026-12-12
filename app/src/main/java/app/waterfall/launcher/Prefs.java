@@ -57,13 +57,13 @@ final class Prefs {
     static final String SHOW_EVENT = "show_event";
     static final String NOTIF_PREVIEW = "notif_preview";
     static final String MEDIA = "media_controls";
-    static final String SWIPE_UP = "swipe_up";         // search | apps | notifications | none
+    static final String SWIPE_UP = "swipe_up";         // a gesture action id, see HomeActions.ACTION_IDS
     static final String SWIPE_DOWN = "swipe_down";
     static final String ALPHABET = "alphabet";
     static final String HAPTICS = "haptics";
     static final String AUTO_LAUNCH = "auto_launch";
     static final String LITE = "lite";                 // animation-free mode
-    static final String DOUBLE_TAP = "double_tap";     // action id, see HomeActivity.runAction
+    static final String DOUBLE_TAP = "double_tap";     // a gesture action id, see HomeActions.ACTION_IDS
     static final String TWO_UP = "two_finger_up";
     static final String TWO_DOWN = "two_finger_down";
     static final String SEARCH_ENGINE = "search_engine";
@@ -93,6 +93,17 @@ final class Prefs {
     private static final String HIDDEN = "hidden";
     private static final String RENAMES = "renames";
     private static final String WIDGETS = "widgets";
+    /** Launch counts, owned by {@link Usage}. */
+    static final String USAGE = "usage";
+
+    /**
+     * Keys that only make sense on this phone, so backups never carry them: widget ids are issued
+     * by this phone's widget host, and the backup_ settings describe this phone's backups rather
+     * than the setup being backed up. Export, import and the automatic-backup trigger all use this.
+     */
+    static boolean deviceOnly(String key) {
+        return WIDGETS.equals(key) || PENDING_WIDGET.equals(key) || key.startsWith("backup_");
+    }
 
     final SharedPreferences sp;
     final ArrayList<Fav> favs = new ArrayList<>();
@@ -174,10 +185,14 @@ final class Prefs {
         renames.clear();
         widgets.clear();
         try {
+            // Each part is read in its own try block, so a damaged value (a hand-edited backup, a
+            // bug in an old version) loses only that part, never the whole setup.
             JSONArray a = new JSONArray(s(FAVS, "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 Fav f = new Fav();
+                // An entry with "a" is an app; anything else is a folder. Missing folder fields get
+                // safe defaults rather than failing.
                 if (o.has("a")) {
                     f.app = o.getString("a");
                 } else {
@@ -212,7 +227,7 @@ final class Prefs {
                 JSONObject o = a.getJSONObject(i);
                 Widget w = new Widget();
                 w.id = o.getInt("id");
-                w.heightDp = o.optInt("h", 120);
+                w.heightDp = o.optInt("h", 120); // 120 dp for entries saved before heights existed
                 widgets.add(w);
             }
         } catch (Exception ignored) {
@@ -450,7 +465,7 @@ final class Prefs {
      * and renamed apps, widgets, usage history, the backup folder and backup schedule.
      */
     void resetSettings() {
-        HashSet<String> keep = new HashSet<>(java.util.Arrays.asList(FAVS, HIDDEN, RENAMES, WIDGETS, "usage",
+        HashSet<String> keep = new HashSet<>(java.util.Arrays.asList(FAVS, HIDDEN, RENAMES, WIDGETS, USAGE,
                 SETUP_DONE, PENDING_WIDGET));
         SharedPreferences.Editor ed = sp.edit();
         for (String k : sp.getAll().keySet()) {
@@ -462,7 +477,7 @@ final class Prefs {
 
     // ---- backup --------------------------------------------------------------------------
 
-    /** Everything except widget ids, which only make sense on the device that issued them. */
+    /** A long setting, or def if it's missing or was stored as another type. */
     long l(String key, long def) {
         try {
             return sp.getLong(key, def);
@@ -479,14 +494,18 @@ final class Prefs {
     /** @param withUsage false leaves out launch counts, which change on every app launch */
     String exportJson(boolean withUsage) throws Exception {
         JSONObject root = new JSONObject();
+        // Backup format: {"waterfall_backup": 1, "values": {key: {"t": type, "v": value}}}. Each
+        // value carries its type (b = boolean, i = int, s = string, set = string set) because
+        // SharedPreferences needs it to write the value back. The 1 is a format version for future
+        // changes.
         root.put("waterfall_backup", 1);
         JSONObject vals = new JSONObject();
         // Sorted, so the same settings always give the same text (backups compare it).
         for (Map.Entry<String, ?> e : new java.util.TreeMap<String, Object>(sp.getAll()).entrySet()) {
             String k = e.getKey();
             Object v = e.getValue();
-            if (WIDGETS.equals(k) || PENDING_WIDGET.equals(k) || k.startsWith("backup_")) continue;
-            if (!withUsage && "usage".equals(k)) continue;
+            if (deviceOnly(k)) continue;
+            if (!withUsage && USAGE.equals(k)) continue;
             JSONObject o = new JSONObject();
             if (v instanceof Boolean) {
                 o.put("t", "b").put("v", ((Boolean) v).booleanValue());
@@ -515,11 +534,15 @@ final class Prefs {
         JSONObject root = new JSONObject(json);
         if (!root.has("waterfall_backup")) throw new IllegalArgumentException("Not a Waterfall backup");
         JSONObject vals = root.getJSONObject("values");
+        // Values are written over the current ones key by key. A setting that isn't in the backup
+        // (one still at its default when the backup was made) keeps whatever value it has on this
+        // phone. commit() rather than apply() so the data is on disk before loadData() reads it
+        // back.
         SharedPreferences.Editor ed = sp.edit();
         Iterator<String> it = vals.keys();
         while (it.hasNext()) {
             String k = it.next();
-            if (WIDGETS.equals(k) || PENDING_WIDGET.equals(k) || k.startsWith("backup_")) continue;
+            if (deviceOnly(k)) continue;
             JSONObject o = vals.getJSONObject(k);
             String t = o.optString("t");
             if ("b".equals(t)) {

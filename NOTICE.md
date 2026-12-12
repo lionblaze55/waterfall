@@ -46,3 +46,18 @@ swipe, from `TwoFingerSwipe.kt`), `MediaActions.java` (like / save detection, fr
 Files derived from Fokus are GPL-3.0-only, so Waterfall as a whole is distributed under the
 GNU GPL version 3 (see `LICENSE`). Waterfall's own files remain GPL-3.0-or-later and can be
 reused under a later GPL version on their own.
+
+## Website fonts
+
+The website (`docs/`) serves its own copies of three fonts, so visitors' browsers don't contact a
+font service. They are the Latin variable versions packaged by Fontsource
+(https://fontsource.org, version 5.3.1), unchanged, with their licences beside them in
+`docs/fonts/`:
+
+- Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+- Roboto, Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+- Space Grotesk, Copyright 2020 The Space Grotesk Project Authors
+  (https://github.com/floriankarsten/space-grotesk)
+
+All three are licensed under the SIL Open Font License, version 1.1. They are used only by the
+website, not by the app.

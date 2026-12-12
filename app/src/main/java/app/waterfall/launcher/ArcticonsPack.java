@@ -52,6 +52,10 @@ final class ArcticonsPack {
     private final HashMap<String, String> byPackage = new HashMap<>();
     final HashSet<String> scannedPackages = new HashSet<>();
 
+    // File layout (all integers big-endian; build_assets.py documents it byte by byte): a 12-byte
+    // header {magic "ARC2", icon count, offset of the name block}, then one 14-byte table entry per
+    // icon {name offset (4), name length (2), data offset (4), data length (4)}, sorted by name so
+    // find() can binary-search it, then the names, then each icon's shape data.
     /** "ARC2": delta-coded points, see tools/arcticons/build_assets.py. */
     static final int MAGIC = 0x41524332;
     /** Coordinates are stored in 1/16 of a unit of the 48-unit icon box. */
@@ -85,16 +89,23 @@ final class ArcticonsPack {
 
     /** Decodes table entry {@code idx}; pure Java, no Android drawing involved. */
     void decode(int idx, Sink sink) {
+        // pos is a one-element array so the small readers below can advance it (Java has no
+        // out-parameters). last holds the previous point, because every coordinate is stored as a
+        // step from the one before, which keeps most numbers to a single byte.
         int[] pos = {buf.getInt(12 + idx * 14 + 6)};
         int[] last = {0, 0};
         int shapes = varint(pos);
         for (int i = 0; i < shapes; i++) {
+            // Per shape: a flags byte (1 = stroke, 2 = fill), the stroke width in 1/16 units, the
+            // number of path operations, then the operations.
             int flags = buf.get(pos[0]) & 0xFF;
             float sw = (buf.get(pos[0] + 1) & 0xFF) / 16f;
             pos[0] += 2;
             int ops = varint(pos);
             sink.shape((flags & 1) != 0, (flags & 2) != 0, sw);
             for (int k = 0; k < ops; k++) {
+                // One operation: 0 moveTo, 1 lineTo, 2 quadTo, 3 cubicTo (1, 1, 2 and 3 points),
+                // anything else closes the path.
                 int op = buf.get(pos[0]++);
                 switch (op) {
                     case 0:
@@ -139,6 +150,8 @@ final class ArcticonsPack {
     /** Next x: a zigzag-coded step from the previous x. */
     private float cx(int[] pos, int[] last) {
         int z = varint(pos);
+        // Zigzag decoding: 0, 1, 2, 3, 4 stand for 0, -1, 1, -2, 2, so small steps in either
+        // direction stay small.
         last[0] += (z >>> 1) ^ -(z & 1);
         return last[0] * STEP;
     }
@@ -162,6 +175,9 @@ final class ArcticonsPack {
         try {
             fd = c.getAssets().openFd("arcticons/icons.bin");
             FileChannel ch = new FileInputStream(fd.getFileDescriptor()).getChannel();
+            // Memory-map the file straight out of the APK. This only works because the build stores
+            // icons.bin uncompressed (aapt2 -0 bin); a compressed asset has no file descriptor and
+            // openFd() would throw.
             ByteBuffer b = ch.map(FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getLength());
             if (b.getInt(0) != MAGIC) return null;
             ArcticonsPack p = new ArcticonsPack(b);
@@ -199,6 +215,10 @@ final class ArcticonsPack {
             while ((line = r.readLine()) != null) {
                 int slash = line.indexOf('/');
                 int tab = line.indexOf('\t');
+                // Each line is "package/activity<TAB>icon name". Lines for apps that aren't
+                // installed are skipped, so this keeps a few hundred entries instead of 50,000. The
+                // first icon seen for a package also becomes its fallback, for activities the pack
+                // doesn't list by name.
                 if (slash <= 0 || tab <= slash) continue;
                 String p = line.substring(0, slash);
                 if (!pkgs.contains(p)) continue;
@@ -213,6 +233,8 @@ final class ArcticonsPack {
             } catch (Throwable ignored) {
             }
         }
+        // Swap the new maps in at once: icon loads on other threads may be calling nameFor()
+        // meanwhile.
         synchronized (this) {
             byComponent.clear();
             byComponent.putAll(comp);
@@ -227,6 +249,8 @@ final class ArcticonsPack {
     synchronized String nameFor(ComponentName cn) {
         String t = byComponent.get(cn.getPackageName() + "/" + cn.getClassName());
         if (t == null) t = byPackage.get(cn.getPackageName());
+        // A name starting with "@" is a calendar icon family: "@calendar_" becomes "calendar_11" on
+        // the 11th.
         if (t != null && t.startsWith("@")) {
             t = t.substring(1) + Calendar.getInstance().get(Calendar.DAY_OF_MONTH);
         }
@@ -244,6 +268,8 @@ final class ArcticonsPack {
 
     /** Binary search over the sorted name table; returns the table index or -1. */
     int find(String name) {
+        // Names are compared as raw UTF-8 bytes, the same order the build script sorted them in, so
+        // nothing needs decoding until a match is found.
         byte[] key = name.getBytes(UTF8);
         int lo = 0, hi = count - 1;
         while (lo <= hi) {
@@ -273,6 +299,8 @@ final class ArcticonsPack {
         if (name == null) return false;
         int idx = find(name);
         if (idx < 0) return false;
+        // s converts icon units (0 to 48) to pixels. Shapes are drawn one at a time, fill first,
+        // then the outline on top.
         final float s = size / UNITS;
         final Paint stroke = strokePaint(color, s);
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -353,6 +381,10 @@ final class ArcticonsPack {
         int kind = LineArt.COLOR;
         boolean layer = false;
         try {
+            // Pick the cleanest source to trace. The monochrome layer (the single-colour icon apps
+            // supply for Android 13 themed icons) is already line-like, so it traces best; then the
+            // adaptive foreground without its background plate; then the whole icon as a last
+            // resort. Classes newer than API 23 are reached by name and reflection.
             Drawable base = e.info.getIcon(dpi);
             if (base != null && "android.graphics.drawable.AdaptiveIconDrawable".equals(base.getClass().getName())) {
                 if (Build.VERSION.SDK_INT >= 33) {
@@ -401,6 +433,8 @@ final class ArcticonsPack {
             return;
         }
         float w = r.maxX - r.minX, h = r.maxY - r.minY;
+        // Fit the traced lines into the same 37-unit content area real Arcticons use, centred, so
+        // generated icons sit at the same size as the rest.
         float scale = (CONTENT * unit) / Math.max(1f, Math.max(w, h));
         float ox = (size - w * scale) / 2f - r.minX * scale;
         float oy = (size - h * scale) / 2f - r.minY * scale;

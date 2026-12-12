@@ -71,11 +71,15 @@ public class WaterfallApp extends Application {
     public void onCreate() {
         super.onCreate();
         self = this;
+        // Order matters: everything below reads settings, and the app list (last) needs the icon
+        // cache, notification store and usage counts to exist before the first screen asks for
+        // them.
         prefs = new Prefs(this);
         icons = new IconCache(this);
         notifs = new NotifStore();
         media = new MediaWatcher(this);
         usage = new Usage(prefs.sp);
+        // Schedules an automatic backup when something worth saving changes.
         prefs.sp.registerOnSharedPreferenceChangeListener(backupWatcher);
         io.execute(new Runnable() {
             @Override
@@ -130,7 +134,8 @@ public class WaterfallApp extends Application {
             } catch (Throwable ignored) {
             }
             try {
-                float scale = Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+                float scale = Settings.Global.getFloat(getContentResolver(),
+                        Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
                 if (scale == 0f) low = true;
             } catch (Throwable ignored) {
             }

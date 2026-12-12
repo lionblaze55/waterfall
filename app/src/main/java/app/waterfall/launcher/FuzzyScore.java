@@ -18,6 +18,11 @@ import java.util.List;
  * Higher scores mean better matches; scores are only comparable for the same pattern.
  */
 final class FuzzyScore {
+    // Scoring weights, from KISS (which took them from the "Sublime Text fuzzy match" algorithm).
+    // Each run starts at 100, gains bonuses for matches that look intentional (runs of letters,
+    // word starts, camelCase humps, the first letter), and loses points for every letter skipped
+    // before the first match (capped) and every letter left unmatched. Only the relative sizes
+    // matter.
     private static final int ADJACENCY_BONUS = 20;
     private static final int SEPARATOR_BONUS = 30;
     private static final int CAMEL_BONUS = 30;
@@ -76,6 +81,9 @@ final class FuzzyScore {
                                 List<Integer> matches, int maxMatches, int nextMatch, int[] recursion, int[] out) {
         out[0] = 0;
         out[1] = 0;
+        // The search is exponential in the worst case ("aaaa" against "aaaaaaaa"), so it gives up
+        // after a few branches and keeps the best match found so far. In practice app labels are
+        // short and this limit is rarely reached.
         if (++recursion[0] >= RECURSION_LIMIT) return;
         if (patternIdx == pattern.length || strIdx == str.length) return;
 
@@ -85,9 +93,13 @@ final class FuzzyScore {
         boolean firstMatch = true;
         int[] rec = new int[2];
 
+        // Greedy left-to-right walk: take each pattern letter at its first occurrence. At every taken
+        // letter, also try leaving it for a later occurrence (the recursive call), because a later
+        // occurrence may start a word or sit next to the previous match, and so score higher.
         while (patternIdx < pattern.length && strIdx < str.length) {
             if (pattern[patternIdx] == Character.toLowerCase(str[strIdx])) {
                 if (nextMatch >= maxMatches) return;
+                // A recursive branch inherits the matches its parent made before it.
                 if (firstMatch && srcMatches != null) {
                     matches.clear();
                     matches.addAll(srcMatches);
@@ -111,6 +123,7 @@ final class FuzzyScore {
             ++strIdx;
         }
 
+        // Score this branch only if it placed every pattern letter.
         boolean matchedHere = patternIdx == pattern.length;
         int outScore = 0;
         if (matchedHere) {
@@ -122,6 +135,8 @@ final class FuzzyScore {
                 if (i > 0 && cur == matches.get(i - 1) + 1) outScore += ADJACENCY_BONUS;
                 if (cur > 0) {
                     int neighbor = str[cur - 1], c = str[cur];
+                    // Lower-case letter followed by an upper-case one: a camelCase hump such as the
+                    // D in "FDroid".
                     if (neighbor != Character.toUpperCase(neighbor) && c != Character.toLowerCase(c)) {
                         outScore += CAMEL_BONUS;
                     }
@@ -131,6 +146,7 @@ final class FuzzyScore {
                 }
             }
         }
+        // Keep whichever is better: the greedy placement or the best branch that skipped ahead.
         if (recursiveMatch && (!matchedHere || bestRecursiveScore > outScore)) {
             matches.clear();
             matches.addAll(bestRecursiveMatches);
@@ -152,6 +168,9 @@ final class FuzzyScore {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             char f = c;
+            // Decompose accented letters (é becomes e plus a combining accent) and keep the base
+            // letter, so "cafe" finds "Café". One char out per char in, so match indices still line
+            // up with the label.
             if (c > 127) {
                 String n = java.text.Normalizer.normalize(String.valueOf(c), java.text.Normalizer.Form.NFD);
                 f = n.length() > 0 ? n.charAt(0) : c;

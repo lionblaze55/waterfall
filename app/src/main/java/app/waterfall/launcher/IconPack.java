@@ -100,6 +100,9 @@ final class IconPack {
             Resources res = c.getPackageManager().getResourcesForApplication(pkg);
             IconPack pack = new IconPack(pkg, res);
             XmlPullParser parser;
+            // Packs ship appfilter.xml in one of three places, tried in order: compiled into
+            // res/xml (most packs), as a raw resource, or as a plain file in assets. Only the
+            // format is shared, not the location.
             int id = res.getIdentifier("appfilter", "xml", pkg);
             if (id != 0) {
                 parser = res.getXml(id);
@@ -113,6 +116,10 @@ final class IconPack {
             while ((type = parser.next()) != XmlPullParser.END_DOCUMENT) {
                 if (type != XmlPullParser.START_TAG) continue;
                 String tag = parser.getName();
+                // The tags that matter: <item> maps an activity to a drawable (the first mapping
+                // wins if a pack lists one twice); <calendar> gives a drawable prefix that gets the
+                // day of the month appended; <iconback>, <iconmask>, <iconupon> and <scale>
+                // describe how to make icons for apps the pack doesn't cover (see generate()).
                 if ("item".equals(tag)) {
                     ComponentName cn = parseComponent(parser.getAttributeValue(null, "component"));
                     String drawable = parser.getAttributeValue(null, "drawable");
@@ -135,6 +142,7 @@ final class IconPack {
                     String f = parser.getAttributeValue(null, "factor");
                     if (f == null && parser.getAttributeCount() > 0) f = parser.getAttributeValue(0);
                     try {
+                        // Clamped so a broken pack can't shrink icons to nothing.
                         if (f != null) pack.scale = Math.max(0.2f, Math.min(1.5f, Float.parseFloat(f)));
                     } catch (NumberFormatException ignored) {
                     }
@@ -198,6 +206,10 @@ final class IconPack {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        // The usual ADW/Nova recipe: shrink the app's own icon by the pack's scale and centre it;
+        // cut away the mask's opaque areas (DST_OUT); slide one of the pack's backgrounds in behind
+        // (DST_OVER; the same app always gets the same background, picked by hashing its key); draw
+        // the overlay on top.
         int inner = Math.round(size * scale);
         int off = (size - inner) / 2;
         c.drawBitmap(original, null, new android.graphics.Rect(off, off, off + inner, off + inner), p);

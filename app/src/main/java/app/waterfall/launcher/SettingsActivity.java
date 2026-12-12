@@ -81,6 +81,12 @@ public class SettingsActivity extends Activity {
      * on resume and after each change.
      */
     private void build() {
+        // The whole screen is rebuilt from the stored values after every change, which keeps each
+        // row's summary text correct with no bookkeeping. It is fast enough because rows are plain
+        // views. The scroll position is kept so the screen doesn't jump. Sections, top to bottom:
+        // Setup, Look, Home screen, Search, Gestures, Apps, Backup, Reset, About, Credits. To add a
+        // setting: a key in Prefs, then a toggle(), choice() or intChoice() line in the right
+        // section here, then read it where it applies (see ARCHITECTURE.md, "Rebuild or refresh").
         final int y = scroll.getScrollY();
         col.removeAllViews();
         col.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 32));
@@ -202,12 +208,13 @@ public class SettingsActivity extends Activity {
             @Override
             public void run() {
                 new AlertDialog.Builder(SettingsActivity.this).setTitle("Search shortcuts")
-                        .setMessage(SearchExtras.dotHelp() + "\n\nExample: \u201c.w waterfall\u201d searches Wikipedia.")
+                        .setMessage(SearchExtras.dotHelp()
+                                + "\n\nExample: \u201c.w waterfall\u201d searches Wikipedia.")
                         .setPositiveButton(android.R.string.ok, null).show();
             }
         });
         toggle(Prefs.SEARCH_CALC, true, "Quick answers",
-                "Calculator (12*3, 80+15%), timers (5m, 1h 30m) and phone numbers");
+                "Calculator (12*3, 80+15%) and timers (5m, 1h 30m)");
         toggle(Prefs.SEARCH_SETTINGS, true, "Settings pages", "Find Wi-Fi, Bluetooth, Display and more by name");
         toggle(Prefs.SEARCH_USAGE, true, "Rank by usage",
                 "Apps you open often and recently come first. Kept on this phone only.");
@@ -228,14 +235,16 @@ public class SettingsActivity extends Activity {
         section("Gestures");
         choice(Prefs.SWIPE_UP, "search", "Swipe up", HomeActions.ACTION_LABELS, HomeActions.ACTION_IDS);
         choice(Prefs.SWIPE_DOWN, "notifications", "Swipe down", HomeActions.ACTION_LABELS, HomeActions.ACTION_IDS);
-        choice(Prefs.DOUBLE_TAP, HomeActions.defaultDoubleTap(), "Double-tap empty space", HomeActions.ACTION_LABELS, HomeActions.ACTION_IDS);
+        choice(Prefs.DOUBLE_TAP, HomeActions.defaultDoubleTap(), "Double-tap empty space",
+                HomeActions.ACTION_LABELS, HomeActions.ACTION_IDS);
         choice(Prefs.TWO_DOWN, "quicksettings", "Two-finger swipe down", HomeActions.ACTION_LABELS,
                 HomeActions.ACTION_IDS);
         choice(Prefs.TWO_UP, "none", "Two-finger swipe up", HomeActions.ACTION_LABELS, HomeActions.ACTION_IDS);
         if (LockService.supported()) {
             row("Screen lock service", LockService.isEnabled(this)
                             ? "On \u2014 \u201cLock screen\u201d gestures work"
-                            : "Off \u2014 needed for \u201cLock screen\u201d gestures. Tap to open accessibility settings.",
+                            : "Off \u2014 needed for \u201cLock screen\u201d gestures. "
+                                    + "Tap to open accessibility settings.",
                     new Runnable() {
                         @Override
                         public void run() {
@@ -751,6 +760,8 @@ public class SettingsActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
+        // Picking a backup folder while automatic backups are off also turns them on (daily) and
+        // makes a first backup straight away, so the person sees at once that it works.
         if (requestCode == REQ_BACKUP_DIR) {
             if (!AutoBackup.setFolder(this, prefs, uri)) {
                 Ui.toast(this, "Waterfall couldn\u2019t get lasting access to that folder");
@@ -789,6 +800,10 @@ public class SettingsActivity extends Activity {
                     bos.write(buf, 0, n);
                     if (bos.size() > 4 * 1024 * 1024) throw new IllegalStateException("too large");
                 }
+                // After a restore, everything derived from settings is refreshed: usage counts,
+                // every saved icon (the icon setup may have changed) and the app list (renames and
+                // hidden apps). Any failure, including a file that isn't a backup at all, ends in
+                // the same "isn't a Waterfall backup" message.
                 prefs.importJson(new String(bos.toByteArray(), "UTF-8"));
                 app.usage.load();
                 app.icons.clear();

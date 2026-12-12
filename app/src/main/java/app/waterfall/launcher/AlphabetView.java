@@ -74,8 +74,11 @@ final class AlphabetView extends View {
         accent = look.accent;
         face = look.face;
         faceBold = look.faceMedium;
-        if (look.lightText && !look.lite) paint.setShadowLayer(Ui.dpf(getContext(), 3), 0, Ui.dpf(getContext(), 1), 0x59000000);
-        else paint.clearShadowLayer();
+        if (look.lightText && !look.lite) {
+            paint.setShadowLayer(Ui.dpf(getContext(), 3), 0, Ui.dpf(getContext(), 1), 0x59000000);
+        } else {
+            paint.clearShadowLayer();
+        }
         invalidate();
     }
 
@@ -190,9 +193,14 @@ final class AlphabetView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        // inward: how far the finger is from the screen edge the strip sits on (left edge in
+        // left-handed mode).
         float inward = mirrored ? e.getX() : getWidth() - e.getX();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                // Only a touch that starts in the narrow edge zone belongs to the strip; anything
+                // further in falls through to the list or home screen underneath. Once claimed, the
+                // parent may not steal the gesture (no list scrolling while scrubbing).
                 if (inward > edge || letters.length == 0 || host == null) return false;
                 active = true;
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
@@ -205,6 +213,9 @@ final class AlphabetView extends View {
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (!active) return false;
+                // The host gets first say: once the finger has moved inward far enough it is
+                // picking an app (ThumbPicker) and returns true, and the letters stop following the
+                // finger.
                 if (!host.onScrubMove(inward, e.getRawX(), e.getRawY())) {
                     touchY = e.getY();
                     select(indexAt(touchY));

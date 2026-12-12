@@ -1,3 +1,7 @@
+/*
+ * Waterfall Launcher
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 package app.waterfall.launcher;
 
 import java.io.RandomAccessFile;

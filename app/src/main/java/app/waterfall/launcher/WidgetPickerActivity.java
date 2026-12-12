@@ -63,7 +63,8 @@ public class WidgetPickerActivity extends Activity {
     private int dpi;
 
     /** Preview images can be large: keep only a handful in memory. */
-    private final LinkedHashMap<ComponentName, Drawable> images = new LinkedHashMap<ComponentName, Drawable>(16, 0.75f, true) {
+    private final LinkedHashMap<ComponentName, Drawable> images =
+            new LinkedHashMap<ComponentName, Drawable>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<ComponentName, Drawable> e) {
             return size() > 24;
@@ -77,6 +78,9 @@ public class WidgetPickerActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setTitle("Add widget");
+        // This screen follows the system theme (light or dark), not the wallpaper: it is an
+        // ordinary full-screen activity. Layout: a search box above a list of app headers and
+        // widget cards, filled in by load().
         dpi = getResources().getDisplayMetrics().densityDpi;
         textPrimary = attr(android.R.attr.textColorPrimary, 0xFF202020);
         textSecondary = attr(android.R.attr.textColorSecondary, 0xFF707070);
@@ -267,6 +271,11 @@ public class WidgetPickerActivity extends Activity {
         final ComponentName cn = e.info.provider;
         box.setTag(cn);
 
+        // Best preview first: Android 12+ widgets can declare a live preview layout, which is
+        // inflated here with sample content exactly as the widget would look. Inflating is slow, so
+        // each is made once and reused (null is remembered too, so a failing one isn't retried).
+        // Otherwise fall back to the preview image, loaded in the background, and finally the app's
+        // icon.
         int layout = previewLayout(e.info);
         if (layout != 0) {
             View v = live.get(cn);
@@ -318,6 +327,7 @@ public class WidgetPickerActivity extends Activity {
                         loading.remove(cn);
                         if (isFinishing() || fd == null) return;
                         images.put(cn, fd);
+                        // The card may have been recycled for another widget meanwhile.
                         if (cn.equals(box.getTag())) showImage(box, fd);
                     }
                 });
@@ -377,7 +387,8 @@ public class WidgetPickerActivity extends Activity {
         public View getView(int position, View convertView, ViewGroup parent) {
             final Entry e = shown.get(position);
             if (e.header) {
-                TextView t = convertView instanceof TextView ? (TextView) convertView : new TextView(WidgetPickerActivity.this);
+                TextView t = convertView instanceof TextView
+                        ? (TextView) convertView : new TextView(WidgetPickerActivity.this);
                 t.setLayoutParams(new AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT,
                         AbsListView.LayoutParams.WRAP_CONTENT));
                 t.setText(e.app);

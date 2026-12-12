@@ -231,6 +231,10 @@ final class Sheet {
             rootH = host.getResources().getDisplayMetrics().heightPixels;
         }
         int margin = Ui.dp(host, 16);
+        // Placement: at most 340 dp wide, never under the status or navigation bar. Measure the
+        // card first to know its height, then put it just below the thing that was long-pressed; if
+        // that would run off the bottom, just above it; if neither fits, as low as it can go. With
+        // no anchor it is centred. The card scrolls if its content is taller than the screen.
         int w = Math.min(rootW - 2 * margin, Ui.dp(host, 340));
         int topLimit = host.insetTop + margin;
         int bottomLimit = rootH - host.insetBottom - margin;
@@ -269,6 +273,8 @@ final class Sheet {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         if (look.lite) return;
+        // Grow out of the corner nearest the anchor (top when below it, bottom when above), so the
+        // card visibly comes from what was pressed.
         scroll.setPivotX(anchor == null ? w / 2f : (look.mirrored ? w : 0));
         scroll.setPivotY(anchor == null ? h / 2f : (above ? h : 0));
         scroll.setAlpha(0f);

@@ -94,6 +94,9 @@ import java.util.List;
 public class HomeActivity extends Activity implements AppRepo.Listener, NotifStore.Listener,
         MediaWatcher.Listener, FavRow.Host, AlphabetView.Host, GestureRoot.Host, HeaderWidget.Host {
 
+    // The screen is always in one of three modes: HOME (favorites showing), DRAWER (the app list,
+    // no keyboard: reached from the alphabet or after scrolling search results) and SEARCH (the app
+    // list with the search box focused and the keyboard up).
     static final int MODE_HOME = 0, MODE_DRAWER = 1, MODE_SEARCH = 2;
     static final int REQ_BIND_WIDGET = 11, REQ_CONFIG_WIDGET = 12, REQ_ROLE = 13, REQ_PICK_WIDGET = 14;
     static final int WIDGET_HOST_ID = 0x57A7;
@@ -321,6 +324,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
      * {@link #root}: the home column, the app list (drawer) and the alphabet strip on top.
      */
     void buildUi() {
+        // Settings that affect icons are pushed to the shared icon cache first, so the rows built
+        // below ask for icons that already match the new setup.
         look = Look.from(this, prefs);
         app.icons.setLite(look.lite);
         app.icons.setArcticonsGenerate(prefs.b(Prefs.ARC_GENERATE, true));
@@ -348,6 +353,9 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         buildDrawer(rowPad);
         buildAlphabet();
 
+        // The window draws behind the status bar, navigation bar and keyboard (see
+        // applySystemBars), so the layers pad themselves by the system's insets. The keyboard
+        // counts as bottom inset, which keeps the app list above it.
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
@@ -394,9 +402,14 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             @Override
             public void onClick(View v) {
                 long now = android.os.SystemClock.uptimeMillis();
+                // Double-tap on empty space, detected from two clicks close together. The extra 80
+                // ms makes it a little more forgiving than the system default, because each click
+                // is only reported once the finger lifts.
                 if (now - last < android.view.ViewConfiguration.getDoubleTapTimeout() + 80) {
                     last = 0;
-                    if (mode == MODE_HOME && sheet == null) actions.runAction(prefs.s(Prefs.DOUBLE_TAP, HomeActions.defaultDoubleTap()), v);
+                    if (mode == MODE_HOME && sheet == null) {
+                        actions.runAction(prefs.s(Prefs.DOUBLE_TAP, HomeActions.defaultDoubleTap()), v);
+                    }
                 } else {
                     last = now;
                 }
@@ -418,6 +431,9 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         homeCol.addView(widgetBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Two flexible spaces, weighted 1 above the favorites and 0.8 below, push the favorites
+        // into the lower middle of the screen where the thumb rests. With many favorites both
+        // shrink to nothing and the column scrolls.
         homeCol.addView(new Space(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         favBox = new LinearLayout(this);
@@ -493,6 +509,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         searchEdit.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                // Some keyboards send the Go key as a key-down and key-up pair: act on the down
+                // only.
                 if (event != null && event.getAction() != KeyEvent.ACTION_DOWN) return true;
                 if (adapter.searching()) openResult(adapter.firstAction(), null);
                 return true;
@@ -501,6 +519,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         searchEdit.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
             public void onFocusChange(View v, boolean hasFocus) {
+                // Tapping the box while browsing the list switches to search.
                 if (hasFocus && mode == MODE_DRAWER) mode = MODE_SEARCH;
             }
         });
@@ -577,6 +596,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         alphabet.setLook(look);
         alphabet.setHost(this);
         alphabet.setVisibility(prefs.b(Prefs.ALPHABET, true) ? View.VISIBLE : View.GONE);
+        // The strip's view is 124 dp wide so the wave has room to bulge out over the list, but it
+        // only takes touches in its narrow edge zone (AlphabetView decides).
         root.addView(alphabet, new FrameLayout.LayoutParams(Ui.dp(this, 124), ViewGroup.LayoutParams.MATCH_PARENT,
                 look.mirrored ? Gravity.LEFT : Gravity.RIGHT));
     }
@@ -589,6 +610,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         insetTop = top;
         insetBottom = bottom;
         int rowPad = Ui.dp(this, 10);
+        // Rows carry their own 10 dp padding (rowPad) so their pressed highlight has a margin; the
+        // column pads by that much less so text still lines up with the layout's side margins.
         int l = look.padLeft() + left - rowPad, r = look.padRight() + right - rowPad;
         homeCol.setPadding(l, top + Ui.dp(this, 30), r, bottom + Ui.dp(this, 20));
         drawer.setPadding(l, top + Ui.dp(this, 10), r, 0);
@@ -628,6 +651,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             favBox.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        // Only show the "No favorites yet" hint once the app list has loaded; before that, an empty
+        // list just means "not read yet".
         if (shownFavs.isEmpty() && app.apps.loaded) {
             TextView hint = new TextView(this);
             look.style(hint, Look.CAPTION_SP + 1f, look.sub, false);
@@ -896,6 +921,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
      */
     void setMode(int m, boolean animate) {
         if (drawer == null) return;
+        // Calling with the current mode only re-raises the keyboard if needed. Any pending
+        // animation is cancelled first so a fast open-close-open never leaves a layer half faded.
         if (look.lite) animate = false;
         if (m == mode) {
             if (m == MODE_SEARCH) showKeyboard();
@@ -916,7 +943,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             homeScroll.setVisibility(View.VISIBLE);
             if (animate) {
                 homeScroll.animate().alpha(1f).translationY(0f).setDuration(200).withLayer().start();
-                drawer.animate().alpha(0f).translationY(shift).setDuration(130).withLayer().withEndAction(new Runnable() {
+                drawer.animate().alpha(0f).translationY(shift).setDuration(130).withLayer()
+                        .withEndAction(new Runnable() {
                     @Override
                     public void run() {
                         if (mode == MODE_HOME) {
@@ -937,9 +965,12 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             drawer.setVisibility(View.VISIBLE);
             adapter.notifyDataSetChanged();
             if (animate) {
+                // If the list was already partly visible (an interrupted close), it continues from
+                // where it is instead of jumping down first.
                 if (drawer.getAlpha() == 0f) drawer.setTranslationY(shift); // start just below
                 drawer.animate().alpha(1f).translationY(0f).setDuration(150).withLayer().start();
-                homeScroll.animate().alpha(0f).translationY(-shift).setDuration(150).withLayer().withEndAction(new Runnable() {
+                homeScroll.animate().alpha(0f).translationY(-shift).setDuration(150).withLayer()
+                        .withEndAction(new Runnable() {
                     @Override
                     public void run() {
                         if (mode != MODE_HOME) homeScroll.setVisibility(View.INVISIBLE);
@@ -1089,6 +1120,11 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        // Adding a widget is a chain of up to three screens, each returning here: Waterfall's
+        // picker (REQ_PICK_WIDGET), then Android's "allow Waterfall to add widgets" prompt if it
+        // hasn't been allowed before (REQ_BIND_WIDGET), then the widget's own setup screen if it
+        // has one (REQ_CONFIG_WIDGET). The id being added is saved in PENDING_WIDGET in case
+        // Android recreates this activity in between.
         if (requestCode == REQ_PICK_WIDGET) {
             if (resultCode != RESULT_OK || data == null) return;
             ComponentName cn = data.getParcelableExtra(WidgetPickerActivity.EXTRA_PROVIDER);
