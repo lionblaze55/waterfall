@@ -44,6 +44,9 @@ A setting that was never changed isn't stored at all; the default lives in the c
 | `search_calc`, `search_settings`, `search_hidden`, `search_usage` | Search switches |
 | `drawer_layout`, `grid_columns` | `list` or `grid`, and the column count |
 | `clock_app` | App key the clock opens; `""` means work it out |
+| `show_weather`, `show_aqi` | Weather beside the clock, and air quality after the temperature |
+| `temp_unit` | `c` or `f`; unset means the region's unit |
+| `weather_app` | App key the weather opens when the sending app isn't known; `""` means work it out |
 | `setup_done` | The welcome card has been dealt with |
 
 ## The things people build
@@ -60,6 +63,8 @@ Each part is read in its own `try`, so a damaged value loses only that part.
 | `widgets` | Array of `{"id": appWidgetId, "h": heightDp}` |
 | `pending_widget` | The widget id while adding one is in progress |
 | `usage` | Object, `{appKey: [launches, lastLaunchMillis]}`; at most 400 apps (`Usage`) |
+| `weather_seen` | When the last weather message arrived, whether it could be read, and the sender if known: `{"t", "ok", "p"}` (`Weather.Seen`). Shown in settings to help set up sharing |
+| `weather` | The latest reading from the weather app: `{"k": kelvin, "c": condition code, "q": air quality, "x": description, "r": received at, "p": sending app's package, when Android reported it}` (`Weather.Reading`). Written by `WeatherReceiver` without bumping `Prefs.version`, so it refreshes only the header |
 
 ## Backups
 
@@ -93,8 +98,9 @@ Backup bookkeeping uses keys starting with `backup_`:
 - Each value carries its type (`b` boolean, `i` int, `s` string, `set` string set), because
   SharedPreferences needs it to write the value back. `1` is a format version.
 - **Never exported** (`Prefs.deviceOnly`): `widgets` and `pending_widget` (widget ids only mean
-  something on the phone that issued them) and every `backup_` key (they describe this phone's
-  backups).
+  something on the phone that issued them), `weather` and `weather_seen` (just the latest data from
+  the weather app)
+  and every `backup_` key (they describe this phone's backups).
 - Usage counts are included in the file, but left out of `backup_hash`, so opening apps alone
   doesn't produce a new backup.
 

@@ -36,7 +36,7 @@ final class Look {
     static final float SEARCH_SP = 16f;
     /** Home screen app labels; the app list uses {@link #listSp}, a step smaller. */
     float labelSp, listSp;
-    Typeface face, faceMedium;
+    Typeface face, faceMedium, faceSemibold;
     int cardBg, cardText, cardSub, cardLine, cardPress;
     int sideNear, sideFar;
 
@@ -79,6 +79,7 @@ final class Look {
         String family = p.s(Prefs.FONT, "sans-serif");
         k.face = Typeface.create(family, Typeface.NORMAL);
         k.faceMedium = medium(family, k.face);
+        k.faceSemibold = weight(k.face, 600, k.faceMedium);
 
         k.lite = WaterfallApp.self.lite();
         Ui.lite = k.lite;
@@ -112,15 +113,26 @@ final class Look {
         return mirrored ? sideFar : sideNear;
     }
 
-    /** A weight-500 version of the chosen font: real medium where Android offers it. */
-    private static Typeface medium(String family, Typeface base) {
+    /**
+     * {@code base} at a numeric weight (500 medium, 600 semi-bold) on Android 9+, where
+     * Typeface.create(Typeface, int, boolean) exists; {@code fallback} on older versions. Called by
+     * reflection because the build compiles against API 23.
+     */
+    private static Typeface weight(Typeface base, int weight, Typeface fallback) {
         if (Build.VERSION.SDK_INT >= 28) {
             try {
                 return (Typeface) Typeface.class.getMethod("create", Typeface.class, int.class, boolean.class)
-                        .invoke(null, base, 500, false);
+                        .invoke(null, base, weight, false);
             } catch (Throwable ignored) {
             }
         }
+        return fallback;
+    }
+
+    /** A weight-500 version of the chosen font: real medium where Android offers it. */
+    private static Typeface medium(String family, Typeface base) {
+        Typeface w = weight(base, 500, null);
+        if (w != null) return w;
         if ("sans-serif".equals(family)) return Typeface.create("sans-serif-medium", Typeface.NORMAL);
         if ("sans-serif-condensed".equals(family)) {
             return Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL);

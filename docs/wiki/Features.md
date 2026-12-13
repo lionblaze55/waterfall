@@ -16,6 +16,7 @@ See [[Using Waterfall]].
 | App menu | An app's newest notifications (up to 4), its shortcuts (up to 5), and actions: favorite, folder, rename, hide, app info, uninstall | Swipe a favorite sideways, or long-press any app |
 | Rename | Give an app your own name, used everywhere in Waterfall including search | App menu → **Rename** |
 | Clock | Large clock; tap to open your clock app | Settings → Home screen → Clock, Clock app |
+| Weather | An icon and the temperature beside the clock, as in Fokus Launcher, with optional air quality. It comes from your own weather app (Breezy Weather, Weather Master, QuickWeather), so Waterfall still has no internet permission. °F or °C. Readings over 12 hours old show as "--°". Tap it to open the weather app it comes from | Turn on sharing in your weather app (see [[Settings]]); Settings → Home screen → Show weather, Temperature unit, Air quality index, Weather app |
 | Date and battery | One line; tap the date for your calendar, the battery for battery settings | Settings → Home screen |
 | Glance row | Your next alarm (within a week) and next calendar event (within 36 hours, including one in progress) | Settings → Home screen → Next alarm, Next calendar event |
 | Music controls | Track, artist, previous / play-pause / next, and the app's own like and save buttons when it has them; long titles scroll slowly across | Appear while something plays; needs notification access |

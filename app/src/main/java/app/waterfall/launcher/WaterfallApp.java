@@ -5,12 +5,15 @@
 package app.waterfall.launcher;
 
 import android.app.ActivityManager;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.app.Application;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
+import android.os.Process;
 import android.provider.Settings;
 import android.os.Looper;
 
@@ -142,5 +145,29 @@ public class WaterfallApp extends Application {
             liteDefault = Boolean.valueOf(low);
         }
         return liteDefault.booleanValue();
+    }
+
+    /**
+     * Stops Waterfall and starts it again from scratch, for when something seems stuck: every
+     * cache, listener and background thread starts fresh. Saved settings are flushed first, and the
+     * home screen is scheduled to open half a second later (Android also reopens the home app by
+     * itself when it stops).
+     */
+    void restart() {
+        try {
+            prefs.sp.edit().commit(); // waits for earlier saves to reach the disk
+        } catch (Throwable ignored) {
+        }
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .setPackage(getPackageName())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            PendingIntent pi = PendingIntent.getActivity(this, 0, home,
+                    PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            am.set(AlarmManager.RTC, System.currentTimeMillis() + 500, pi);
+        } catch (Throwable ignored) {
+        }
+        Process.killProcess(Process.myPid());
     }
 }

@@ -104,7 +104,8 @@ To unlock them, go to *Settings → Apps → Waterfall → ⋮ → Allow restric
 | Notification access | Optional. Notification previews and music controls, read on your phone only. |
 | Accessibility (screen lock) | Optional. Only used to lock the screen. It doesn't read anything on screen. |
 
-There's no `INTERNET` permission, so nothing Waterfall sees can leave your phone.
+There's no `INTERNET` permission, so nothing Waterfall sees can leave your phone. The weather
+beside the clock comes from your own weather app, which shares it with Waterfall on the phone.
 
 ## Building it yourself
 
@@ -178,6 +179,7 @@ Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
 | `AutoBackup`, `BackupJob` | Automatic backups to your chosen folder |
 | `Sheet` | Pop-up cards (menus, pickers) |
 | `HeaderWidget`, `MediaView`, `MediaActions` | The clock, date, alarm and event row, and music controls |
+| `Weather`, `WeatherReceiver` | Weather beside the clock, received from your weather app |
 | `AppRepo`, `AppEntry`, `IconCache`, `IconDiskCache`, `IconPack`, `Shortcuts` | Installed apps, their icons and shortcuts |
 | `NotifService`, `NotifStore`, `MediaWatcher` | Notifications and what's playing |
 | `Prefs`, `Look`, `Ui`, `Glyph` | Saved settings, the current look, view helpers, built-in vector icons |

@@ -13,3 +13,4 @@ java -cp "$CP" app.waterfall.launcher.SearchTest
 java -cp "$CP" app.waterfall.launcher.LineArtTest
 java -cp "$CP" app.waterfall.launcher.LayoutTest
 java -cp "$CP" app.waterfall.launcher.ArcticonsTest
+java -cp "$CP" app.waterfall.launcher.WeatherTest
