@@ -53,6 +53,10 @@ The top of the home screen is a list of blocks in the person's order: the four b
   Before that it removes widgets whose app was uninstalled.
 - `HomeBlocks.syncBlocks` hides frames whose content is hidden (clock switched off, nothing
   playing) and sets the gaps: 4 dp between text blocks, 16 dp around widgets and music.
+- The `clock` block is a row: the clock on its side and the weather chip on the other, its icon
+  starting 6 dp below the top of the digits, as in Fokus. `WeatherReceiver` stores new weather
+  directly, and `HomeActivity`'s `weatherWatcher` refreshes the header when it arrives. See
+  `Weather` for the message format.
 - Built-in blocks can be moved but not removed: they're switched off in settings. Moving skips
   hidden blocks, so every move visibly does something.
 

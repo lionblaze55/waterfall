@@ -326,6 +326,27 @@ final class HomeMenus {
         d.show();
     }
 
+    /** Asks which app the weather should open and remembers the answer. */
+    void showWeatherPicker(List<AppEntry> choices, boolean noneFound) {
+        Sheet s = home.newSheet();
+        s.title(null, "Which is your weather app?");
+        s.text(noneFound ? "Pick the app the weather should open."
+                : "Pick the app the weather should open. "
+                + "You can change this later in Waterfall settings \u2192 Weather app.");
+        for (final AppEntry e : choices) {
+            ImageView iv = s.row(null, !home.look.hideIcons, e.label, null, new Runnable() {
+                @Override
+                public void run() {
+                    home.prefs.put(Prefs.WEATHER_APP, e.key);
+                    home.markSynced();
+                    home.launch(e, null);
+                }
+            }, null, null);
+            if (iv != null) home.app.icons.bind(iv, e);
+        }
+        s.show(null);
+    }
+
     /** Asks which app the clock should open and remembers the answer. */
     void showClockPicker(List<AppEntry> choices, boolean noneFound) {
         Sheet s = home.newSheet();

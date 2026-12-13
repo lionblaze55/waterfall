@@ -33,6 +33,7 @@ import android.content.ComponentName;
 import android.content.Context;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 
 import android.content.IntentFilter;
 
@@ -121,6 +122,18 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     Sheet sheet;
     int seenPrefs = -1;
     boolean receiverOn;
+
+    /**
+     * Refreshes the header when a weather app sends new weather. Held in a field because
+     * SharedPreferences keeps its listeners only weakly.
+     */
+    private final SharedPreferences.OnSharedPreferenceChangeListener weatherWatcher =
+            new SharedPreferences.OnSharedPreferenceChangeListener() {
+                @Override
+                public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
+                    if (Prefs.WEATHER.equals(key) && header != null) refreshHeader();
+                }
+            };
     boolean resumed;
 
     AppWidgetHost widgetHost;
@@ -174,6 +187,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         }
         app.notifs.addListener(this);
         app.media.addListener(this);
+        prefs.sp.registerOnSharedPreferenceChangeListener(weatherWatcher);
         if (NotifService.isEnabled(this)) app.media.start();
         try {
             IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
@@ -230,6 +244,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         }
         app.notifs.removeListener(this);
         app.media.removeListener(this);
+        prefs.sp.unregisterOnSharedPreferenceChangeListener(weatherWatcher);
         try {
             widgetHost.stopListening();
         } catch (Throwable ignored) {
@@ -1052,6 +1067,36 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             return;
         }
         menus.showClockPicker(found.isEmpty() ? app.apps.visible() : found, found.isEmpty());
+    }
+
+    /**
+     * Opens the weather app the weather comes from: the sender, when Android said which app it
+     * was; else the one picked earlier; else the only known weather app installed; else asks once
+     * and remembers.
+     */
+    @Override
+    public void openWeather() {
+        Weather.Reading r = Weather.Reading.fromJson(prefs.s(Prefs.WEATHER, ""));
+        AppEntry sender = r == null || r.from.length() == 0 ? null : app.apps.findByPackage(r.from);
+        if (sender != null) {
+            launch(sender, null);
+            return;
+        }
+        AppEntry chosen = app.apps.find(prefs.s(Prefs.WEATHER_APP, ""));
+        if (chosen != null) {
+            launch(chosen, null);
+            return;
+        }
+        ArrayList<AppEntry> found = new ArrayList<>();
+        for (String pkg : Weather.KNOWN_APPS) {
+            AppEntry e = app.apps.findByPackage(pkg);
+            if (e != null && !found.contains(e)) found.add(e);
+        }
+        if (found.size() == 1) {
+            launch(found.get(0), null);
+            return;
+        }
+        menus.showWeatherPicker(found.isEmpty() ? app.apps.visible() : found, found.isEmpty());
     }
 
     // ---- launching ----------------------------------------------------------------------------------

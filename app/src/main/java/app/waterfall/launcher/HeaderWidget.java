@@ -1,6 +1,11 @@
 /*
  * Waterfall Launcher
- * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * The weather chip beside the clock follows Fokus Launcher's ui/components/WeatherWidget.kt and
+ * the clock row in ui/home/HomeScreen.kt (https://github.com/luantak/fokuslauncher), Copyright (C)
+ * Paul Scheduikat and Fokus contributors, GPL-3.0-only.
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
  */
 package app.waterfall.launcher;
 
@@ -13,6 +18,9 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.provider.AlarmClock;
@@ -21,6 +29,7 @@ import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
@@ -29,8 +38,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * The built-in home screen blocks: the clock, the date and battery row, the "at a glance" row
- * (next alarm, next event) and the now-playing controls. Each is a separate view so the home
+ * The built-in home screen blocks: the clock (with the weather beside it), the date and battery
+ * row, the "at a glance" row (next alarm, next event) and the now-playing controls. Each is a separate view so the home
  * screen can place them in any order among the user's widgets. Their on/off switches are in
  * Waterfall settings.
  *
@@ -42,6 +51,9 @@ final class HeaderWidget {
     interface Host {
         /** Opens the user's clock app, asking which one first if that isn't settled yet. */
         void openClock();
+
+        /** Opens the user's weather app, asking which one first if that isn't settled yet. */
+        void openWeather();
     }
 
     static final String CLOCK = "clock", DATE = "date", GLANCE = "glance", MEDIA = "media";
@@ -53,10 +65,16 @@ final class HeaderWidget {
     private final Host host;
 
     final TextClock clock;
+    /** The clock block: the clock on its side and the weather on the other, as in Fokus. */
+    final LinearLayout clockRow;
     final LinearLayout dateRow, glanceRow;
     final MediaView media;
     private final TextClock date;
     private final TextView dateDivider, battery, alarm, glanceDivider, event;
+    private final LinearLayout weather;
+    private final ImageView weatherIcon;
+    private final TextView weatherText;
+    private int weatherIconRes;
 
     private String eventLine;
     private long eventId = -1, eventBegin, lastEventQuery;
@@ -83,6 +101,46 @@ final class HeaderWidget {
             }
         });
         tappable(clock);
+
+        // The weather chip, copied from Fokus Launcher: a condition icon 1.22 times the text height,
+        // 4 dp of space, then the temperature in semi-bold at the header size. It sits on the side
+        // opposite the clock, with its icon starting a little below the top of the clock's digits.
+        weatherText = new TextView(c);
+        look.style(weatherText, Look.HEADER_SP, look.text, true);
+        weatherText.setTypeface(look.faceSemibold);
+        weatherText.setSingleLine(true);
+        weatherText.setIncludeFontPadding(false);
+        weatherIcon = new ImageView(c);
+        int iconPx = Math.round(weatherText.getTextSize() * 1.22f);
+        weather = new LinearLayout(c);
+        weather.setOrientation(LinearLayout.HORIZONTAL);
+        weather.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = Ui.dp(c, 6);
+        weather.setPadding(pad, Ui.dp(c, 4), pad, Ui.dp(c, 4));
+        weather.addView(weatherIcon, new LinearLayout.LayoutParams(iconPx, iconPx));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        tlp.setMarginStart(Ui.dp(c, 4));
+        weather.addView(weatherText, tlp);
+        weather.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                HeaderWidget.this.host.openWeather();
+            }
+        });
+        tappable(weather);
+
+        clockRow = new LinearLayout(c);
+        clockRow.setOrientation(LinearLayout.HORIZONTAL);
+        // END keeps the weather on its side when the clock is switched off; RTL puts the clock on
+        // the right in the left-handed layout, like the other rows.
+        clockRow.setGravity(Gravity.END | Gravity.TOP);
+        if (look.mirrored) clockRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        clockRow.addView(clock, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = Math.max(0, digitTop(clock) + Ui.dp(c, 6) - Ui.dp(c, 4));
+        clockRow.addView(weather, wlp);
 
         dateRow = row(g);
         date = new TextClock(c);
@@ -157,6 +215,18 @@ final class HeaderWidget {
         v.setBackground(Ui.pressable(Ui.withAlpha(look.text, 0.18f), Ui.dpf(ctx, 12)));
     }
 
+    /**
+     * How far below the clock view's top edge its digits start, in pixels. The clock has no font
+     * padding, so its top is the font's ascent line; the digits start a cap height above the
+     * baseline.
+     */
+    private static int digitTop(TextView clock) {
+        Paint p = clock.getPaint();
+        Rect r = new Rect();
+        p.getTextBounds("0", 0, 1, r);
+        return Math.round(-p.getFontMetrics().ascent + r.top);
+    }
+
     /** The faint "|" between items on the same row, as Fokus Launcher draws it. */
     private TextView divider() {
         TextView d = new TextView(ctx);
@@ -169,7 +239,7 @@ final class HeaderWidget {
 
     /** The view for a built-in block id, or null. */
     View view(String id) {
-        if (CLOCK.equals(id)) return clock;
+        if (CLOCK.equals(id)) return clockRow;
         if (DATE.equals(id)) return dateRow;
         if (GLANCE.equals(id)) return glanceRow;
         if (MEDIA.equals(id)) return media;
@@ -178,7 +248,7 @@ final class HeaderWidget {
 
     /** The name of a built-in block, for its long-press menu. */
     static String label(String id) {
-        if (CLOCK.equals(id)) return "Clock";
+        if (CLOCK.equals(id)) return "Clock and weather";
         if (DATE.equals(id)) return "Date and battery";
         if (GLANCE.equals(id)) return "Next alarm and event";
         if (MEDIA.equals(id)) return "Media controls";
@@ -191,9 +261,15 @@ final class HeaderWidget {
         return v != null && v.getVisibility() == View.VISIBLE;
     }
 
-    /** Recomputes battery, alarm and event. Cheap enough for every minute and battery change. */
+    /**
+     * Recomputes weather, battery, alarm and event. Cheap enough for every minute and battery
+     * change.
+     */
     void refresh() {
-        clock.setVisibility(prefs.b(Prefs.SHOW_CLOCK, true) ? View.VISIBLE : View.GONE);
+        boolean showClock = prefs.b(Prefs.SHOW_CLOCK, true);
+        clock.setVisibility(showClock ? View.VISIBLE : View.GONE);
+        boolean showWeather = renderWeather();
+        clockRow.setVisibility(showClock || showWeather ? View.VISIBLE : View.GONE);
         boolean showDate = prefs.b(Prefs.SHOW_DATE, true), showBattery = prefs.b(Prefs.SHOW_BATTERY, true);
         date.setVisibility(showDate ? View.VISIBLE : View.GONE);
         battery.setVisibility(showBattery ? View.VISIBLE : View.GONE);
@@ -230,6 +306,36 @@ final class HeaderWidget {
                 });
             }
         });
+    }
+
+    /**
+     * Fills the weather chip and returns whether it shows. Like Fokus, which hides it until location
+     * is allowed, it stays hidden until a weather app has sent weather at least once; after that a
+     * reading that has gone stale shows as "--°".
+     */
+    private boolean renderWeather() {
+        Weather.Reading r = Weather.Reading.fromJson(prefs.s(Prefs.WEATHER, ""));
+        boolean show = r != null && prefs.b(Prefs.SHOW_WEATHER, true);
+        weather.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return false;
+        long now = System.currentTimeMillis();
+        boolean fresh = r.fresh(now);
+        String label = Weather.label(r, Weather.fahrenheit(prefs.s(Prefs.TEMP_UNIT, "")),
+                prefs.b(Prefs.SHOW_AQI, false), now);
+        weatherText.setText(label);
+        int res = fresh ? Weather.icon(r.code) : R.drawable.ic_weather_cloud;
+        if (res != weatherIconRes) {
+            Drawable d = ctx.getDrawable(res);
+            if (d != null) {
+                d = d.mutate();
+                d.setTint(look.text);
+            }
+            weatherIcon.setImageDrawable(d);
+            weatherIconRes = res;
+        }
+        weather.setContentDescription("Weather: " + (fresh && r.text.length() > 0 ? r.text + ", " : "")
+                + (fresh ? label : "not updated recently"));
+        return true;
     }
 
     /**

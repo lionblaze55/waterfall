@@ -37,6 +37,11 @@ Defaults are shown in **bold**.
 | --- | --- |
 | Clock | **On** |
 | Clock app | Which app the clock and alarm open; asked the first time if several are installed |
+| Weather from your weather app | Shows when weather last arrived and from which app, or that a message arrived but couldn't be read; tap for how to turn on sharing in Breezy Weather, Weather Master or QuickWeather |
+| Show weather | **On**; nothing shows until your weather app has shared weather |
+| Temperature unit | °F or °C; until you pick one, your region's unit |
+| Air quality index | **Off**; adds the air quality after the temperature when your weather app sends it (Breezy Weather does) |
+| Weather app | Tapping the weather opens the app it comes from. When Android doesn't say which app sent it, the weather app you have installed opens, or this one if you have several (asked on the first tap) |
 | Date | **On** |
 | Battery level | **On** |
 | Next alarm | **On** |
@@ -99,3 +104,6 @@ See [[Backups]].
 **Reset settings** returns every option on this screen to its default and the home layout to its
 usual order. It keeps your favorites and folders, hidden and renamed apps, widgets, usage
 history, and backup folder and schedule.
+
+**Restart Waterfall** stops Waterfall and starts it again from scratch, for when something seems
+stuck. Nothing is lost.

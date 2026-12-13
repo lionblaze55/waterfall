@@ -202,8 +202,10 @@ public class PrefsTest {
         check("import skips device-only",
                 s.i(Prefs.BACKUP_KEEP, -1) + "/" + s.widgets.size() + "/" + s.i(Prefs.DIM, 0), "-1/0/20");
         check("backup triggers", AutoBackup.worthBackingUp(Prefs.DIM) + "/" + AutoBackup.worthBackingUp(Prefs.USAGE)
-                + "/" + AutoBackup.worthBackingUp(Prefs.BACKUP_LAST) + "/" + AutoBackup.worthBackingUp("widgets"),
-                "true/false/false/false");
+                + "/" + AutoBackup.worthBackingUp(Prefs.BACKUP_LAST) + "/" + AutoBackup.worthBackingUp("widgets")
+                + "/" + AutoBackup.worthBackingUp(Prefs.WEATHER) + "/" + AutoBackup.worthBackingUp(Prefs.WEATHER_SEEN)
+                + "/" + AutoBackup.worthBackingUp(Prefs.TEMP_UNIT),
+                "true/false/false/false/false/false/true");
 
         // reload from storage
         Prefs r = new Prefs(mem);

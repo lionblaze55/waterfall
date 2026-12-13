@@ -95,6 +95,16 @@
             android:label="Add widget"
             android:theme="@style/Settings" />
 
+        <!-- Weather from the person's weather app (Breezy Weather, Weather Master...), sent in the
+             format Gadgetbridge defined. Exported because other apps send it; see Weather.java. -->
+        <receiver
+            android:name=".WeatherReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER" />
+            </intent-filter>
+        </receiver>
+
         <!-- Automatic backups into the folder you pick. -->
         <service
             android:name=".BackupJob"

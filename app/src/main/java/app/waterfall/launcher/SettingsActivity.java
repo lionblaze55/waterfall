@@ -165,6 +165,7 @@ public class SettingsActivity extends Activity {
         section("Home screen");
         toggle(Prefs.SHOW_CLOCK, true, "Clock", null);
         clockAppRow();
+        weatherRows();
         toggle(Prefs.SHOW_DATE, true, "Date", null);
         toggle(Prefs.SHOW_BATTERY, true, "Battery level", null);
         toggle(Prefs.SHOW_ALARM, true, "Next alarm", null);
@@ -354,6 +355,14 @@ public class SettingsActivity extends Activity {
                                 build();
                             }
                         }).show();
+            }
+        });
+
+        row("Restart Waterfall", "Stop and start Waterfall again, for when something seems stuck. Nothing "
+                + "is lost.", new Runnable() {
+            @Override
+            public void run() {
+                app.restart();
             }
         });
 
@@ -588,6 +597,105 @@ public class SettingsActivity extends Activity {
                     "Apps Arcticons doesn\u2019t cover get a line icon traced from their own icon in the same "
                             + "style. When off they show their own icon in grey.");
         }
+    }
+
+    /** How weather gets here, shown by the weather status row. */
+    static final String WEATHER_HELP = "Waterfall has no internet permission, so it shows the weather your own "
+            + "weather app shares, in the format the Gadgetbridge smartwatch app uses. Turn sharing on in "
+            + "your weather app:\n\n"
+            + "\u2022 Breezy Weather: Settings \u2192 External modules \u2192 Data sharing \u2192 "
+            + "Send Gadgetbridge data, then tick Waterfall.\n\n"
+            + "\u2022 Weather Master: Settings \u2192 Background updates. Turn on background updates, "
+            + "then Send data to Gadgetbridge. It only sends from its background update, which runs at "
+            + "the update interval and skips while Weather Master is open, so the first weather can take "
+            + "until the next interval. It shows a notification each time that update runs.\n\n"
+            + "\u2022 QuickWeather: Settings \u2192 Extensions \u2192 Gadgetbridge.\n\n"
+            + "Any other app that can send weather to Gadgetbridge works too. The weather appears beside "
+            + "the clock the next time your weather app updates; the line above shows when a message last "
+            + "arrived. Waterfall keeps only the temperature, the "
+            + "condition and the air quality; the place name and coordinates in the message are ignored.";
+
+    /** Weather beside the clock: status and setup help, the switch, unit, air quality and app. */
+    private void weatherRows() {
+        Weather.Reading r = Weather.Reading.fromJson(prefs.s(Prefs.WEATHER, ""));
+        Weather.Seen seen = Weather.Seen.fromJson(prefs.s(Prefs.WEATHER_SEEN, ""));
+        long now = System.currentTimeMillis();
+        String status;
+        if (seen != null && !seen.ok && (r == null || r.at < seen.at)) {
+            status = "A weather message arrived " + ago(seen.at, now) + appName(seen.from)
+                    + " but couldn\u2019t be read \u2014 tap for help";
+        } else if (r != null) {
+            status = "Last update " + ago(r.at, now) + appName(r.from) + " \u2014 tap for help";
+        } else {
+            status = "Nothing received yet. Weather apps send it on their next background update "
+                    + "\u2014 tap for how to turn it on";
+        }
+        row("Weather from your weather app", status, new Runnable() {
+            @Override
+            public void run() {
+                new AlertDialog.Builder(SettingsActivity.this).setTitle("Weather")
+                        .setMessage(WEATHER_HELP)
+                        .setPositiveButton(android.R.string.ok, null).show();
+            }
+        });
+        toggle(Prefs.SHOW_WEATHER, true, "Show weather", "The temperature and conditions, beside the clock");
+        // Until a unit is picked, the row shows the region's.
+        choice(Prefs.TEMP_UNIT, Weather.fahrenheit("") ? "f" : "c", "Temperature unit",
+                new String[]{"Fahrenheit (\u00b0F)", "Celsius (\u00b0C)"}, new String[]{"f", "c"});
+        toggle(Prefs.SHOW_AQI, false, "Air quality index",
+                "Show the air quality next to the temperature when your weather app sends it");
+        weatherAppRow();
+    }
+
+    /** "5 minutes ago", for status lines. */
+    private static String ago(long t, long now) {
+        return android.text.format.DateUtils.getRelativeTimeSpanString(t, now,
+                android.text.format.DateUtils.MINUTE_IN_MILLIS).toString().toLowerCase(java.util.Locale.getDefault());
+    }
+
+    /** " from Breezy Weather" when the sending app is known and installed, else "". */
+    private String appName(String pkg) {
+        AppEntry e = pkg.length() == 0 ? null : app.apps.findByPackage(pkg);
+        return e == null ? "" : " from " + e.label;
+    }
+
+    /**
+     * Which app tapping the weather opens when the sending app is unknown. Known weather apps are
+     * listed first.
+     */
+    private void weatherAppRow() {
+        AppEntry cur = app.apps.find(prefs.s(Prefs.WEATHER_APP, ""));
+        row("Weather app", "Tapping the weather opens the app it comes from. "
+                + (cur != null ? "When that isn\u2019t known: " + cur.label
+                : "When that isn\u2019t known, the weather app you have installed"), new Runnable() {
+            @Override
+            public void run() {
+                final ArrayList<AppEntry> choices = new ArrayList<>();
+                for (String pkg : Weather.KNOWN_APPS) {
+                    AppEntry e = app.apps.findByPackage(pkg);
+                    if (e != null && !choices.contains(e)) choices.add(e);
+                }
+                int likely = choices.size();
+                for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
+                String[] labels = new String[choices.size() + 1];
+                labels[0] = "Automatic";
+                int checked = 0;
+                String key = prefs.s(Prefs.WEATHER_APP, "");
+                for (int i = 0; i < choices.size(); i++) {
+                    labels[i + 1] = choices.get(i).label + (i < likely ? "  \u00b7 weather app" : "");
+                    if (choices.get(i).key.equals(key)) checked = i + 1;
+                }
+                new AlertDialog.Builder(SettingsActivity.this).setTitle("Weather app")
+                        .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int which) {
+                                prefs.put(Prefs.WEATHER_APP, which == 0 ? "" : choices.get(which - 1).key);
+                                d.dismiss();
+                                build();
+                            }
+                        }).setNegativeButton(android.R.string.cancel, null).show();
+            }
+        });
     }
 
     /** Which app the clock and alarm open. Likely clock apps are listed first. */

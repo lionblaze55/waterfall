@@ -37,6 +37,27 @@ very top edge of the screen always works.
 Switch on Settings → Home screen → **Next calendar event** and allow calendar access. Only timed
 events (not all-day ones) in the next 36 hours are shown.
 
+### The weather doesn't show
+
+Waterfall doesn't fetch weather; your weather app shares it (see [[Settings]] → Weather from your
+weather app for how to turn that on). Weather apps send it on their own update schedule, so it can
+take until their next update to appear:
+
+- **Weather Master** sends only from its background update, which runs at the update interval you
+  chose and skips while Weather Master is open. It shows a notification each time that update runs;
+  the weather should appear right after.
+- **Breezy Weather** sends after each refresh, once Waterfall is ticked under Settings → External
+  modules → Data sharing → Send Gadgetbridge data.
+
+The first line of the weather settings says whether anything has arrived: "Nothing received yet"
+means the weather app hasn't sent anything, and "couldn't be read" means a message arrived but held
+no usable temperature.
+
+### Something seems stuck
+
+Settings → Reset → **Restart Waterfall** stops Waterfall and starts it again from scratch. Nothing
+is lost.
+
 ### An app is missing from the app list
 
 Check Settings → Apps → **Hidden apps**. Apps without a launcher icon (some system services)

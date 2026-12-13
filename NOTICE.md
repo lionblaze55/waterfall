@@ -27,6 +27,20 @@ swipe, from `TwoFingerSwipe.kt`), `MediaActions.java` (like / save detection, fr
 `MediaCustomActionsReader.kt`), `MediaView.java` (header media widget layout, after
 `MediaWidget.kt`), and the dot-search grammar in `SearchExtras.java` (from
 `DotSearchSyntax.kt`). The accent-folding approach in `FuzzyScore.fold` follows `StringSearch.kt`.
+The weather follows Fokus's weather: `Weather.java` (temperature unit rule from
+`TemperatureUnitHelper.kt`, icon groups from `WeatherRepository.kt` and `WeatherMaterialSymbol.kt`,
+label format from `WeatherWidget.kt`) and the weather chip in `HeaderWidget.java` (after
+`WeatherWidget.kt` and the clock row in `HomeScreen.kt`). Fokus fetches weather from Open-Meteo;
+Waterfall instead receives it from the person's weather app, so that part is Waterfall's own.
+
+## Material Symbols
+
+The eight weather icons in `app/src/main/res/drawable/ic_weather_*.xml` are Google's Material
+Symbols (Outlined), as vector drawables copied unchanged from Fokus Launcher.
+
+- Source: https://github.com/google/material-design-icons
+- Copyright Google LLC
+- Licence: Apache License 2.0
 
 ## Arcticons
 
