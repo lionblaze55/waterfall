@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 780" width="360" height="780">
+<defs><linearGradient id="wf-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f8"></stop><stop offset="1" stop-color="#d8e3eb"></stop></linearGradient></defs>
+<rect width="360" height="780" fill="url(#wf-mist)"></rect>
+<path d="M0 560 Q80 500 160 540 T360 520 V780 H0Z" fill="#cfdbe4"></path>
+<path d="M0 630 Q100 580 200 625 T360 610 V780 H0Z" fill="#bfd0dc"></path>
+<path d="M0 700 Q90 660 190 696 T360 684 V780 H0Z" fill="#adc2d1"></path>
+</svg>

@@ -44,6 +44,12 @@ when they:
   change behaviour get a short comment saying why.
 - Slow work (disk, other apps' resources, queries) runs on `WaterfallApp.io`, never on the main
   thread.
+- Clear code comes first. A speed-up is worth making when it fixes something a person would
+  notice on a slow phone (a stutter, a pause, a flicker, running out of memory) or that
+  `tests/bench.sh` shows, and only in a form the next person can follow. Prefer the simplest
+  version that fixes it, and say in a comment what it avoids and why it matters. If a speed-up
+  needs locks, flags shared between threads or a cache that must be kept in step, look for a
+  simpler one first, and leave it out if the gain is small.
 - New files start with the licence header used by the other files:
   `SPDX-License-Identifier: GPL-3.0-or-later`.
 
@@ -77,9 +83,10 @@ pages and `Class.member` names that no longer exist in the code.
 
 ## The website
 
-The website in `docs/index.html` is generated: edit the sources in `site/src/` (the words are in
-`Main.dc.html`) and run `python3 site/build.py`. `tools/check.sh` fails if the page wasn't rebuilt
-after a change. GitHub Pages serves the `docs/` folder of `main`.
+The website in `docs/` is generated from `site/src/`: the words are in `index.html` and the looks in
+`style.css`. Edit those, then run `python3 site/build.py`. [site/README.md](site/README.md) says
+where everything is. `tools/check.sh` fails if the page wasn't rebuilt after a change. GitHub Pages
+serves the `docs/` folder of `main`.
 
 ## Licence
 

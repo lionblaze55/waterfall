@@ -33,23 +33,34 @@ public class WaterfallApp extends Application {
      * competes with scrolling and touch on phones with few, slow cores.
      */
     final ExecutorService io = Executors.newFixedThreadPool(
-            Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 1)),
-            new java.util.concurrent.ThreadFactory() {
-                private int n;
+            Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 1)), background("waterfall-io"));
 
-                @Override
-                public Thread newThread(final Runnable r) {
-                    Thread t = new Thread(new Runnable() {
-                        @Override
-                        public void run() {
-                            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                            r.run();
-                        }
-                    }, "waterfall-io-" + (++n));
-                    t.setDaemon(true);
-                    return t;
-                }
-            });
+    /**
+     * One background thread for saves that must happen in order, such as the launch counts in
+     * {@link Usage}: tasks run one at a time, oldest first, so a newer save is never overwritten by
+     * an older one.
+     */
+    final ExecutorService saves = Executors.newSingleThreadExecutor(background("waterfall-save"));
+
+    /** Makes threads that run at background priority and don't keep the app alive. */
+    private static java.util.concurrent.ThreadFactory background(final String name) {
+        return new java.util.concurrent.ThreadFactory() {
+            private int n;
+
+            @Override
+            public Thread newThread(final Runnable r) {
+                Thread t = new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                        r.run();
+                    }
+                }, name + "-" + (++n));
+                t.setDaemon(true);
+                return t;
+            }
+        };
+    }
 
     /** Wallpaper brightness, cached: asking for it can take a long time on slow phones. */
     volatile Boolean wallpaperLight;
@@ -81,7 +92,7 @@ public class WaterfallApp extends Application {
         icons = new IconCache(this);
         notifs = new NotifStore();
         media = new MediaWatcher(this);
-        usage = new Usage(prefs.sp);
+        usage = new Usage(prefs.sp, saves);
         // Schedules an automatic backup when something worth saving changes.
         prefs.sp.registerOnSharedPreferenceChangeListener(backupWatcher);
         io.execute(new Runnable() {
@@ -145,6 +156,12 @@ public class WaterfallApp extends Application {
             liteDefault = Boolean.valueOf(low);
         }
         return liteDefault.booleanValue();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (icons != null) icons.trim(level);
     }
 
     /**

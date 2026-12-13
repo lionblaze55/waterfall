@@ -188,7 +188,8 @@ Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
 ## More documentation
 
 - [docs/index.html](docs/index.html): the website, served by GitHub Pages from the `docs/` folder.
-  It's generated: edit `site/src/` and run `python3 site/build.py`.
+  It's generated: edit the words in `site/src/index.html` or the looks in `site/src/style.css`,
+  then run `python3 site/build.py` ([site/README.md](site/README.md)).
 - [docs/wiki](docs/wiki/Home.md): the user guide (getting started, search, icons, backups, every
   setting, troubleshooting) and the developer guide, written for the GitHub wiki
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the code fits together

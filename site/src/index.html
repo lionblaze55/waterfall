@@ -1,0 +1,198 @@
+<!doctype html>
+<!--
+  The Waterfall website. Edit the words here, the looks in style.css, then run
+  python3 site/build.py to write docs/index.html. See site/README.md.
+
+  <phone screen="..." wall="..." size="..."> draws a phone mockup:
+    screen: home, search, pick (thumb picking), grid, menu (app menu) or simple (text only)
+    wall:   dusk, aurora, forest, sand, mist (src/wallpapers/) or black
+    size:   large, medium, small or tiny (see "Phone mockups" in style.css)
+  Any class="..." on it is added to the phone's frame.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waterfall: a one-handed launcher for Android</title>
+<meta name="description" content="A free, open-source Android launcher you can use with one hand. Your favorite apps in one list, and everything else a quick slide along the alphabet. No ads, no tracking, no internet access.">
+<meta property="og:title" content="Waterfall: a one-handed launcher for Android">
+<meta property="og:description" content="A free, open-source Android launcher you can use with one hand. Your favorite apps in one list, and everything else a quick slide along the alphabet. No ads, no tracking, no internet access.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ======================= Header and first screen ======================= -->
+<div class="dark header">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="#top">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="#features">Features</a>
+<a href="#wallpapers">Screens</a>
+<a href="#privacy">Privacy</a>
+<a href="#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="https://github.com/lionblaze55/waterfall/releases/latest">Download</a>
+</nav>
+
+<div class="hero" id="top">
+<div class="hero-text">
+<p class="hero-eyebrow">Free, open-source launcher for Android</p>
+<h1 class="hero-title">Every app, one thumb away.</h1>
+<p class="hero-lead">Waterfall is a simple home screen you can use with one hand. Your favorite apps sit in one list, and everything else is a quick slide along the alphabet.</p>
+<div class="hero-buttons">
+<a class="button button-primary" href="https://github.com/lionblaze55/waterfall/releases/latest">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#06131d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download APK</a>
+<a class="button button-outline" href="https://github.com/lionblaze55/waterfall">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"></path></svg>View source</a>
+</div>
+<p class="hero-small-print">Android 8.0+  ·  GPL-3.0  ·  No internet permission  ·  <a href="https://ko-fi.com/lionblaze55">Support on Ko-fi</a></p>
+</div>
+<div class="hero-phones">
+<phone screen="pick" wall="forest" size="small" class="hero-phone-left"></phone>
+<phone screen="home" wall="dusk" size="large" class="hero-phone-front"></phone>
+<phone screen="search" wall="aurora" size="small" class="hero-phone-right"></phone>
+</div>
+</div>
+</div>
+
+<!-- ======================= Features ======================= -->
+<div class="section-intro" id="features">
+<p class="section-label">Features</p>
+<h2 class="section-title">Made for your thumb, not a grid of icons.</h2>
+</div>
+
+<div class="feature">
+<phone screen="pick" wall="forest" size="medium"></phone>
+<div class="feature-text">
+<p class="feature-label">Alphabet strip</p>
+<h3 class="feature-title">Every app is a slide away</h3>
+<p class="feature-lead">Slide your thumb down the letters at the edge and the list follows along. The letters swell under your thumb, so you always know where you are. Slide inward to highlight an app, then let go to open it.</p>
+<p class="feature-more">It works in list and grid view, and you can move the letters to the left edge if you’re left-handed.</p>
+</div>
+</div>
+
+<div class="feature feature-flipped">
+<div class="feature-text">
+<p class="feature-label">Search</p>
+<h3 class="feature-title">Search that does more than find apps</h3>
+<p class="feature-lead">Swipe up and start typing. You don’t have to be exact: “clc” finds Calculator, and the apps you use most show up first.</p>
+<p class="feature-more">It can also do quick sums, start a timer, fill in a phone number for you to call, open a website or take you straight to a settings page. Start with a dot to search somewhere specific, like “.w” for Wikipedia.</p>
+</div>
+<phone screen="search" wall="aurora" size="medium"></phone>
+</div>
+
+<div class="feature">
+<phone screen="menu" wall="sand" size="medium"></phone>
+<div class="feature-text">
+<p class="feature-label">Notifications</p>
+<h3 class="feature-title">Messages, right where you look</h3>
+<p class="feature-lead">The newest notification sits under each favorite, so you know what's waiting before you open anything.</p>
+<p class="feature-more">Swipe a favorite sideways to see its recent notifications and shortcuts, or to rename it, hide it or put it in a folder. When music is playing, the controls show up at the top, along with the app’s own like and save buttons.</p>
+</div>
+</div>
+
+<div class="feature feature-flipped">
+<div class="feature-text">
+<p class="feature-label">Icons</p>
+<h3 class="feature-title">Over 15,000 line icons, built in</h3>
+<p class="feature-lead">The whole Arcticons set comes built in, drawn crisp at any size in your text colour. If an app isn’t covered, Waterfall traces a matching line icon from its own.</p>
+<p class="feature-more">Not your style? Use an icon pack you already have, the apps’ own icons, greyscale, or themed icons on Android 13 and up.</p>
+</div>
+<phone screen="grid" wall="black" size="medium"></phone>
+</div>
+
+<div class="feature feature-last">
+<phone screen="simple" wall="mist" size="medium"></phone>
+<div class="feature-text">
+<p class="feature-label">Make it yours</p>
+<h3 class="feature-title">As quiet as you want it</h3>
+<p class="feature-lead">Turn icons off for a plain text list, move the alphabet to the left, and pick your own font, accent colour and text size.</p>
+<p class="feature-more">Add widgets (you’ll see a live preview first), rearrange the clock and everything else at the top, and choose what each swipe and double-tap does.</p>
+</div>
+</div>
+
+<!-- ======================= Screens on different wallpapers ======================= -->
+<div class="dark screens" id="wallpapers">
+<div class="screens-intro">
+<p class="section-label">Screens</p>
+<h2 class="section-title">At home on any wallpaper</h2>
+<p class="screens-lead">Waterfall checks your wallpaper and picks light or dark text to match, with a slight dim so everything stays easy to read.</p>
+</div>
+<div class="gallery">
+<div class="gallery-item"><phone screen="home" wall="dusk" size="tiny"></phone><span class="gallery-caption">Dusk</span></div>
+<div class="gallery-item"><phone screen="home" wall="sand" size="tiny"></phone><span class="gallery-caption">Sand, dark text</span></div>
+<div class="gallery-item"><phone screen="home" wall="aurora" size="tiny"></phone><span class="gallery-caption">Aurora</span></div>
+<div class="gallery-item"><phone screen="home" wall="mist" size="tiny"></phone><span class="gallery-caption">Mist, dark text</span></div>
+<div class="gallery-item"><phone screen="home" wall="forest" size="tiny"></phone><span class="gallery-caption">Forest</span></div>
+<div class="gallery-item"><phone screen="home" wall="black" size="tiny"></phone><span class="gallery-caption">Black (OLED)</span></div>
+</div>
+</div>
+
+<!-- ======================= Under the hood ======================= -->
+<div class="facts" id="privacy">
+<p class="section-label">Under the hood</p>
+<h2 class="section-title">Small, private and yours</h2>
+<div class="cards">
+<div class="card">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1d6a9e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+<h3 class="card-title">No internet permission</h3>
+<p class="card-text">Waterfall can’t go online at all, so nothing it sees ever leaves your phone. No ads, no accounts, no tracking.</p>
+</div>
+<div class="card">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1d6a9e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"></path></svg>
+<h3 class="card-title">Smooth on older phones</h3>
+<p class="card-text">It’s small and light, with no extra libraries. Animation-free mode turns off every animation and uses less memory, and it switches on by itself on low-memory phones.</p>
+</div>
+<div class="card">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1d6a9e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><path d="M12 11v5M9.5 13.5L12 11l2.5 2.5"></path></svg>
+<h3 class="card-title">Backups you control</h3>
+<p class="card-text">Back up to a folder you pick, daily, weekly or whenever something changes. Moving to a new phone takes a few taps.</p>
+</div>
+<div class="card">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1d6a9e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"></path></svg>
+<h3 class="card-title">Free and open source</h3>
+<p class="card-text">It’s licensed under the GPL-3.0, so you’re free to read the code, change it and share it. Nothing is locked behind a paywall.</p>
+</div>
+</div>
+</div>
+
+<!-- ======================= Support ======================= -->
+<div class="support" id="support">
+<div class="support-box">
+<div class="support-text">
+<h2 class="support-title">Enjoying Waterfall?</h2>
+<p class="support-lead">Waterfall is free, with no ads and nothing locked away. If it’s made your phone a bit nicer to use, buying me a coffee helps keep it going.</p>
+</div>
+<a class="button button-dark" href="https://ko-fi.com/lionblaze55">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"></path><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 4v2M12 4v2"></path></svg>Buy me a coffee on Ko-fi</a>
+</div>
+</div>
+
+<!-- ======================= Download and footer ======================= -->
+<div class="dark">
+<div class="get">
+<h2 class="get-title">Get Waterfall</h2>
+<p class="get-lead">Works on Android 8.0 and newer. Free, and no account needed.</p>
+<div class="get-buttons">
+<a class="button button-primary" href="https://github.com/lionblaze55/waterfall/releases/latest">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#06131d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download APK</a>
+<a class="button button-outline" href="https://github.com/lionblaze55/waterfall">View source on GitHub</a>
+</div>
+</div>
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

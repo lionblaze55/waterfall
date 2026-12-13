@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 780" width="360" height="780">
+<defs><linearGradient id="wf-aur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06101f"></stop><stop offset="1" stop-color="#0b2436"></stop></linearGradient><filter id="wf-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"></feGaussianBlur></filter></defs>
+<rect width="360" height="780" fill="url(#wf-aur)"></rect>
+<g filter="url(#wf-blur)"><ellipse cx="120" cy="250" rx="60" ry="200" fill="#2fe0a0" opacity="0.5" transform="rotate(-28 120 250)"></ellipse><ellipse cx="250" cy="330" rx="50" ry="190" fill="#25a6cc" opacity="0.45" transform="rotate(-18 250 330)"></ellipse><ellipse cx="300" cy="170" rx="44" ry="140" fill="#7b5cff" opacity="0.35" transform="rotate(-30 300 170)"></ellipse></g>
+<g fill="#ffffff"><circle cx="40" cy="80" r="1" opacity="0.7"></circle><circle cx="300" cy="60" r="1.2" opacity="0.6"></circle><circle cx="200" cy="120" r="0.8" opacity="0.5"></circle><circle cx="80" cy="460" r="1" opacity="0.5"></circle><circle cx="330" cy="420" r="0.9" opacity="0.6"></circle><circle cx="160" cy="40" r="0.9" opacity="0.6"></circle></g>
+<path d="M0 690 L70 650 L130 676 L200 640 L270 672 L360 646 V780 H0Z" fill="#040b14"></path>
+</svg>

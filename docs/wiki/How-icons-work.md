@@ -10,7 +10,9 @@ and keeps it in two caches. This page covers `IconCache`, `IconDiskCache`, `Icon
    app's key, plus `#paused` for a paused work app), so a recycled row can tell a late result is
    no longer its own.
 2. **Memory:** an `LruCache` of finished bitmaps, 32 MB (about 250 to 400 icons, a whole app list),
-   or 6 MB in animation-free mode. A hit is shown at once.
+   but never more than an eighth of the memory Android allows Waterfall; 6 MB in animation-free
+   mode. It shrinks or empties when Android asks apps to free memory (`IconCache.trim`), so the
+   launcher stays small enough not to be killed. A hit is shown at once.
 3. **In flight:** if the same icon is already being made, the new request joins its waiting list
    instead of starting a second job.
 4. **Disk:** on the background thread, `IconDiskCache.get` looks for a saved PNG.
@@ -18,6 +20,8 @@ and keeps it in two caches. This page covers `IconCache`, `IconDiskCache`, `Icon
    and `IconDiskCache.put` saves it. Calendar icons change daily, so they are never saved to disk.
 6. Back on the main thread the bitmap goes into memory and to every waiting callback, each of which
    checks its view's tag before setting it.
+   A view being reloaded with the same icon keeps showing the old one until then, so icons never
+   flicker when the cache is reset.
 
 Icons are drawn once at the largest size (46 dp) and scaled down for smaller settings.
 
@@ -30,6 +34,8 @@ Icons are drawn once at the largest size (46 dp) and scaled down for smaller set
   is the icon pack in use, every saved icon goes.
 - **The day changes:** `checkDay`, called when the home screen comes back, triggers a rebuild so
   calendar icons show the new date.
+- **Android is short of memory:** `IconCache.trim` shrinks or empties the memory cache; the disk
+  cache stays.
 
 ## Drawing an ordinary icon (`render`)
 

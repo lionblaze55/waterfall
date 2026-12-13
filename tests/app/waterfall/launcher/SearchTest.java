@@ -68,13 +68,27 @@ public class SearchTest {
         check("phone not text", Calculator.isPhoneNumber("signal"), false);
 
         // usage ranking
-        Usage u = new Usage(new PrefsTest.Mem());
+        PrefsTest.Mem store = new PrefsTest.Mem();
+        final java.util.ArrayList<Runnable> queued = new java.util.ArrayList<>();
+        java.util.concurrent.Executor later = new java.util.concurrent.Executor() {
+            public void execute(Runnable r) {
+                queued.add(r);
+            }
+        };
+        Usage u = new Usage(store, later);
         long now = 1_000_000_000_000L;
         check("unused boost", u.boost("a", now), 0);
         for (int i = 0; i < 20; i++) u.record("a", now);
         u.record("b", now - 60L * 24 * 3600 * 1000);
         check("frequent+recent beats old", u.boost("a", now) > u.boost("b", now), true);
         check("boost capped", u.boost("a", now) <= 45, true);
+        // saves wait for the writer; run in order, the last one leaves the latest counts
+        check("saved in the background", store.getString(Prefs.USAGE, "none"), "none");
+        for (Runnable r : queued) r.run();
+        queued.clear();
+        Usage reread = new Usage(store, later);
+        check("written", reread.boost("a", now) + "/" + reread.boost("b", now),
+                u.boost("a", now) + "/" + u.boost("b", now));
         u.clear();
         check("cleared", u.boost("a", now), 0);
 

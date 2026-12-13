@@ -47,6 +47,10 @@ use a second phone.
 - **Slow work off the main thread.** Disk, other apps' resources and queries run on
   `WaterfallApp.io`; results come back with `WaterfallApp.main.post(...)`.
 - **Works in animation-free mode.** Check `look.lite` before animating, and test with it on.
+- **Clear before clever.** Make code faster only to fix something people would notice on a slow
+  phone, or that `tests/bench.sh` measures, and in a form the next person can follow. A comment
+  says what it avoids. If it needs locks or flags shared between threads, find a simpler way or
+  leave it out.
 - **Explain the non-obvious.** Every class gets a doc comment. Numbers that change behaviour get a
   comment saying why they are what they are.
 
@@ -62,7 +66,7 @@ use a second phone.
 | `tests/` | Logic tests that run on a desktop JVM |
 | `tools/` | Build helpers: `check.sh`, `lint.py`, `bump_version.py`, the Arcticons converter |
 | `docs/index.html`, `docs/fonts/` | The website and its fonts, served by GitHub Pages. Generated: don't edit by hand |
-| `site/` | The website's sources (`site/src/`) and `build.py`, which writes `docs/index.html` |
+| `site/` | The website's sources: words in `src/index.html`, looks in `src/style.css`. `build.py` puts them together into `docs/index.html`; `site/README.md` says where to change what |
 | `docs/wiki/` | This wiki |
 | `fastlane/` | Store listing text for F-Droid |
 
