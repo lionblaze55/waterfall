@@ -1,0 +1,4 @@
+Smoother on slow phones.
+• Opening an app no longer makes Waterfall pause while it saves.
+• Icons no longer flicker when they reload.
+• Uses less memory on low-memory phones and gives it back when the phone runs short.
