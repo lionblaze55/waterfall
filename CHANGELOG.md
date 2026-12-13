@@ -3,6 +3,16 @@
 All notable changes to Waterfall. Version numbers follow `versionName` (`versionCode` in
 brackets).
 
+## 1.8.1 (17): smoother on slow phones
+
+- Opening an app no longer makes Waterfall pause for a moment while it saves launch counts.
+- App icons no longer flicker when Waterfall starts or reloads them.
+- Waterfall uses less memory on phones that have little, and gives memory back when the phone
+  runs short, so it is less likely to be closed and slow to come back.
+- Scrolling the app list does a little less work for each letter heading.
+- For developers: `tests/bench.sh` for timing search and icons, a "clear code comes first" rule,
+  and a hand-editable website source (`site/src/index.html` and `style.css`).
+
 ## 1.8.0 (16): weather
 
 - **Weather beside the clock.** The temperature and a small icon for the conditions, in the
