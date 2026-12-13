@@ -303,12 +303,39 @@ def check_versions():
             err(rel(fl), 1, 'still has the placeholder text from bump_version.py')
 
 
+# Hand-edited sources other than Java: the website, scripts and build files. Generated or vendored
+# files (docs/index.html, fonts, icons.json, the wallpapers) are left alone.
+OTHER_SOURCES = [('site', ('.py', '.css', '.html', '.md')), ('tools', ('.py', '.sh')), ('tests', ('.sh',)),
+                 ('.', ('build.sh',))]
+
+
+def check_other_sources():
+    """Tabs, trailing spaces and long lines in the website, scripts and build files, as for Java."""
+    for d, endings in OTHER_SOURCES:
+        top = os.path.join(ROOT, d)
+        for base, dirs, files in os.walk(top):
+            if d == '.':
+                dirs[:] = []  # only the top-level files named above
+            for f in sorted(files):
+                if not f.endswith(endings) or '/src/wallpapers' in base:
+                    continue
+                path = os.path.join(base, f)
+                for n, line in enumerate(open(path, encoding='utf-8').read().split('\n'), 1):
+                    if '\t' in line:
+                        err(rel(path), n, 'tab character (use spaces)')
+                    if line != line.rstrip():
+                        err(rel(path), n, 'trailing whitespace')
+                    if len(line) > MAX_LINE and not f.endswith('.html'):  # HTML holds long sentences
+                        warn(rel(path), n, f'line is {len(line)} characters (aim for {MAX_LINE} or fewer)')
+
+
 def main():
     for f in java_files():
         check_java(f)
     check_references()
     check_docs()
     check_class_list()
+    check_other_sources()
     if '--release' in sys.argv:
         check_versions()
     for w in warnings:

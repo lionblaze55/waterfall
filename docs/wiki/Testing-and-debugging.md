@@ -28,6 +28,13 @@ These cover the logic that is easiest to break without noticing. Everything that
 Android (views, gestures, notifications, widgets) is checked by hand on a phone; `RELEASING.md` has
 the list.
 
+## Speed
+
+`tests/bench.sh` times search on every keystroke over 600 app names, the matcher's worst cases,
+quick answers and line tracing. It isn't part of the check, because timings vary between machines;
+run it before and after changing search or icon code. A slow phone is roughly 5 to 20 times slower
+than a desktop, so a keystroke should stay well under a millisecond there (about 0.06 ms today).
+
 ## Lint
 
 `tools/lint.py` checks the things a compiler doesn't:
@@ -37,6 +44,8 @@ the list.
   `Class.member` or `{@link}` that no longer exists. With `--release`, versions that don't match
   and release notes that are missing, too long or still the placeholder.
 - **Warnings:** long methods without a single comment, lines over 120 characters, `TODO`/`FIXME`.
+- **Website and scripts:** tabs, trailing spaces and long lines in `site/`, `tools/`, `tests/*.sh`
+  and `build.sh` are checked the same way, so they stay as easy to edit as the app code.
 
 Warnings don't fail the check, but are worth a look when touching that code.
 
@@ -85,6 +94,12 @@ not their app list) and say what they were doing.
 
 - **Main thread:** loading apps, drawing icons, reading icon packs and writing backups all run on
   `WaterfallApp.io`. Views must only be touched on the main thread (`app.main.post`).
+- **Saving on the way out:** `SharedPreferences.apply()` looks free, but Android waits in the
+  activity's `onStop` until the file is written and synced. Anything saved as an app is launched
+  (like `Usage`) is written with `commit()` on `WaterfallApp.saves`, which runs saves in order.
+- **Low-end phones:** animation-free mode turns itself on for phones that report low RAM, allow
+  apps 128 MB or less, or have animations switched off. Check new animations and caches in that
+  mode too, and keep work out of `onDraw` and `getView`, which run for every frame and every row.
 - **Recycled rows:** the app list reuses rows while scrolling. Anything finished later (an icon) must
   check that the row still shows the same app; see `IconCache.bind`.
 - **Android versions:** the app runs on Android 8 (API 26) and newer, but compiles against the

@@ -66,6 +66,10 @@ public class LayoutTest {
         check("reset: backup folder and schedule kept", p.s(Prefs.BACKUP_URI, "") + " " + p.s(Prefs.BACKUP_FREQ, ""),
                 "content://folder daily");
 
+        // icon memory cache: 32 MB on roomy phones, an eighth of the allowance on others, never under 8
+        check("icon cache sizes", IconCache.cacheMb(512) + "/" + IconCache.cacheMb(192) + "/" + IconCache.cacheMb(48),
+                "32/24/8");
+
         if (failures > 0) {
             System.out.println(failures + " FAILED");
             System.exit(1);

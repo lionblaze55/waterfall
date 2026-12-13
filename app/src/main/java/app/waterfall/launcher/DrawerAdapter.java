@@ -367,14 +367,16 @@ final class DrawerAdapter extends BaseAdapter {
         if (convertView instanceof TextView) {
             tv = (TextView) convertView;
         } else {
+            // Letter and section headers: styled once when created, since the look can't change
+            // while this adapter exists (a new look builds a new screen). Rebinding only sets text.
             tv = new TextView(ctx);
             tv.setLayoutParams(new AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT,
                     AbsListView.LayoutParams.WRAP_CONTENT));
+            int side = Ui.dp(ctx, 10);
+            tv.setGravity((look.mirrored ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+            look.style(tv, Look.CAPTION_SP, look.accent, true);
+            tv.setPadding(side, Ui.dp(ctx, 16), side, Ui.dp(ctx, 4));
         }
-        int side = Ui.dp(ctx, 10);
-        tv.setGravity((look.mirrored ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-        look.style(tv, Look.CAPTION_SP, look.accent, true);
-        tv.setPadding(side, Ui.dp(ctx, 16), side, Ui.dp(ctx, 4));
         tv.setText(String.valueOf(o));
         return tv;
     }

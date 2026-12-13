@@ -4,6 +4,9 @@
  */
 package app.waterfall.launcher;
 
+import android.app.ActivityManager;
+import android.content.ComponentCallbacks2;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
@@ -43,12 +46,21 @@ final class IconCache {
     /** Icons being made right now, with everyone waiting for them, so each is made only once. */
     private final java.util.HashMap<String, java.util.ArrayList<Callback>> inFlight = new java.util.HashMap<>();
 
+    /** Memory cache sizes in bytes, normally and in animation-free mode. */
+    private final int fullBytes, liteBytes;
+
     IconCache(WaterfallApp app) {
         this.app = app;
         this.px = Ui.dp(app, 46); // rendered once at the largest icon size; smaller sizes scale down
         disk = new IconDiskCache(app);
-        // 32 MB holds roughly 250 to 400 icons (46 dp at 3x to 4x density): a full app list.
-        cache = new LruCache<String, Bitmap>(32 * 1024 * 1024) {
+        int allowanceMb = 128;
+        try {
+            allowanceMb = ((ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
+        } catch (Throwable ignored) {
+        }
+        fullBytes = cacheMb(allowanceMb) * 1024 * 1024;
+        liteBytes = Math.min(6 * 1024 * 1024, fullBytes); // animation-free mode: about 50 icons
+        cache = new LruCache<String, Bitmap>(fullBytes) {
             @Override
             protected int sizeOf(String key, Bitmap value) {
                 return value.getByteCount();
@@ -60,7 +72,35 @@ final class IconCache {
     void setLite(boolean on) {
         if (on == lite) return;
         lite = on;
-        cache.resize(on ? 6 * 1024 * 1024 : 32 * 1024 * 1024);
+        cache.resize(on ? liteBytes : fullBytes);
+    }
+
+    /**
+     * The memory cache size, in MB, for a phone that allows Waterfall {@code allowanceMb} of
+     * memory (ActivityManager.getMemoryClass). 32 MB holds roughly 250 to 400 icons, a whole app
+     * list, but it is never more than an eighth of the allowance, so a phone with little memory
+     * doesn't spend most of it on icons. At least 8 MB (about 60 icons).
+     */
+    static int cacheMb(int allowanceMb) {
+        return Math.min(32, Math.max(8, allowanceMb / 8));
+    }
+
+    /**
+     * Gives memory back when Android asks (Application.onTrimMemory). A launcher is always running,
+     * so on a phone short of memory this keeps it small enough not to be killed; being killed means
+     * rebuilding the whole home screen next time Home is pressed. Icons on screen stay; anything
+     * dropped reloads from the disk cache.
+     */
+    void trim(int level) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            // Waterfall is in the background, where Android kills apps to free memory: keep nothing.
+            cache.evictAll();
+        } else if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+                || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            // Waterfall is on screen but the phone is running out: keep the most recent quarter.
+            cache.trimToSize(cache.maxSize() / 4);
+        }
+        // Anything milder (the screen was just left, or memory is only getting tight): keep it all.
     }
 
     /** Calendar icons from icon packs change daily; call when the screen comes back. */
@@ -298,13 +338,18 @@ final class IconCache {
         // List rows are recycled while scrolling, so by the time an icon arrives the view may show
         // a different app. The tag records which icon this view wants now; late results for
         // anything else are ignored.
-        v.setTag(keyOf(e));
-        Bitmap hit = cache.get(keyOf(e));
+        String key = keyOf(e);
+        Object shown = v.getTag();
+        v.setTag(key);
+        Bitmap hit = cache.get(key);
         if (hit != null) {
             v.setImageBitmap(hit);
             return;
         }
-        v.setImageDrawable(null);
+        // Blank the view only when it was showing a different app. When the same icon is being
+        // reloaded (after the cache was cleared, or a refresh), the old picture stays until the new
+        // one arrives, so icons don't flicker.
+        if (!key.equals(shown)) v.setImageDrawable(null);
         load(e, new Callback() {
             @Override
             public void onIcon(String key, Bitmap bmp) {
