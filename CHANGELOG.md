@@ -3,6 +3,22 @@
 All notable changes to Waterfall. Version numbers follow `versionName` (`versionCode` in
 brackets).
 
+## 1.8.0 (16): weather
+
+- **Weather beside the clock.** The temperature and a small icon for the conditions, in the
+  style of Fokus Launcher, with a °F / °C setting (your region's unit until you pick one) and an
+  optional air quality number. Tap it to open your weather app.
+- **Still no internet permission.** Waterfall doesn't fetch the weather: your own weather app
+  shares it, in the format Gadgetbridge uses. Weather Master, Breezy Weather and QuickWeather
+  work; see the wiki's Settings page for how to turn sharing on. Only the temperature,
+  condition and air quality are kept, never your location.
+- Settings show when weather last arrived, to help with setup.
+- **Restart Waterfall** in Settings → Reset, for when something seems stuck.
+- The "Quick answers" setting no longer claims to cover phone numbers (they always show).
+- For developers: a wiki developer guide, `tools/check.sh` (build, tests, lint, website), a
+  GitHub check on every push, `tools/bump_version.py` and `RELEASING.md`. The website now
+  serves its own fonts and is generated from `site/`.
+
 ## 1.7.0 (15): first public release
 
 One visible change from 1.6.4: opening and closing search and the app list now moves up and

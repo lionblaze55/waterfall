@@ -1,0 +1,5 @@
+Weather beside the clock, from your own weather app.
+• Temperature and a weather icon beside the clock, with a °F / °C setting and optional air quality. Tap to open your weather app.
+• Still no internet permission: Weather Master, Breezy Weather or QuickWeather share the weather with Waterfall. Your location is never kept.
+• New Restart Waterfall button in Settings → Reset.
+• Fixed the Quick answers setting description.
