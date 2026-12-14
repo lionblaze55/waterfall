@@ -1,0 +1,100 @@
+# Publishes a GitHub release whenever a new version reaches main.
+#
+# To release: bump the version (tools/bump_version.py), write both changelogs, commit and push.
+# This workflow then builds the APK with the release key, runs every check (tools/check.sh
+# --release), and publishes "Waterfall <version>" tagged v<version>, with notes made from
+# CHANGELOG.md by tools/release_notes.py. If that release already exists, it does nothing.
+# RELEASING.md has the full steps.
+#
+# It needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SIGNING_KEY       the release key, base64-encoded:  base64 -w0 signing/waterfall.jks
+#   SIGNING_PASSWORD  the key's password
+# The key never enters git: it is written to signing/ (ignored by git) for the build only.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [build.sh] # the version lives here; other pushes can't be a new version
+  workflow_dispatch: # "Run workflow" on the Actions tab, to retry a failed release
+
+permissions:
+  contents: write # to create the release and its tag
+
+concurrency: release
+
+env:
+  # The release key's certificate. Every release must be signed with this same key, or Android
+  # won't install it over the last one. The build stops if a different key was put in the secret.
+  # Read it from any release APK with:  apksigner verify --print-certs Waterfall-X.apk
+  RELEASE_CERT_SHA256: 50d21486c7299e424bc135b3ef3cc11d686f1e3473bb91409ca927a66a7f69dc
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the version, and whether it's already released
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=$(sed -n 's/^VERSION_NAME="\(.*\)"$/\1/p' build.sh)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "v$name" > /dev/null 2>&1; then
+            echo "Waterfall $name is already released; nothing to do."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the build tools
+        if: steps.version.outputs.new == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            default-jdk-headless aapt apksigner zipalign dalvik-exchange \
+            libandroid-23-java libandroid-json-java zip python3
+
+      - name: Put the release key in place
+        if: steps.version.outputs.new == 'true'
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "The SIGNING_KEY secret is missing (see the top of this file)." >&2
+            exit 1
+          fi
+          mkdir -p signing
+          echo "$SIGNING_KEY" | base64 -d > signing/waterfall.jks
+
+      - name: Build and run every check
+        if: steps.version.outputs.new == 'true'
+        env:
+          WATERFALL_KS_PASS: ${{ secrets.SIGNING_PASSWORD }}
+        run: tools/check.sh --release
+
+      - name: Make sure it's signed with the release key
+        if: steps.version.outputs.new == 'true'
+        run: |
+          apk="build/Waterfall-${{ steps.version.outputs.name }}.apk"
+          apksigner verify --print-certs "$apk" | grep -q "SHA-256 digest: $RELEASE_CERT_SHA256" || {
+            echo "$apk is not signed with the release key; check the SIGNING_KEY secret." >&2
+            exit 1
+          }
+
+      - name: Publish the release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="${{ steps.version.outputs.name }}"
+          apk="build/Waterfall-$name.apk"
+          python3 tools/release_notes.py "$name" "$apk" > notes.md
+          gh release create "v$name" "$apk" --target "$GITHUB_SHA" \
+            --title "Waterfall $name" --notes-file notes.md
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf signing

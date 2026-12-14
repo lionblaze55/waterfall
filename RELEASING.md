@@ -1,7 +1,8 @@
 # Releasing Waterfall
 
-The steps for putting out a new version, in order. Nothing here is automated beyond the scripts it
-names, so a release takes about half an hour, most of it testing on a phone.
+The steps for putting out a new version, in order. Once the version bump reaches `main`, GitHub
+builds, signs and publishes the release by itself (step 5). A release takes about half an hour, most
+of it testing on a phone.
 
 ## Before you start
 
@@ -65,25 +66,38 @@ Smoke test (about ten minutes):
 
 If you can, also try a second phone with a different Android version, or a small, slow one.
 
-## 5. Commit, tag and push
+## 5. Commit and push
 
 ```sh
 git add -A
 git commit -m "Waterfall 1.8.0"
 git push
-git tag v1.8.0
-git push origin v1.8.0
 ```
 
-## 6. Publish the GitHub release
+That's the release. Because `build.sh` changed, the **release** workflow
+(`.github/workflows/release.yml`) runs: it builds the APK with the release key, runs
+`tools/check.sh --release`, checks the APK is signed with the release key, and publishes
+**Waterfall 1.8.0** tagged `v1.8.0` on the pushed commit. The notes come from `CHANGELOG.md` through
+`tools/release_notes.py` (run it yourself to preview them). Watch it on the Actions tab; it takes
+about a minute. The website's download buttons point to the latest release, so they update too.
 
-1. On GitHub, go to **Releases → Draft a new release** and choose the tag `v1.8.0`.
-2. Title it **Waterfall 1.8.0** and paste in the notes from `CHANGELOG.md`.
+If the workflow fails, fix the problem and push again, or retry it from the Actions tab with **Run
+workflow**. It never publishes a version twice.
+
+The workflow needs two repository secrets, set once under **Settings → Secrets and variables →
+Actions**: `SIGNING_KEY` (the output of `base64 -w0 signing/waterfall.jks`) and `SIGNING_PASSWORD`.
+
+## 6. Publishing by hand
+
+Only needed if GitHub Actions is down or the secrets are gone.
+
+1. On GitHub, go to **Releases → Draft a new release**, type the tag `v1.8.0` and choose to create it
+   on publish, targeting `main`.
+2. Title it **Waterfall 1.8.0** and paste in the output of
+   `python3 tools/release_notes.py 1.8.0 build/Waterfall-1.8.0.apk`.
 3. Attach `build/Waterfall-1.8.0.apk`, the one you built and signed with the release key. Never
-   attach the test APK from the GitHub workflow: it is signed with a throwaway key.
+   attach the test APK from the **check** workflow: it is signed with a throwaway key.
 4. Publish.
-
-The website's download buttons point to the latest release, so they update by themselves.
 
 ## 7. Afterwards
 
@@ -98,5 +112,5 @@ The website's download buttons point to the latest release, so they update by th
   (1.8.1) as soon as you can. People who already updated can only move forward, because Android
   won't install a lower versionCode over a higher one.
 - **Wrong APK attached:** edit the release, delete the asset and upload the right one.
-- **The tag points at the wrong commit:** delete the release and the tag on GitHub, then publish
-  the release again from step 6, creating the tag on the right commit.
+- **The tag points at the wrong commit:** delete the release and the tag on GitHub, then run the
+  release workflow again from the Actions tab (or publish by hand, step 6).
