@@ -145,10 +145,8 @@ a.brand, a.brand:hover { display: flex; align-items: center; gap: 10px; text-dec
 
 .section-intro { max-width: var(--width); margin: 0 auto; padding: 96px 32px 24px; }
 /* The small blue word above a section title. */
-.section-label { margin: 0; font-size: 15px; font-weight: 600; color: var(--link); }
-.dark .section-label { color: var(--night-link); }
 .section-title {
-    margin: 8px 0 0;
+    margin: 0;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: clamp(32px, 4vw, 46px);
@@ -173,9 +171,8 @@ a.brand, a.brand:hover { display: flex; align-items: center; gap: 10px; text-dec
 .feature-flipped { flex-wrap: wrap-reverse; }
 .feature-last { padding-bottom: 96px; }
 .feature-text { flex: 1 1 360px; min-width: 0; }
-.feature-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--link); }
 .feature-title {
-    margin: 6px 0 0;
+    margin: 0;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 32px;
