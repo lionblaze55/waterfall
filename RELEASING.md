@@ -1,7 +1,7 @@
 # Releasing Waterfall
 
-The steps for putting out a new version, in order. Once the version bump reaches `main`, GitHub
-builds, signs and publishes the release by itself (step 5). A release takes about half an hour, most
+The steps for putting out a new version, in order. You build and sign it; GitHub publishes it
+(step 5). A release takes about half an hour, most
 of it testing on a phone.
 
 ## Before you start
@@ -66,30 +66,37 @@ Smoke test (about ten minutes):
 
 If you can, also try a second phone with a different Android version, or a small, slow one.
 
-## 5. Commit and push
+## 5. Commit, push and drop
 
 ```sh
 git add -A
 git commit -m "Waterfall 1.8.0"
 git push
+tools/drop-release.sh
 ```
 
-That's the release. Because `build.sh` changed, the **release** workflow
-(`.github/workflows/release.yml`) runs: it builds the APK with the release key, runs
-`tools/check.sh --release`, checks the APK is signed with the release key, and publishes
-**Waterfall 1.8.0** tagged `v1.8.0` on the pushed commit. The notes come from `CHANGELOG.md` through
-`tools/release_notes.py` (run it yourself to preview them). Watch it on the Actions tab; it takes
-about a minute. The website's download buttons point to the latest release, so they update too.
+`tools/drop-release.sh` runs every check (`tools/check.sh --release`), builds the APK signed with
+your release key, and force-pushes it to the `apk-drop` branch along with its version and the `main`
+commit it was built from. The **Publish APK** workflow on that branch (`tools/publish-apk.yml`,
+copied there by the script) checks the APK is signed with the release key and publishes
+**Waterfall 1.8.0** tagged `v1.8.0` on that commit, with the APK, its SHA-256 file, and notes made
+from `CHANGELOG.md` by `tools/release_notes.py` (run it yourself to preview them). Watch it on the
+Actions tab; it takes about a minute. The website's download buttons point to the latest release,
+so they update too.
 
-If the workflow fails, fix the problem and push again, or retry it from the Actions tab with **Run
-workflow**. It never publishes a version twice.
+The signing key never leaves your machine, and the branch only ever holds the latest drop, so it
+doesn't grow. A version that already has a release is never published twice, so it's safe to run
+the script again after a failure.
 
-The workflow needs two repository secrets, set once under **Settings → Secrets and variables →
-Actions**: `SIGNING_KEY` (the output of `base64 -w0 signing/waterfall.jks`) and `SIGNING_PASSWORD`.
+**Fully on GitHub, if you'd rather.** If the repository secrets `SIGNING_KEY` (the output of
+`base64 -w0 signing/waterfall.jks`) and `SIGNING_PASSWORD` are set under **Settings → Secrets and
+variables → Actions**, the **release** workflow (`.github/workflows/release.yml`) builds, signs and
+publishes by itself as soon as the version bump reaches `main`, and there's no need to run the
+script. Without the secrets it skips quietly.
 
 ## 6. Publishing by hand
 
-Only needed if GitHub Actions is down or the secrets are gone.
+Only needed if GitHub Actions is down.
 
 1. On GitHub, go to **Releases → Draft a new release**, type the tag `v1.8.0` and choose to create it
    on publish, targeting `main`.

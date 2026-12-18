@@ -1,0 +1,73 @@
+# Publishes a signed APK that tools/drop-release.sh pushed to the apk-drop branch as a GitHub
+# release. This file lives in tools/ on main; the script copies it onto the branch, where it runs.
+#
+# The branch holds this workflow and release/: the APK, its version and the main commit it was
+# built from. It's replaced (force-pushed) on every drop, so it never grows. See RELEASING.md.
+name: Publish APK
+
+on:
+  push:
+    branches: [apk-drop]
+
+permissions:
+  contents: write # to create the release and its tag
+
+concurrency: release
+
+env:
+  # The release key's certificate. Every release must be signed with this same key, or Android
+  # won't install it over the last one, so a drop signed with any other key is refused.
+  RELEASE_CERT_SHA256: 50d21486c7299e424bc135b3ef3cc11d686f1e3473bb91409ca927a66a7f69dc
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read the drop
+        id: drop
+        run: |
+          v=$(cat release/version.txt)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "commit=$(cat release/commit.txt)" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" > /dev/null; then
+            echo "::notice::Waterfall $v is already released; nothing to do."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Make sure it's signed with the release key
+        if: steps.drop.outputs.exists != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends apksigner
+          apk="release/Waterfall-${{ steps.drop.outputs.version }}.apk"
+          apksigner verify --print-certs "$apk" | grep -q "SHA-256 digest: $RELEASE_CERT_SHA256" || {
+            echo "$apk is not signed with the release key." >&2
+            exit 1
+          }
+
+      - name: Release notes
+        if: steps.drop.outputs.exists != 'true'
+        run: |
+          v=${{ steps.drop.outputs.version }}
+          commit=${{ steps.drop.outputs.commit }}
+          git fetch -q origin main
+          # The notes script and changelog as they were in the commit the APK was built from.
+          mkdir -p tools
+          git show "$commit:CHANGELOG.md" > CHANGELOG.md
+          git show "$commit:tools/release_notes.py" > tools/release_notes.py
+          cp "release/Waterfall-$v.apk" .
+          python3 tools/release_notes.py "$v" "Waterfall-$v.apk" > notes.md
+          sha256sum "Waterfall-$v.apk" > "Waterfall-$v.apk.sha256"
+          cat notes.md
+
+      - name: Publish the release
+        if: steps.drop.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ steps.drop.outputs.version }}
+          gh release create "v$v" "Waterfall-$v.apk" "Waterfall-$v.apk.sha256" \
+            --title "Waterfall $v" --notes-file notes.md --target "${{ steps.drop.outputs.commit }}"

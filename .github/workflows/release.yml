@@ -1,7 +1,9 @@
-# Publishes a GitHub release whenever a new version reaches main.
+# Publishes a GitHub release whenever a new version reaches main, if the signing key is in the
+# repository secrets. Without them it skips quietly: releases then come from signed builds pushed
+# to the apk-drop branch by tools/drop-release.sh (see RELEASING.md).
 #
-# To release: bump the version (tools/bump_version.py), write both changelogs, commit and push.
-# This workflow then builds the APK with the release key, runs every check (tools/check.sh
+# To release this way: bump the version (tools/bump_version.py), write both changelogs, commit and
+# push. This workflow then builds the APK with the release key, runs every check (tools/check.sh
 # --release), and publishes "Waterfall <version>" tagged v<version>, with notes made from
 # CHANGELOG.md by tools/release_notes.py. If that release already exists, it does nothing.
 # RELEASING.md has the full steps.
@@ -49,34 +51,37 @@ jobs:
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install the build tools
+      - name: Put the release key in place
+        id: key
         if: steps.version.outputs.new == 'true'
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::notice::No signing key in the repository secrets; releases come from tools/drop-release.sh."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p signing
+          echo "$SIGNING_KEY" | base64 -d > signing/waterfall.jks
+
+      - name: Install the build tools
+        if: steps.version.outputs.new == 'true' && steps.key.outputs.skip != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             default-jdk-headless aapt apksigner zipalign dalvik-exchange \
             libandroid-23-java libandroid-json-java zip python3
 
-      - name: Put the release key in place
-        if: steps.version.outputs.new == 'true'
-        env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-        run: |
-          if [ -z "$SIGNING_KEY" ]; then
-            echo "The SIGNING_KEY secret is missing (see the top of this file)." >&2
-            exit 1
-          fi
-          mkdir -p signing
-          echo "$SIGNING_KEY" | base64 -d > signing/waterfall.jks
 
       - name: Build and run every check
-        if: steps.version.outputs.new == 'true'
+        if: steps.version.outputs.new == 'true' && steps.key.outputs.skip != 'true'
         env:
           WATERFALL_KS_PASS: ${{ secrets.SIGNING_PASSWORD }}
         run: tools/check.sh --release
 
       - name: Make sure it's signed with the release key
-        if: steps.version.outputs.new == 'true'
+        if: steps.version.outputs.new == 'true' && steps.key.outputs.skip != 'true'
         run: |
           apk="build/Waterfall-${{ steps.version.outputs.name }}.apk"
           apksigner verify --print-certs "$apk" | grep -q "SHA-256 digest: $RELEASE_CERT_SHA256" || {
@@ -85,7 +90,7 @@ jobs:
           }
 
       - name: Publish the release
-        if: steps.version.outputs.new == 'true'
+        if: steps.version.outputs.new == 'true' && steps.key.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
