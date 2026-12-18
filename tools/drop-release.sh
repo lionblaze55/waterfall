@@ -23,7 +23,7 @@ if [ -n "$(git status --porcelain)" ]; then
     echo "Commit or stash your changes first, so the release matches a commit on main." >&2
     exit 1
 fi
-if [ "$(git rev-parse origin/main 2>/dev/null)" != "$commit" ]; then
+if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$commit" ]; then
     echo "Push to main first (git push), so the release points at a commit GitHub has." >&2
     exit 1
 fi
