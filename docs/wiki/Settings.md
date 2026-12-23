@@ -107,3 +107,10 @@ history, and backup folder and schedule.
 
 **Restart Waterfall** stops Waterfall and starts it again from scratch, for when something seems
 stuck. Nothing is lost.
+
+## Updates
+
+| Setting | Options |
+| --- | --- |
+| Check for updates | Asks GitHub for the newest release. Shows its notes with a Download button, or says you have the latest version |
+| Update popup | **On**. Checks once a day and, if a new version is out, shows its notes on the home screen with Download, Later (asks again the next day) and Don't show again. "Don't show again" turns this off. When off, Waterfall only checks when you tap Check for updates |

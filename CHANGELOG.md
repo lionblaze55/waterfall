@@ -3,6 +3,16 @@
 All notable changes to Waterfall. Version numbers follow `versionName` (`versionCode` in
 brackets).
 
+## 1.9.0 (18): update checks
+
+- Waterfall can now tell you when a new version is out. Once a day it asks GitHub for the latest
+  release and, if there is one, shows what changed with a button to download it.
+- "Don't show again" on that popup turns it off, and automatic checks with it. You can turn it back
+  on, or check by hand, in Settings → Updates.
+- **Waterfall now has the internet permission.** The update check is the only thing it is used for.
+  Nothing Waterfall sees on your phone is sent anywhere.
+- For developers: releases are published from a signed build with `tools/drop-release.sh`.
+
 ## 1.8.1 (17): smoother on slow phones
 
 - Opening an app no longer makes Waterfall pause for a moment while it saves launch counts.

@@ -64,6 +64,7 @@ Each part is read in its own `try`, so a damaged value loses only that part.
 | `pending_widget` | The widget id while adding one is in progress |
 | `usage` | Object, `{appKey: [launches, lastLaunchMillis]}`; at most 400 apps (`Usage`) |
 | `weather_seen` | When the last weather message arrived, whether it could be read, and the sender if known: `{"t", "ok", "p"}` (`Weather.Seen`). Shown in settings to help set up sharing |
+| `update_popup`, `update_checked` | Whether the update popup is on (default yes), and when GitHub last answered a check (milliseconds) |
 | `weather` | The latest reading from the weather app: `{"k": kelvin, "c": condition code, "q": air quality, "x": description, "r": received at, "p": sending app's package, when Android reported it}` (`Weather.Reading`). Written by `WeatherReceiver` without bumping `Prefs.version`, so it refreshes only the header |
 
 ## Backups
@@ -99,7 +100,7 @@ Backup bookkeeping uses keys starting with `backup_`:
   SharedPreferences needs it to write the value back. `1` is a format version.
 - **Never exported** (`Prefs.deviceOnly`): `widgets` and `pending_widget` (widget ids only mean
   something on the phone that issued them), `weather` and `weather_seen` (just the latest data from
-  the weather app)
+  the weather app), `update_checked` (this phone's last check)
   and every `backup_` key (they describe this phone's backups).
 - Usage counts are included in the file, but left out of `backup_hash`, so opening apps alone
   doesn't produce a new backup.

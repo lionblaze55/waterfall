@@ -1,0 +1,4 @@
+Update checks.
+• Once a day Waterfall asks GitHub if a new version is out and shows what changed.
+• "Don't show again" turns this off. Settings → Updates turns it back on or checks by hand.
+• Waterfall now has the internet permission, used only for this check. Nothing it sees on your phone is sent anywhere.

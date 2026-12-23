@@ -22,8 +22,8 @@ Waterfall works without any of these. Each one switches on extra features.
 | Screen lock service | The "Lock screen" gesture (double-tap to lock is the default where supported) | Settings → Gestures → Screen lock service |
 | Calendar | The next calendar event in the header | Settings → Home screen → Next calendar event |
 
-Waterfall only uses these on your phone. It has no internet permission, so nothing can be sent
-anywhere.
+Waterfall only uses these on your phone and never sends any of it anywhere. It only goes online
+to check GitHub for updates.
 
 ### "Restricted setting" on Android 13 and newer
 

@@ -23,9 +23,9 @@ import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Current weather, received from the person's own weather app rather than fetched: Waterfall has
- * no internet permission. Weather apps such as Breezy Weather, Weather Master and QuickWeather
- * share their data with Gadgetbridge (a smartwatch app, also without internet) through a standard
+ * Current weather, received from the person's own weather app rather than fetched: Waterfall only
+ * goes online to check for updates. Weather apps such as Breezy Weather, Weather Master and
+ * QuickWeather share their data with Gadgetbridge (a smartwatch app, also without internet) through a standard
  * broadcast, and send it to every app that listens for it. {@link WeatherReceiver} listens, and
  * this class reads the message, keeps the little it needs and formats it.
  *

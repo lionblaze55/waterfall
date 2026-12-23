@@ -5,7 +5,7 @@ easy reach of your thumb, and everything else is a quick slide along the alphabe
 screen.
 
 It's free and open source (GPL-3.0). There are no ads, no analytics, no accounts and nothing to buy.
-It doesn't even have permission to use the internet.
+The only thing it goes online for is checking GitHub for updates.
 
 **[Website](https://lionblaze55.github.io/waterfall/)** · **[Download the latest APK](https://github.com/lionblaze55/waterfall/releases/latest)** · **[Support on Ko-fi](https://ko-fi.com/lionblaze55)**
 
@@ -98,14 +98,16 @@ To unlock them, go to *Settings → Apps → Waterfall → ⋮ → Allow restric
 | `EXPAND_STATUS_BAR` | Swiping down to open notifications. |
 | `REQUEST_DELETE_PACKAGES` | The "Uninstall" option, which hands off to Android's own uninstaller. |
 | `RECEIVE_BOOT_COMPLETED` | Keeping automatic backups scheduled after a restart. |
+| `INTERNET` | Checking GitHub for a new version, at most once a day. You can turn this off. |
 | `SET_ALARM` | Starting a timer in your clock app when you search for something like `5m`. |
 | `ACCESS_HIDDEN_PROFILES` | Showing, locking and unlocking your Private Space on Android 15. |
 | `READ_CALENDAR` | Optional. Only asked for if you turn on "Next calendar event". |
 | Notification access | Optional. Notification previews and music controls, read on your phone only. |
 | Accessibility (screen lock) | Optional. Only used to lock the screen. It doesn't read anything on screen. |
 
-There's no `INTERNET` permission, so nothing Waterfall sees can leave your phone. The weather
-beside the clock comes from your own weather app, which shares it with Waterfall on the phone.
+Nothing Waterfall sees on your phone is ever sent anywhere. The internet is only used to ask
+GitHub for the latest release (see [PRIVACY.md](PRIVACY.md)). The weather beside the clock comes
+from your own weather app, which shares it with Waterfall on the phone.
 
 ## Building it yourself
 
@@ -180,6 +182,7 @@ Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
 | `Sheet` | Pop-up cards (menus, pickers) |
 | `HeaderWidget`, `MediaView`, `MediaActions` | The clock, date, alarm and event row, and music controls |
 | `Weather`, `WeatherReceiver` | Weather beside the clock, received from your weather app |
+| `Updates` | Checking GitHub for a new version, and the update popup |
 | `AppRepo`, `AppEntry`, `IconCache`, `IconDiskCache`, `IconPack`, `Shortcuts` | Installed apps, their icons and shortcuts |
 | `NotifService`, `NotifStore`, `MediaWatcher` | Notifications and what's playing |
 | `Prefs`, `Look`, `Ui`, `Glyph` | Saved settings, the current look, view helpers, built-in vector icons |

@@ -39,8 +39,8 @@ use a second phone.
 
 ## The rules of the house
 
-- **No libraries, no network.** Only the Android framework, `org.json` and the Java standard
-  library. No `INTERNET` permission, ever.
+- **No libraries, almost no network.** Only the Android framework, `org.json` and the Java
+  standard library. The one network request is `Updates` asking GitHub for the latest release.
 - **Java 8, compiled against API 23.** Newer Android APIs are reached through reflection, guarded by
   an `SDK_INT` check and a `try`/`catch`, with a comment naming the real API.
 - **Views in code.** No layout XML. Screens are built in methods like `HomeActivity.buildUi`.

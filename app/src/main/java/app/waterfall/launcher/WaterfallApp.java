@@ -43,7 +43,7 @@ public class WaterfallApp extends Application {
     final ExecutorService saves = Executors.newSingleThreadExecutor(background("waterfall-save"));
 
     /** Makes threads that run at background priority and don't keep the app alive. */
-    private static java.util.concurrent.ThreadFactory background(final String name) {
+    static java.util.concurrent.ThreadFactory background(final String name) {
         return new java.util.concurrent.ThreadFactory() {
             private int n;
 
