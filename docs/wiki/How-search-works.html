@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How search works - Waterfall wiki</title>
+<meta name="description" content="How search works - Waterfall wiki">
+<meta property="og:title" content="How search works - Waterfall wiki">
+<meta property="og:description" content="How search works - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html" aria-current="page">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="how-search-works">How search works</h1>
+<p>Search lives in four classes: <code>DrawerAdapter</code> builds and ranks the result list, <code>FuzzyScore</code>
+matches text, <code>SearchExtras</code> provides everything that isn't an app, and <code>Calculator</code> parses sums,
+timers and phone numbers. <code>Usage</code> supplies the "apps you use most" bonus.</p>
+<h2 id="the-result-list">The result list</h2>
+<p><code>DrawerAdapter.rebuild</code> decides what the list shows:</p>
+<ul>
+<li><strong>No query:</strong> every visible app, A to Z, with a letter header before each letter. In grid mode
+  each letter's apps are packed into rows of 3 to 5. Private Space apps follow in their own section.</li>
+<li><strong>A query starting with "."</strong>: only the dot shortcut's result (<code>SearchExtras.dot</code>).</li>
+<li><strong>Any other query</strong>, top to bottom:
+  1. quick answers (<code>SearchExtras.top</code>): a sum, a timer, a phone number, a web address;
+  2. matching apps, ranked (<code>rank</code>);
+  3. matching Android settings pages (<code>SearchExtras.settings</code>), at most four;
+  4. a web search with the chosen engine (<code>SearchExtras.web</code>).</li>
+</ul>
+<p>Rows are plain objects whose class decides how they're drawn: <code>Character</code> (letter header), <code>String</code>
+(section title), <code>AppEntry</code> or <code>Hit</code> (an app; a <code>Hit</code> also knows which letters matched),
+<code>SearchExtras.Item</code> (anything else), <code>GridRow</code> (a row of grid cells).</p>
+<h2 id="matching">Matching</h2>
+<p><code>FuzzyScore</code> is the Sublime Text-style matcher used by KISS Launcher. Every typed letter must appear
+in the label in the same order, but not next to each other: "clc" matches "Calculator".</p>
+<p>Both sides are folded first (<code>FuzzyScore.fold</code> and <code>foldQuery</code>): accents are stripped ("é" → "e"),
+punctuation becomes a space, the query loses its spaces and is lower-cased. Folding keeps one
+character per character, so the matched positions can highlight the original label.</p>
+<p>Each candidate match starts at 100 points and then:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each matched letter right after the previous one</td>
+<td>+20</td>
+</tr>
+<tr>
+<td>A matched letter at the start of a word (after a space)</td>
+<td>+30</td>
+</tr>
+<tr>
+<td>A matched letter at a camelCase hump (lower then upper case)</td>
+<td>+30</td>
+</tr>
+<tr>
+<td>Matching the very first letter of the label</td>
+<td>+30</td>
+</tr>
+<tr>
+<td>Each letter skipped before the first match</td>
+<td>−5, at most −45</td>
+</tr>
+<tr>
+<td>Each letter of the label left unmatched</td>
+<td>−2</td>
+</tr>
+</tbody>
+</table></div>
+<p>The matcher tries alternatives recursively (a letter could match at its first or a later
+occurrence) and keeps the best score, giving up after a few branches to stay fast.</p>
+<h2 id="ranking">Ranking</h2>
+<p><code>DrawerAdapter.rank</code> adds two things to the fuzzy score:</p>
+<ul>
+<li><strong>+25</strong> if the match starts at the very first letter, so "ma" puts Maps above "Gmail".</li>
+<li><strong><code>Usage.boost</code></strong>, from 0 to about 45, when "Rank by usage" is on.</li>
+</ul>
+<p>A single typed letter only matches apps with a word starting with that letter; otherwise "a" would
+match almost everything. Equal scores fall back to alphabetical order, so results don't shuffle as
+you type.</p>
+<h3 id="the-usage-boost">The usage boost</h3>
+<p><code>Usage</code> stores, per app, how many times it was opened and when it was last opened. The boost is:</p>
+<pre><code>frequency = min(30, 10 × log2(1 + launches))
+recency   = 1 / (1 + days since last launch / 7)
+boost     = frequency × (0.5 + 0.5 × recency) + 15 × recency
+</code></pre>
+<p>So an app opened today gets the full 15 points of recency and its whole frequency score; a week
+later the recency part is halved; after a month or so only part of the frequency score is left.
+Frequency grows with the logarithm of the count, so the hundredth launch adds far less than the
+tenth. At most 400 apps are tracked, and opening apps never leaves the phone.</p>
+<h2 id="quick-answers">Quick answers</h2>
+<p><code>SearchExtras.top</code> checks the query in this order:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Answer</th>
+<th>Test</th>
+<th>Switch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sum</td>
+<td><code>Calculator.compute</code>: only digits, operators and brackets; not just a number on its own</td>
+<td>Quick answers</td>
+</tr>
+<tr>
+<td>Timer</td>
+<td><code>Calculator.timerSeconds</code>: hours, minutes and/or seconds, up to 24 hours</td>
+<td>Quick answers</td>
+</tr>
+<tr>
+<td>Phone number</td>
+<td><code>Calculator.isPhoneNumber</code>: digits and spaces, optional leading +, * and # allowed; skipped if it was a sum, and on phones that can't call</td>
+<td>Always on</td>
+</tr>
+<tr>
+<td>Web address</td>
+<td>No spaces, a dot inside it, and Android's own URL pattern</td>
+<td>Always on</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="the-calculator">The calculator</h3>
+<p><code>Calculator</code> turns the text into tokens (<code>tokenize</code>), reorders them into postfix with Dijkstra's
+shunting-yard algorithm (<code>toPostfix</code>), and evaluates that with a stack (<code>run</code>). It uses
+<code>BigDecimal</code>, so 0.1 + 0.2 is exactly 0.3. Some details worth knowing:</p>
+<ul>
+<li><code>x</code>, <code>×</code> and <code>*</code> all multiply; <code>/</code> and <code>÷</code> divide; <code>^</code> and <code>**</code> are powers.</li>
+<li>A final <code>+n%</code> or <code>-n%</code> is a shop-style percentage: <code>80+15%</code> is 92. A <code>%</code> anywhere else is the
+  remainder.</li>
+<li><code>,</code> works as a decimal point and <code>'</code> as a thousands separator.</li>
+<li><code>^</code> groups left to right (<code>2^3^2</code> is 64) and unary minus binds tighter than <code>^</code> (<code>-2^2</code> is 4).</li>
+<li>Results are rounded to 16 significant digits.</li>
+</ul>
+<h2 id="dot-shortcuts-and-web-search">Dot shortcuts and web search</h2>
+<p><code>SearchExtras.ENGINES</code> lists the engines: an id saved in settings, a display name, a URL template
+(<code>%s</code> is the query, <code>%l</code> the phone's language) and a one-letter shortcut. An empty template means
+Android's own web search. <code>geo:</code> and <code>market:</code> templates open any maps or app-store app.</p>
+<p><code>.w cats</code> searches Wikipedia; <code>. cats</code> uses the default engine; a lone <code>.</code> or an unknown letter
+shows nothing, so the list doesn't flicker while the shortcut is being typed.</p>
+<h2 id="settings-pages">Settings pages</h2>
+<p><code>SearchExtras.SETTINGS</code> lists 22 Android settings pages with extra keywords ("gps" finds Location).
+Which ones exist on the phone is worked out once, in the background, at start-up (<code>warmUp</code>), because
+asking Android on every keystroke made typing stutter on slow phones. A page matches on a strong
+fuzzy match of its name or a keyword starting with the query.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/How-search-works.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

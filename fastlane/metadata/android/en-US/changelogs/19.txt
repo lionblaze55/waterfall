@@ -1,0 +1,3 @@
+Install updates in the app.
+• Tapping Update downloads the new version inside Waterfall and opens Android's installer.
+• This adds the permission to install apps, only used for Waterfall's own updates. Android asks you to confirm every time.

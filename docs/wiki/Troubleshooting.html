@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting and questions - Waterfall wiki</title>
+<meta name="description" content="Troubleshooting and questions - Waterfall wiki">
+<meta property="og:title" content="Troubleshooting and questions - Waterfall wiki">
+<meta property="og:description" content="Troubleshooting and questions - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="troubleshooting-and-questions">Troubleshooting and questions</h1>
+<h3 id="notification-access-or-the-screen-lock-switch-is-greyed-out-restricted-setting">Notification access or the screen lock switch is greyed out ("Restricted setting")</h3>
+<p>Android 13+ restricts these for apps installed from a file. Open Android Settings → Apps →
+Waterfall → <strong>⋮</strong> → <strong>Allow restricted settings</strong>, then try again. See <a href="Getting-started.html">Getting started</a>.</p>
+<h3 id="double-tap-doesnt-lock-the-screen">Double-tap doesn't lock the screen</h3>
+<p>Locking needs Android 9 or newer and the <strong>Waterfall screen lock</strong> accessibility service. Turn it
+on from Settings → Gestures → Screen lock service. The service is used only to lock the screen;
+it doesn't read anything on screen.</p>
+<h3 id="tapping-the-clock-opens-the-wrong-app-or-nothing">Tapping the clock opens the wrong app, or nothing</h3>
+<p>Settings → Home screen → <strong>Clock app</strong>, and pick your clock app. If several clock apps are
+installed and none is chosen yet, Waterfall asks the first time you tap.</p>
+<h3 id="no-notification-previews-or-media-controls">No notification previews or media controls</h3>
+<p>Turn on Settings → Setup → <strong>Notification access</strong>. Media controls also need Settings → Home
+screen → <strong>Media controls</strong> on, and they only appear while an app has an active media session.
+Some apps don't publish one.</p>
+<h3 id="app-shortcuts-new-message-scan-code-dont-show-in-an-apps-menu">App shortcuts ("New message", "Scan code") don't show in an app's menu</h3>
+<p>Android only lets the current home app read shortcuts. Make sure Waterfall is set as your home
+screen (Settings → Setup → Home screen).</p>
+<h3 id="swipe-down-doesnt-open-notifications">Swipe down doesn't open notifications</h3>
+<p>A few phone makers block other apps from opening the notification shade. Pulling down from the
+very top edge of the screen always works.</p>
+<h3 id="the-next-calendar-event-doesnt-show">The next calendar event doesn't show</h3>
+<p>Switch on Settings → Home screen → <strong>Next calendar event</strong> and allow calendar access. Only timed
+events (not all-day ones) in the next 36 hours are shown.</p>
+<h3 id="the-weather-doesnt-show">The weather doesn't show</h3>
+<p>Waterfall doesn't fetch weather; your weather app shares it (see <a href="Settings.html">Settings</a> → Weather from your
+weather app for how to turn that on). Weather apps send it on their own update schedule, so it can
+take until their next update to appear:</p>
+<ul>
+<li><strong>Weather Master</strong> sends only from its background update, which runs at the update interval you
+  chose and skips while Weather Master is open. It shows a notification each time that update runs;
+  the weather should appear right after.</li>
+<li><strong>Breezy Weather</strong> sends after each refresh, once Waterfall is ticked under Settings → External
+  modules → Data sharing → Send Gadgetbridge data.</li>
+</ul>
+<p>The first line of the weather settings says whether anything has arrived: "Nothing received yet"
+means the weather app hasn't sent anything, and "couldn't be read" means a message arrived but held
+no usable temperature.</p>
+<h3 id="something-seems-stuck">Something seems stuck</h3>
+<p>Settings → Reset → <strong>Restart Waterfall</strong> stops Waterfall and starts it again from scratch. Nothing
+is lost.</p>
+<h3 id="an-app-is-missing-from-the-app-list">An app is missing from the app list</h3>
+<p>Check Settings → Apps → <strong>Hidden apps</strong>. Apps without a launcher icon (some system services)
+never appear in any launcher.</p>
+<h3 id="waterfall-feels-slow-on-my-phone">Waterfall feels slow on my phone</h3>
+<p>Turn on Settings → Look → <strong>Animation-free mode</strong>. Turning off icons (<strong>Show app icons</strong>) helps
+further on very old phones. The first start after installing or changing icon settings is the
+slowest, because icons are drawn once and then saved.</p>
+<h3 id="can-waterfall-send-my-data-anywhere">Can Waterfall send my data anywhere?</h3>
+<p>No. It only goes online to ask GitHub for the latest version, and to download it if you tap
+Update. You can turn the automatic check off in Settings → Updates. See <a href="Privacy.html">Privacy</a>.</p>
+<h3 id="will-there-be-translations">Will there be translations?</h3>
+<p>Yes, that is wanted. The text currently lives in the Java code; moving it into Android string
+resources is the first step and a good first contribution.</p>
+<h3 id="how-do-i-report-a-bug">How do I report a bug?</h3>
+<p>Open an issue on the project page. Please include your phone model, Android version, Waterfall
+version (shown at the bottom of Settings) and the steps that cause the problem.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Troubleshooting.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

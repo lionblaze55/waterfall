@@ -8,7 +8,8 @@
 #   tools/check.sh            normal check
 #   tools/check.sh --release  also checks that version numbers and changelogs line up
 #
-# Needs the same packages as build.sh, plus libandroid-json-java for the tests and python3.
+# Needs the same packages as build.sh, plus libandroid-json-java for the tests, python3, and
+# python3-markdown for the website.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -377,7 +377,7 @@ public class SettingsActivity extends Activity {
         } catch (Throwable ignored) {
         }
         row("Waterfall " + version, "Free software under the GNU GPL version 3. No ads and no tracking. "
-                + "The internet is only used to check for updates.", null);
+                + "The internet is only used for updates.", null);
 
         section("Credits");
         link("KISS Launcher", "Search, calculator and icon pack code. GPLv3+, Neamar and contributors.",

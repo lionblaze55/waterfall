@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waterfall changelog</title>
+<meta name="description" content="Waterfall changelog">
+<meta property="og:title" content="Waterfall changelog">
+<meta property="og:description" content="Waterfall changelog">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="index.html#features">Features</a>
+<a href="index.html#wallpapers">Screenshots</a>
+<a href="wiki/index.html">Wiki</a>
+<a href="changelog.html">Changelog</a>
+<a href="index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="download.html">Download</a>
+</nav>
+</div>
+
+<main class="doc doc-single"><h1 id="changelog">Changelog</h1>
+<p>All notable changes to Waterfall. Version numbers follow <code>versionName</code> (<code>versionCode</code> in
+brackets).</p>
+<h2 id="191-19-install-updates-in-the-app">1.9.1 (19): install updates in the app</h2>
+<ul>
+<li>Tapping Update now downloads the new version inside Waterfall and opens Android's installer,
+  instead of sending you to the browser. Android asks once to allow Waterfall to install apps, and
+  asks you to confirm every update.</li>
+<li>This adds the permission to install apps. It is only used for Waterfall's own updates.</li>
+<li>The website now has the wiki, the changelog and a download page.</li>
+</ul>
+<h2 id="190-18-update-checks">1.9.0 (18): update checks</h2>
+<ul>
+<li>Waterfall can now tell you when a new version is out. Once a day it asks GitHub for the latest
+  release and, if there is one, shows what changed with a button to download it.</li>
+<li>"Don't show again" on that popup turns it off, and automatic checks with it. You can turn it back
+  on, or check by hand, in Settings → Updates.</li>
+<li><strong>Waterfall now has the internet permission.</strong> The update check is the only thing it is used for.
+  Nothing Waterfall sees on your phone is sent anywhere.</li>
+<li>For developers: releases are published from a signed build with <code>tools/drop-release.sh</code>.</li>
+</ul>
+<h2 id="181-17-smoother-on-slow-phones">1.8.1 (17): smoother on slow phones</h2>
+<ul>
+<li>Opening an app no longer makes Waterfall pause for a moment while it saves launch counts.</li>
+<li>App icons no longer flicker when Waterfall starts or reloads them.</li>
+<li>Waterfall uses less memory on phones that have little, and gives memory back when the phone
+  runs short, so it is less likely to be closed and slow to come back.</li>
+<li>Scrolling the app list does a little less work for each letter heading.</li>
+<li>For developers: <code>tests/bench.sh</code> for timing search and icons, a "clear code comes first" rule,
+  and a hand-editable website source (<code>site/src/index.html</code> and <code>style.css</code>).</li>
+</ul>
+<h2 id="180-16-weather">1.8.0 (16): weather</h2>
+<ul>
+<li><strong>Weather beside the clock.</strong> The temperature and a small icon for the conditions, in the
+  style of Fokus Launcher, with a °F / °C setting (your region's unit until you pick one) and an
+  optional air quality number. Tap it to open your weather app.</li>
+<li><strong>Still no internet permission.</strong> Waterfall doesn't fetch the weather: your own weather app
+  shares it, in the format Gadgetbridge uses. Weather Master, Breezy Weather and QuickWeather
+  work; see the wiki's Settings page for how to turn sharing on. Only the temperature,
+  condition and air quality are kept, never your location.</li>
+<li>Settings show when weather last arrived, to help with setup.</li>
+<li><strong>Restart Waterfall</strong> in Settings → Reset, for when something seems stuck.</li>
+<li>The "Quick answers" setting no longer claims to cover phone numbers (they always show).</li>
+<li>For developers: a wiki developer guide, <code>tools/check.sh</code> (build, tests, lint, website), a
+  GitHub check on every push, <code>tools/bump_version.py</code> and <code>RELEASING.md</code>. The website now
+  serves its own fonts and is generated from <code>site/</code>.</li>
+</ul>
+<h2 id="170-15-first-public-release">1.7.0 (15): first public release</h2>
+<p>One visible change from 1.6.4: opening and closing search and the app list now moves up and
+down (the home screen drifts up as the list rises from below) instead of sideways.</p>
+<p>Everything else works as before. This release prepares the project for the public:</p>
+<ul>
+<li>The home screen code is split into focused classes (<code>HomeBlocks</code>, <code>HomeMenus</code>,
+  <code>HomeActions</code>, <code>ThumbPicker</code>, <code>FirstRun</code>) instead of one very large file.</li>
+<li>Every class and every non-obvious method has a doc comment. Numbers that affect behaviour
+  (gesture distances, cache sizes, time windows) say why they have the value they do.</li>
+<li>New <code>ARCHITECTURE.md</code>, <code>CONTRIBUTING.md</code>, <code>PRIVACY.md</code>, a user wiki in <code>docs/wiki/</code>, and
+  F-Droid / fastlane store metadata.</li>
+</ul>
+<h2 id="before-170-development-builds-10-to-164">Before 1.7.0: development builds (1.0 to 1.6.4)</h2>
+<p>Private test builds that grew the feature set now in 1.7.0:</p>
+<ul>
+<li>The single-list home screen with favorites, folders, drag to reorder and notification
+  previews; the alphabet strip with its wave and thumb picking (list and grid).</li>
+<li>Search adapted from KISS Launcher (fuzzy matching, usage ranking, calculator, timers, phone
+  numbers, web addresses, settings pages) and dot shortcuts from Fokus Launcher.</li>
+<li>Header blocks: clock, date, battery, next alarm and calendar event, media controls with the
+  app's own like and save buttons, and app widgets with a live-preview picker. All blocks can
+  be moved; built-in blocks are switched on and off in settings.</li>
+<li>Built-in Arcticons with generated line icons for apps it doesn't cover; support for
+  <code>appfilter.xml</code> icon packs, greyscale and themed icons.</li>
+<li>Animation-free mode and optimisations for low-end phones; icons-off mode; hidden apps.</li>
+<li>Automatic backups to a chosen folder, export and import, reset home layout and reset
+  settings.</li>
+<li>Gestures (including two-finger swipes), screen lock, work profiles and Android 15 Private
+  Space, from Fokus Launcher.</li>
+</ul></main>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

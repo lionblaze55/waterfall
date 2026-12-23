@@ -1,5 +1,6 @@
 /*
- * Waterfall website styles. site/build.py puts this into docs/index.html.
+ * Waterfall website styles. site/build.py puts this into docs/index.html, and into docs/style.css for
+ * the other pages.
  *
  * Sections follow the page from top to bottom. Colours and fonts are variables, so a change here
  * changes them everywhere. Class names say what something is (.button-primary, .feature-title), not
@@ -98,7 +99,9 @@ a.brand, a.brand:hover { display: flex; align-items: center; gap: 10px; text-dec
 .nav a { text-decoration: none; }
 .nav-github { font-size: 15px; }
 @media (max-width: 640px) {
-    .nav-links { display: none; }  /* no room on phones; the sections are a short scroll away */
+    .nav { gap: 12px 14px; }
+    .nav-links { order: 1; flex-basis: 100%; }  /* a row of their own on phones */
+    .nav-github { margin-left: auto; }
 }
 
 /* ---- Hero (the first screen) ---------------------------------------------------------------- */
@@ -144,7 +147,6 @@ a.brand, a.brand:hover { display: flex; align-items: center; gap: 10px; text-dec
 /* ---- Section headings ----------------------------------------------------------------------- */
 
 .section-intro { max-width: var(--width); margin: 0 auto; padding: 96px 32px 24px; }
-/* The small blue word above a section title. */
 .section-title {
     margin: 0;
     font-family: var(--font-display);
@@ -256,6 +258,47 @@ a.brand, a.brand:hover { display: flex; align-items: center; gap: 10px; text-dec
 }
 .footer-credits { margin: 0; flex: 1 1 320px; }
 .footer-links { display: flex; gap: 20px; }
+
+/* ---- Text pages: wiki, changelog, download --------------------------------------------------- */
+
+.doc { flex: 1 1 0; min-width: 0; max-width: 760px; padding: 48px 0 72px; color: var(--text-2); }
+.doc-single { margin: 0 auto; padding: 48px 32px 72px; }
+.doc h1, .doc h2, .doc h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; color: var(--ink); }
+.doc h1 { margin: 0 0 20px; font-size: clamp(32px, 4vw, 42px); }
+.doc h2 { margin: 40px 0 12px; font-size: 26px; }
+.doc h3 { margin: 28px 0 8px; font-size: 20px; }
+.doc li { margin: 6px 0; }
+.doc code { font-size: 0.9em; background: #e6ebef; border-radius: 5px; padding: 2px 5px; overflow-wrap: anywhere; }
+.doc pre { background: var(--night); color: var(--night-text); border-radius: 14px; padding: 18px; overflow-x: auto; }
+.doc pre code { background: none; padding: 0; overflow-wrap: normal; }
+.doc .table { overflow-x: auto; }
+.doc table { border-collapse: collapse; font-size: 15px; }
+.doc th, .doc td {
+    padding: 10px 14px 10px 0;
+    border-bottom: 1px solid var(--card-line);
+    text-align: left;
+    vertical-align: top;
+}
+.doc-edit { margin-top: 48px; font-size: 14px; }
+
+/* The wiki: its page list beside the text, or below it on phones. */
+.wiki { max-width: var(--width); margin: 0 auto; padding: 0 32px; display: flex; gap: 56px; }
+.wiki-nav { flex: none; width: 210px; padding: 52px 0; font-size: 15px; }
+.wiki-nav ul { list-style: none; margin: 6px 0 22px; padding: 0; }
+.wiki-nav li { margin: 6px 0; }
+.wiki-nav p { margin: 0; }
+.wiki-nav a { text-decoration: none; }
+.wiki-nav a[aria-current] { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) {
+    .wiki { flex-direction: column-reverse; gap: 0; }
+    .wiki-nav { width: auto; padding: 32px 0; border-top: 1px solid var(--card-line); }
+    .doc { flex: none; max-width: 100%; padding: 32px 0 40px; }
+    .doc-single { padding: 32px 32px 56px; }
+}
+
+/* The newest version on the download page. */
+.release-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.doc .release h2 { margin: 0; }
 
 /* ---- Phone mockups ------------------------------------------------------------------------
  * build.py draws each <phone> tag as a 380 x 800 px phone (classes starting .ph-), then shrinks

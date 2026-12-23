@@ -71,8 +71,8 @@ slowest, because icons are drawn once and then saved.
 
 ### Can Waterfall send my data anywhere?
 
-No. The only thing it sends is a request to GitHub asking for the latest version, and you can
-turn the automatic check off in Settings → Updates. See [[Privacy]].
+No. It only goes online to ask GitHub for the latest version, and to download it if you tap
+Update. You can turn the automatic check off in Settings → Updates. See [[Privacy]].
 
 ### Will there be translations?
 

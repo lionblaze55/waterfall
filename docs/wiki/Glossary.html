@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary - Waterfall wiki</title>
+<meta name="description" content="Glossary - Waterfall wiki">
+<meta property="og:title" content="Glossary - Waterfall wiki">
+<meta property="og:description" content="Glossary - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html" aria-current="page">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="glossary">Glossary</h1>
+<p>Words used in the code and these pages, and what they mean in Waterfall.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>App key</strong></td>
+<td>How an app is stored: <code>package/activity#profileSerial</code>. See <a href="How-data-is-stored.html">How data is stored</a></td>
+</tr>
+<tr>
+<td><strong>AppEntry</strong></td>
+<td>One launchable app in one profile, with its label, key and profile</td>
+</tr>
+<tr>
+<td><strong>Arcticons</strong></td>
+<td>The open line-icon set built into the app (<code>ArcticonsPack</code>)</td>
+</tr>
+<tr>
+<td><strong>ARC2</strong></td>
+<td>The compact file format the built-in Arcticons are stored in. See <a href="How-icons-work.html">How icons work</a></td>
+</tr>
+<tr>
+<td><strong>Block</strong></td>
+<td>One item at the top of the home screen: clock, date, glance, music or a widget</td>
+</tr>
+<tr>
+<td><strong>Built-in block</strong></td>
+<td>Clock, date, glance or music. Can be moved and switched off, not removed</td>
+</tr>
+<tr>
+<td><strong>Dot shortcut</strong></td>
+<td>A query starting with "." that searches one engine, like <code>.w cats</code></td>
+</tr>
+<tr>
+<td><strong>Drawer</strong></td>
+<td>The full app list (<code>MODE_DRAWER</code>). Also the A to Z list shown while searching</td>
+</tr>
+<tr>
+<td><strong>Favorite</strong></td>
+<td>An app or folder in the list on the home screen (<code>Prefs.Fav</code>)</td>
+</tr>
+<tr>
+<td><strong>Fold</strong></td>
+<td>Lower-casing and stripping accents and punctuation before matching (<code>FuzzyScore.fold</code>)</td>
+</tr>
+<tr>
+<td><strong>Fuzzy match</strong></td>
+<td>Matching typed letters in order but not side by side: "gm" finds Google Maps</td>
+</tr>
+<tr>
+<td><strong>Glance</strong></td>
+<td>The block with the next alarm and the next calendar event (the battery sits beside the date)</td>
+</tr>
+<tr>
+<td><strong>Glyph</strong></td>
+<td>A small icon drawn in code (<code>Glyph</code>): play, search, folder and so on</td>
+</tr>
+<tr>
+<td><strong>Header</strong></td>
+<td>The clock, date and glance blocks (<code>HeaderWidget</code>)</td>
+</tr>
+<tr>
+<td><strong>Icon pack</strong></td>
+<td>Another app with replacement icons, in the ADW/Nova <code>appfilter.xml</code> format</td>
+</tr>
+<tr>
+<td><strong><code>io</code></strong></td>
+<td><code>WaterfallApp.io</code>, one or two low-priority background threads for slow work</td>
+</tr>
+<tr>
+<td><strong>Lite mode</strong></td>
+<td>Animation-free mode (<code>Prefs.LITE</code>): no animations, smaller caches</td>
+</tr>
+<tr>
+<td><strong>Look</strong></td>
+<td>Every visual setting worked out once per build of the screen (<code>Look</code>)</td>
+</tr>
+<tr>
+<td><strong>Mode</strong></td>
+<td>What the home screen shows: home, drawer or search. See <a href="How-the-home-screen-works.html">How the home screen works</a></td>
+</tr>
+<tr>
+<td><strong>Monochrome layer</strong></td>
+<td>The single-colour icon apps supply for Android 13 themed icons</td>
+</tr>
+<tr>
+<td><strong>Paused</strong></td>
+<td>A work profile that's switched off; its apps are faded and can't open</td>
+</tr>
+<tr>
+<td><strong>Plate</strong></td>
+<td>The coloured background shape of an app icon</td>
+</tr>
+<tr>
+<td><strong>Private Space</strong></td>
+<td>Android 15's locked, hidden profile for apps</td>
+</tr>
+<tr>
+<td><strong>Profile</strong></td>
+<td>Personal, work, or Private Space. Each has its own copy of an app</td>
+</tr>
+<tr>
+<td><strong>Quick answer</strong></td>
+<td>A non-app result at the top of search: a sum, timer, phone number or link</td>
+</tr>
+<tr>
+<td><strong>Scrub</strong></td>
+<td>Sliding a finger along the alphabet strip</td>
+</tr>
+<tr>
+<td><strong>Sheet</strong></td>
+<td>The pop-up card used for every menu (<code>Sheet</code>)</td>
+</tr>
+<tr>
+<td><strong>Thumb picking</strong></td>
+<td>Moving the thumb inward from the alphabet to pick an app directly (<code>ThumbPicker</code>)</td>
+</tr>
+<tr>
+<td><strong>Tint</strong></td>
+<td>The text colour, also used for themed icons and Arcticons</td>
+</tr>
+<tr>
+<td><strong>Usage boost</strong></td>
+<td>Extra ranking points for apps opened often and recently (<code>Usage.boost</code>)</td>
+</tr>
+<tr>
+<td><strong>Version</strong> (<code>Prefs.version</code>)</td>
+<td>A number that goes up on every settings change, so the screen knows to rebuild</td>
+</tr>
+<tr>
+<td><strong>Work profile</strong></td>
+<td>A separate profile managed by an employer or an app like Shelter</td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Glossary.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

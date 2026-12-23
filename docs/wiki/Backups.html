@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backups - Waterfall wiki</title>
+<meta name="description" content="Backups - Waterfall wiki">
+<meta property="og:title" content="Backups - Waterfall wiki">
+<meta property="og:description" content="Backups - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html" aria-current="page">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="backups">Backups</h1>
+<p>A backup holds your favorites and folders, hidden and renamed apps, the order of the home screen
+blocks, every setting and your usage history. It is a small JSON file you can read in any text
+editor.</p>
+<p>Widgets are <strong>not</strong> restored: Android ties each widget to the device that placed it. After a
+restore, add your widgets again from the home screen.</p>
+<h2 id="automatic-backups">Automatic backups</h2>
+<ol>
+<li>Settings → Backup → <strong>Backup folder</strong>: choose a folder. It can be on the phone, an SD card,
+   or a folder synced by another app (Nextcloud, Syncthing and so on). Waterfall only gets access
+   to that one folder. If automatic backups were off, choosing a folder turns them on (daily) and
+   makes the first backup straight away.</li>
+<li><strong>Automatic backups</strong>: <em>When something changes</em>, <em>Daily</em> or <em>Weekly</em>. "When something changes"
+   also makes a daily check, in case a change was missed.</li>
+<li><strong>Backups to keep</strong>: the last 3, 5, 10 or 30, or all of them. Older ones are deleted.</li>
+</ol>
+<p>An automatic backup is only written when something changed since the last one (opening apps
+doesn't count), so there are no piles of identical files. <strong>Back up now</strong> always writes one. The
+row underneath shows when the last backup was made, or the error if the last one failed (for
+example when the folder was removed).</p>
+<h2 id="restoring">Restoring</h2>
+<ul>
+<li><strong>Restore from backup folder</strong> lists the saved backups, newest first. Pick one and confirm.</li>
+<li><strong>Import settings</strong> restores any Waterfall backup file you pick.</li>
+</ul>
+<p>Restoring replaces your favorites, folders, hidden and renamed apps, usage history and every setting
+saved in the backup. Your widgets and your backup folder settings stay as they are. A setting that
+had never been changed when the backup was made isn't in the file, so it keeps whatever value it
+has on this phone.</p>
+<h2 id="exporting-by-hand">Exporting by hand</h2>
+<p><strong>Export settings</strong> saves a backup file wherever you choose, for example to send to yourself
+or keep in cloud storage.</p>
+<h2 id="moving-to-a-new-phone">Moving to a new phone</h2>
+<ol>
+<li>On the old phone: Settings → Backup → <strong>Back up now</strong> (or <strong>Export settings</strong>).</li>
+<li>Copy the file to the new phone, or let your sync app do it.</li>
+<li>Install Waterfall on the new phone, then <strong>Import settings</strong> and pick the file.</li>
+<li>Add your widgets again.</li>
+</ol>
+<p>Apps that aren't installed on the new phone are skipped quietly; they reappear in your favorites
+once you install them.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Backups.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

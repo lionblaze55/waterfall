@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing and debugging - Waterfall wiki</title>
+<meta name="description" content="Testing and debugging - Waterfall wiki">
+<meta property="og:title" content="Testing and debugging - Waterfall wiki">
+<meta property="og:description" content="Testing and debugging - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html" aria-current="page">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="testing-and-debugging">Testing and debugging</h1>
+<h2 id="one-command">One command</h2>
+<pre><code class="language-sh">tools/check.sh            # build, tests, lint, website up to date
+tools/check.sh --release  # also checks versions and release notes
+</code></pre>
+<p>GitHub runs the same command on every push and pull request (<code>.github/workflows/check.yml</code>) and
+keeps the test APK for seven days.</p>
+<h2 id="tests">Tests</h2>
+<p><code>tests/run.sh</code> compiles the classes in <code>tests/app/waterfall/launcher/</code> against the built app and runs
+them on a desktop JVM. It needs <code>./build.sh</code> to have run first. Each test prints one line per check
+(<code>ok</code> or <code>FAIL</code>) and exits non-zero on failure.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PrefsTest</code></td>
+<td>Favorites and folders: adding, moving, folders, saving and reloading</td>
+</tr>
+<tr>
+<td><code>SearchTest</code></td>
+<td>Fuzzy matching and ranking, the calculator, timers, phone numbers</td>
+</tr>
+<tr>
+<td><code>LineArtTest</code></td>
+<td>Tracing generated line icons</td>
+</tr>
+<tr>
+<td><code>LayoutTest</code></td>
+<td>Block order on the home screen, including repairing damaged layouts</td>
+</tr>
+<tr>
+<td><code>ArcticonsTest</code></td>
+<td>Reading <code>icons.bin</code> and the appfilter</td>
+</tr>
+</tbody>
+</table></div>
+<p>These cover the logic that is easiest to break without noticing. Everything that needs a running
+Android (views, gestures, notifications, widgets) is checked by hand on a phone; <code>RELEASING.md</code> has
+the list.</p>
+<h2 id="speed">Speed</h2>
+<p><code>tests/bench.sh</code> times search on every keystroke over 600 app names, the matcher's worst cases,
+quick answers and line tracing. It isn't part of the check, because timings vary between machines;
+run it before and after changing search or icon code. A slow phone is roughly 5 to 20 times slower
+than a desktop, so a keystroke should stay well under a millisecond there (about 0.06 ms today).</p>
+<h2 id="lint">Lint</h2>
+<p><code>tools/lint.py</code> checks the things a compiler doesn't:</p>
+<ul>
+<li><strong>Errors:</strong> missing licence headers; classes without a doc comment; unused imports; tabs and
+  trailing spaces; broken <code>[wiki links](wiki-links.html)</code> and relative Markdown links; comments that mention a
+  <code>Class.member</code> or <code>{@link}</code> that no longer exists. With <code>--release</code>, versions that don't match
+  and release notes that are missing, too long or still the placeholder.</li>
+<li><strong>Warnings:</strong> long methods without a single comment, lines over 120 characters, <code>TODO</code>/<code>FIXME</code>.</li>
+<li><strong>Website and scripts:</strong> tabs, trailing spaces and long lines in <code>site/</code>, <code>tools/</code>, <code>tests/*.sh</code>
+  and <code>build.sh</code> are checked the same way, so they stay as easy to edit as the app code.</li>
+</ul>
+<p>Warnings don't fail the check, but are worth a look when touching that code.</p>
+<h2 id="debug-builds">Debug builds</h2>
+<pre><code class="language-sh">DEBUG=1 ./build.sh
+</code></pre>
+<p>makes <code>Waterfall-&lt;version&gt;-debug.apk</code>, marked debuggable. It's signed with the same key, so it
+installs over a normal build and keeps your setup. With it you can read Waterfall's private files:</p>
+<pre><code class="language-sh">adb shell run-as app.waterfall.launcher ls files cache shared_prefs
+adb shell run-as app.waterfall.launcher cat shared_prefs/waterfall.xml
+</code></pre>
+<p><code>waterfall.xml</code> holds every setting and the favorites (see <a href="How-data-is-stored.html">How data is stored</a>). Don't publish
+debug builds.</p>
+<h2 id="crashes">Crashes</h2>
+<p>Waterfall writes no logs of its own. Android logs every crash with its stack trace:</p>
+<pre><code class="language-sh">adb logcat -b crash
+adb logcat AndroidRuntime:E '*:S'
+</code></pre>
+<p>When a crash happens on someone else's phone, ask them to export a backup (it has their settings but
+not their app list) and say what they were doing.</p>
+<h2 id="useful-adb-commands">Useful adb commands</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adb install -r Waterfall-*.apk</code></td>
+<td>Install over the existing version</td>
+</tr>
+<tr>
+<td><code>adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME</code></td>
+<td>Go to the home screen</td>
+</tr>
+<tr>
+<td><code>adb shell am force-stop app.waterfall.launcher</code></td>
+<td>Restart Waterfall from scratch</td>
+</tr>
+<tr>
+<td><code>adb shell cmd package set-home-activity app.waterfall.launcher/.HomeActivity</code></td>
+<td>Make it the home app</td>
+</tr>
+<tr>
+<td><code>adb shell dumpsys gfxinfo app.waterfall.launcher</code></td>
+<td>Frame times, for checking smoothness</td>
+</tr>
+<tr>
+<td><code>adb shell dumpsys meminfo app.waterfall.launcher</code></td>
+<td>Memory use</td>
+</tr>
+<tr>
+<td><code>adb shell pm clear app.waterfall.launcher</code></td>
+<td>Wipe all data (back up first)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="things-that-are-easy-to-get-wrong">Things that are easy to get wrong</h2>
+<ul>
+<li><strong>Main thread:</strong> loading apps, drawing icons, reading icon packs and writing backups all run on
+  <code>WaterfallApp.io</code>. Views must only be touched on the main thread (<code>app.main.post</code>).</li>
+<li><strong>Saving on the way out:</strong> <code>SharedPreferences.apply()</code> looks free, but Android waits in the
+  activity's <code>onStop</code> until the file is written and synced. Anything saved as an app is launched
+  (like <code>Usage</code>) is written with <code>commit()</code> on <code>WaterfallApp.saves</code>, which runs saves in order.</li>
+<li><strong>Low-end phones:</strong> animation-free mode turns itself on for phones that report low RAM, allow
+  apps 128 MB or less, or have animations switched off. Check new animations and caches in that
+  mode too, and keep work out of <code>onDraw</code> and <code>getView</code>, which run for every frame and every row.</li>
+<li><strong>Recycled rows:</strong> the app list reuses rows while scrolling. Anything finished later (an icon) must
+  check that the row still shows the same app; see <code>IconCache.bind</code>.</li>
+<li><strong>Android versions:</strong> the app runs on Android 8 (API 26) and newer, but compiles against the
+  API 23 platform, the only one Debian packages. Anything newer than API 23 is reached through
+  reflection or a hard-coded constant, and anything newer than API 26 must also be guarded with a
+  <code>Build.VERSION.SDK_INT</code> check.</li>
+<li><strong><code>icons.bin</code> must stay uncompressed</strong> in the APK (<code>aapt2 -0 bin</code> in <code>build.sh</code>), or the built-in
+  icons fail to load.</li>
+</ul>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Testing-and-debugging.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>
