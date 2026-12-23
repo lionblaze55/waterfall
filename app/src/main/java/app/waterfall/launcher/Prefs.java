@@ -91,6 +91,9 @@ final class Prefs {
     static final String BACKUP_LAST = "backup_last";
     static final String BACKUP_HASH = "backup_hash";
     static final String BACKUP_ERROR = "backup_error";
+    // Update checks (see Updates).
+    static final String UPDATE_POPUP = "update_popup";
+    static final String UPDATE_CHECKED = "update_checked"; // when GitHub last answered
     static final String SETUP_DONE = "setup_done";
     static final String PENDING_WIDGET = "pending_widget";
 
@@ -107,12 +110,13 @@ final class Prefs {
     /**
      * Keys that only make sense on this phone, so backups never carry them: widget ids are issued
      * by this phone's widget host, the backup_ settings describe this phone's backups rather than
-     * the setup being backed up, and the weather reading is just the latest data from the weather
-     * app. Export, import and the automatic-backup trigger all use this.
+     * the setup being backed up, the weather reading is just the latest data from the weather
+     * app, and the last update check was this phone's. Export, import and the automatic-backup
+     * trigger all use this.
      */
     static boolean deviceOnly(String key) {
         return WIDGETS.equals(key) || PENDING_WIDGET.equals(key) || WEATHER.equals(key)
-                || WEATHER_SEEN.equals(key) || key.startsWith("backup_");
+                || WEATHER_SEEN.equals(key) || UPDATE_CHECKED.equals(key) || key.startsWith("backup_");
     }
 
     final SharedPreferences sp;
@@ -476,7 +480,7 @@ final class Prefs {
      */
     void resetSettings() {
         HashSet<String> keep = new HashSet<>(java.util.Arrays.asList(FAVS, HIDDEN, RENAMES, WIDGETS, USAGE,
-                WEATHER, WEATHER_SEEN, SETUP_DONE, PENDING_WIDGET));
+                WEATHER, WEATHER_SEEN, UPDATE_CHECKED, SETUP_DONE, PENDING_WIDGET));
         SharedPreferences.Editor ed = sp.edit();
         for (String k : sp.getAll().keySet()) {
             if (!keep.contains(k) && !k.startsWith("backup_")) ed.remove(k);

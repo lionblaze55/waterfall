@@ -21,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -84,8 +85,8 @@ public class SettingsActivity extends Activity {
         // The whole screen is rebuilt from the stored values after every change, which keeps each
         // row's summary text correct with no bookkeeping. It is fast enough because rows are plain
         // views. The scroll position is kept so the screen doesn't jump. Sections, top to bottom:
-        // Setup, Look, Home screen, Search, Gestures, Apps, Backup, Reset, About, Credits. To add a
-        // setting: a key in Prefs, then a toggle(), choice() or intChoice() line in the right
+        // Setup, Look, Home screen, Search, Gestures, Apps, Backup, Reset, Updates, About, Credits.
+        // To add a setting: a key in Prefs, then a toggle(), choice() or intChoice() line in the right
         // section here, then read it where it applies (see ARCHITECTURE.md, "Rebuild or refresh").
         final int y = scroll.getScrollY();
         col.removeAllViews();
@@ -366,14 +367,17 @@ public class SettingsActivity extends Activity {
             }
         });
 
+        section("Updates");
+        updateRows();
+
         section("About");
         String version = "";
         try {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Throwable ignored) {
         }
-        row("Waterfall " + version, "Free software under the GNU GPL version 3. No ads, no tracking, "
-                + "and no internet permission.", null);
+        row("Waterfall " + version, "Free software under the GNU GPL version 3. No ads and no tracking. "
+                + "The internet is only used to check for updates.", null);
 
         section("Credits");
         link("KISS Launcher", "Search, calculator and icon pack code. GPLv3+, Neamar and contributors.",
@@ -600,7 +604,7 @@ public class SettingsActivity extends Activity {
     }
 
     /** How weather gets here, shown by the weather status row. */
-    static final String WEATHER_HELP = "Waterfall has no internet permission, so it shows the weather your own "
+    static final String WEATHER_HELP = "Waterfall doesn't fetch the weather itself: it shows the weather your own "
             + "weather app shares, in the format the Gadgetbridge smartwatch app uses. Turn sharing on in "
             + "your weather app:\n\n"
             + "\u2022 Breezy Weather: Settings \u2192 External modules \u2192 Data sharing \u2192 "
@@ -645,6 +649,43 @@ public class SettingsActivity extends Activity {
         toggle(Prefs.SHOW_AQI, false, "Air quality index",
                 "Show the air quality next to the temperature when your weather app sends it");
         weatherAppRow();
+    }
+
+    /**
+     * The Updates section: check by hand (shows the new version's notes, or says this is the
+     * latest), and the switch for the popup on the home screen. See {@link Updates}.
+     */
+    private void updateRows() {
+        long checked = prefs.sp.getLong(Prefs.UPDATE_CHECKED, 0);
+        String status = checked == 0 ? "Asks GitHub for the newest release"
+                : "Last checked " + ago(checked, System.currentTimeMillis());
+        row("Check for updates", status, new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(SettingsActivity.this, "Checking\u2026", Toast.LENGTH_SHORT).show();
+                Updates.check(app, new Updates.Result() {
+                    @Override
+                    public void done(Updates.Release latest, String error) {
+                        // Gone, or replaced after a rotation: a dialog here would crash.
+                        if (isFinishing() || isDestroyed()) return;
+                        build(); // refreshes "Last checked"
+                        String current = Updates.appVersion(app);
+                        if (latest != null && Updates.newer(latest.version, current)) {
+                            Updates.show(SettingsActivity.this, latest, false);
+                        } else {
+                            String message = error != null ? error
+                                    : "You have the latest version (" + current + ").";
+                            new AlertDialog.Builder(SettingsActivity.this).setTitle("Updates")
+                                    .setMessage(message)
+                                    .setPositiveButton(android.R.string.ok, null).show();
+                        }
+                    }
+                });
+            }
+        });
+        toggle(Prefs.UPDATE_POPUP, true, "Update popup",
+                "Check once a day and show what's new when an update is out. When off, Waterfall only "
+                        + "checks when you tap Check for updates.");
     }
 
     /** "5 minutes ago", for status lines. */

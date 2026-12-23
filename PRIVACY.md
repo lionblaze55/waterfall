@@ -1,7 +1,13 @@
 # Privacy policy
 
-Waterfall has **no internet permission**. Android does not let it open any network connection,
-so nothing it sees can leave your phone through Waterfall.
+Waterfall uses the internet for one thing only: asking GitHub whether a newer version is out.
+Nothing it sees on your phone is ever sent anywhere.
+
+An update check is one request to GitHub's API for the latest Waterfall release. It carries
+nothing about you or your phone beyond what any web request does: your IP address, and "Waterfall"
+with its version as the app name. GitHub's own privacy policy covers that request. Waterfall checks
+by itself at most once a day while the update popup is on (Settings → Updates). Turn the popup off
+and it only checks when you tap **Check for updates**.
 
 What Waterfall reads, and why. Everything is kept on your phone:
 
@@ -13,6 +19,7 @@ What Waterfall reads, and why. Everything is kept on your phone:
 | Media sessions (with notification access) | Media controls | No |
 | Next alarm | The glance row | No |
 | Calendar (if you allow it) | The next event in the glance row | No |
+| When it last checked for updates | Checking at most once a day | Yes, on this phone only |
 | Your settings, favorites, folders, renamed and hidden apps | Running the launcher | Yes, in the app's private storage and in backups you set up |
 
 The optional screen lock accessibility service is used only to lock the screen. It does not read

@@ -20,7 +20,7 @@ Waterfall aims to stay **small, fast and private**. Changes are much more likely
 when they:
 
 - add no libraries or build-time downloads (the project builds from Debian packages alone);
-- add no internet permission, analytics or tracking of any kind;
+- add no analytics or tracking of any kind, and use the internet for nothing but the update check;
 - work in animation-free mode and on slow phones;
 - keep settings to a minimum: a good default beats an option.
 

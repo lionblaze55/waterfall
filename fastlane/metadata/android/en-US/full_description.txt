@@ -1,6 +1,6 @@
 Waterfall is a minimal, one-handed launcher. Your favorite apps sit in one list within reach of your thumb, and every other app is one slide along the alphabet at the edge of the screen.
 
-It has no ads, no tracking, no accounts and <b>no internet permission</b>. Every feature is free.
+It has no ads, no tracking and no accounts, and only goes online to check for updates. Every feature is free.
 
 <b>Features</b>
 <ul>

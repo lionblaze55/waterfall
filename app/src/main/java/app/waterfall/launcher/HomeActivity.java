@@ -216,6 +216,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             syncMedia();
         }
         firstRun.maybeFirstRun();
+        Updates.checkIfDue(this);
     }
 
     @Override

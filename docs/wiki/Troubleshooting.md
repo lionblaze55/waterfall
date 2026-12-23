@@ -71,8 +71,8 @@ slowest, because icons are drawn once and then saved.
 
 ### Can Waterfall send my data anywhere?
 
-No. It has no internet permission, so Android doesn't let it use the network at all. See
-[[Privacy]].
+No. The only thing it sends is a request to GitHub asking for the latest version, and you can
+turn the automatic check off in Settings → Updates. See [[Privacy]].
 
 ### Will there be translations?
 

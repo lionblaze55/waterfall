@@ -21,7 +21,7 @@ import java.util.HashSet;
 
 /**
  * Feeds notification previews and media sessions to the home screen. Nothing read here ever
- * leaves the device: the app has no network permission.
+ * leaves the device: the only thing the app goes online for is {@link Updates}.
  */
 public class NotifService extends NotificationListenerService {
 

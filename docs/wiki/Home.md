@@ -4,7 +4,7 @@ Waterfall is a free, open-source, one-handed Android launcher. Your favorite app
 within reach of your thumb, and every other app is one slide along the alphabet at the edge of the
 screen.
 
-It has no ads, no tracking, no accounts and **no internet permission**. It runs on Android 8.0
+It has no ads, no tracking and no accounts, and only goes online to check for updates. It runs on Android 8.0
 and newer and works well on older, low-end phones.
 
 ## Pages
