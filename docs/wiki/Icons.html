@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Icons - Waterfall wiki</title>
+<meta name="description" content="Icons - Waterfall wiki">
+<meta property="og:title" content="Icons - Waterfall wiki">
+<meta property="og:description" content="Icons - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html" aria-current="page">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="icons">Icons</h1>
+<h2 id="icons-or-text-only">Icons or text only</h2>
+<p>Settings → Look → <strong>Show app icons</strong>. With icons off, Waterfall shows names only and doesn't load
+icons at all, which saves memory on older phones.</p>
+<h2 id="size-and-style">Size and style</h2>
+<ul>
+<li><strong>Icon size</strong>: small, medium or large.</li>
+<li><strong>Icon style</strong>:</li>
+<li><em>Original</em>: each app's own icon.</li>
+<li><em>Greyscale</em>: the app's own icon without colour.</li>
+<li><em>Themed outlines</em> (Android 13+): the single-colour icon apps provide for themed icons, in
+    your text colour. Apps that don't provide one show their own icon in grey.</li>
+</ul>
+<h2 id="built-in-arcticons">Built-in Arcticons</h2>
+<p>Waterfall includes the whole <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> line-icon
+set, so you don't need to install an icon pack app. Choose Settings → Look → Icon pack →
+<strong>Arcticons (built in)</strong>. The icons are drawn as vectors in your text colour, so they stay sharp
+at any size and match light and dark wallpapers.</p>
+<p><strong>Draw missing icons</strong> (on by default): apps Arcticons doesn't have an icon for get one traced
+from their own icon in the same thin-line style. The result is automatic and not always perfect.
+Turn the switch off to show those apps' own icons in grey instead.</p>
+<p>Arcticons is made by Arcticons-Team and contributors and licensed CC BY-SA 4.0. If you want an
+icon added to Arcticons itself, ask the Arcticons project (not Waterfall); the next Waterfall
+release that updates its copy will include it.</p>
+<h2 id="other-icon-packs">Other icon packs</h2>
+<p>Waterfall reads icon packs in the common <code>appfilter.xml</code> format used by most packs made for
+Nova, ADW and similar launchers. Install the pack, then choose it in Settings → Look → Icon pack.
+Waterfall supports:</p>
+<ul>
+<li>the pack's icon for each app;</li>
+<li>the pack's generated icons for apps it doesn't cover (its own background, mask and scale);</li>
+<li>daily calendar icons that show today's date.</li>
+</ul>
+<h2 id="icons-look-out-of-date">Icons look out of date</h2>
+<p>Icons are saved after they are first drawn so that start-up stays fast. When an app is installed,
+updated or removed, its saved icon is dropped and redrawn, and changing any icon setting starts a
+fresh set. If an icon still looks wrong, switching the icon style or icon pack and back redraws
+every icon.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Icons.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

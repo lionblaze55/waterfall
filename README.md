@@ -98,15 +98,16 @@ To unlock them, go to *Settings → Apps → Waterfall → ⋮ → Allow restric
 | `EXPAND_STATUS_BAR` | Swiping down to open notifications. |
 | `REQUEST_DELETE_PACKAGES` | The "Uninstall" option, which hands off to Android's own uninstaller. |
 | `RECEIVE_BOOT_COMPLETED` | Keeping automatic backups scheduled after a restart. |
-| `INTERNET` | Checking GitHub for a new version, at most once a day. You can turn this off. |
+| `INTERNET` | Checking GitHub for a new version, at most once a day, and downloading it if you tap Update. You can turn the check off. |
+| `REQUEST_INSTALL_PACKAGES` | Installing that update. Android asks you to confirm every time. |
 | `SET_ALARM` | Starting a timer in your clock app when you search for something like `5m`. |
 | `ACCESS_HIDDEN_PROFILES` | Showing, locking and unlocking your Private Space on Android 15. |
 | `READ_CALENDAR` | Optional. Only asked for if you turn on "Next calendar event". |
 | Notification access | Optional. Notification previews and music controls, read on your phone only. |
 | Accessibility (screen lock) | Optional. Only used to lock the screen. It doesn't read anything on screen. |
 
-Nothing Waterfall sees on your phone is ever sent anywhere. The internet is only used to ask
-GitHub for the latest release (see [PRIVACY.md](PRIVACY.md)). The weather beside the clock comes
+Nothing Waterfall sees on your phone is ever sent anywhere. The internet is only used to get
+updates from GitHub (see [PRIVACY.md](PRIVACY.md)). The weather beside the clock comes
 from your own weather app, which shares it with Waterfall on the phone.
 
 ## Building it yourself
@@ -116,7 +117,7 @@ Debian or Ubuntu. You don't need Gradle or the Google SDK.
 
 ```sh
 sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
-     libandroid-23-java libandroid-json-java zip python3
+     libandroid-23-java libandroid-json-java zip python3 python3-markdown
 ./build.sh          # -> build/Waterfall-<version>.apk
 tools/check.sh      # build, tests and lint checks in one go
 ```
@@ -182,7 +183,7 @@ Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
 | `Sheet` | Pop-up cards (menus, pickers) |
 | `HeaderWidget`, `MediaView`, `MediaActions` | The clock, date, alarm and event row, and music controls |
 | `Weather`, `WeatherReceiver` | Weather beside the clock, received from your weather app |
-| `Updates` | Checking GitHub for a new version, and the update popup |
+| `Updates`, `UpdateInstaller` | Checking GitHub for a new version, the update popup, and installing the update |
 | `AppRepo`, `AppEntry`, `IconCache`, `IconDiskCache`, `IconPack`, `Shortcuts` | Installed apps, their icons and shortcuts |
 | `NotifService`, `NotifStore`, `MediaWatcher` | Notifications and what's playing |
 | `Prefs`, `Look`, `Ui`, `Glyph` | Saved settings, the current look, view helpers, built-in vector icons |

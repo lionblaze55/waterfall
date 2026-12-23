@@ -1,13 +1,14 @@
 # Privacy
 
-Waterfall uses the internet for one thing only: asking GitHub whether a newer version is out.
+Waterfall uses the internet for one thing only: getting its own updates from GitHub.
 Nothing it sees on your phone is ever sent anywhere.
 
 An update check is one request to GitHub's API for the latest Waterfall release. It carries
 nothing about you or your phone beyond what any web request does: your IP address, and "Waterfall"
-with its version as the app name. GitHub's own privacy policy covers that request. Waterfall checks
+as the app name. GitHub's own privacy policy covers that request. Waterfall checks
 by itself at most once a day while the update popup is on (Settings → Updates). Turn the popup off
-and it only checks when you tap **Check for updates**.
+and it only checks when you tap **Check for updates**. If you tap **Update**, it downloads the new
+version from GitHub and Android asks you to confirm the install.
 
 What Waterfall reads, and why. Everything is kept on your phone:
 

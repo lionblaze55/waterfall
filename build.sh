@@ -15,8 +15,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="1.9.0"
-VERSION_CODE="18"
+VERSION_NAME="1.9.1"
+VERSION_CODE="19"
 MIN_SDK=26
 TARGET_SDK=33
 

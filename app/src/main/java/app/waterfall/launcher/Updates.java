@@ -7,8 +7,6 @@ package app.waterfall.launcher;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.SystemClock;
 
 import org.json.JSONArray;
@@ -30,7 +28,8 @@ import java.net.URL;
  * <ul>
  *   <li>The home screen checks by itself once a day ({@link #EVERY_MS}), and only while the
  *       update popup is on. If there is a new version it shows the popup: the release notes from
- *       GitHub, Download, Later (asks again the next day) and "Don't show again".</li>
+ *       GitHub, Update, Later (asks again the next day) and "Don't show again". Update downloads
+ *       and installs it ({@link UpdateInstaller}).</li>
  *   <li>"Don't show again" turns the popup off. From then on Waterfall never checks by itself;
  *       Settings → Updates can check by hand and turn the popup back on.</li>
  * </ul>
@@ -56,13 +55,16 @@ final class Updates {
         final String version;
         /** The release notes, tidied for a plain-text popup (see {@link #notes}). */
         final String notes;
-        /** The APK to download, or the release page if it has no APK. */
-        final String download;
+        /** The APK's address, or null if the release has none. */
+        final String apk;
+        /** The release's page on GitHub. */
+        final String page;
 
-        Release(String version, String notes, String download) {
+        Release(String version, String notes, String apk, String page) {
             this.version = version;
             this.notes = notes;
-            this.download = download;
+            this.apk = apk;
+            this.page = page;
         }
     }
 
@@ -77,13 +79,13 @@ final class Updates {
     static Release parse(String json) throws JSONException {
         JSONObject o = new JSONObject(json);
         String version = o.getString("tag_name").replaceFirst("^v", "");
-        String download = o.optString("html_url", "https://github.com/lionblaze55/waterfall/releases/latest");
+        String apk = null, page = o.optString("html_url", "https://github.com/lionblaze55/waterfall/releases/latest");
         JSONArray assets = o.optJSONArray("assets");
         for (int i = 0; assets != null && i < assets.length(); i++) {
             JSONObject a = assets.getJSONObject(i);
-            if (a.optString("name").endsWith(".apk")) download = a.getString("browser_download_url");
+            if (a.optString("name").endsWith(".apk")) apk = a.getString("browser_download_url");
         }
-        return new Release(version, notes(o.optString("body")), download);
+        return new Release(version, notes(o.optString("body")), apk, page);
     }
 
     /** True if version {@code latest} is newer than {@code current}, comparing 1.10.0 > 1.9.2. */
@@ -127,15 +129,23 @@ final class Updates {
 
     // ---- checking -------------------------------------------------------------------------
 
+    /** Opens an address on GitHub, or throws if it doesn't answer with the content. Blocks. */
+    static HttpURLConnection connect(String address) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+        c.setConnectTimeout(10_000);
+        c.setReadTimeout(20_000);
+        c.setRequestProperty("User-Agent", "Waterfall"); // GitHub requires one
+        if (c.getResponseCode() != 200) {
+            c.disconnect();
+            throw new IOException("GitHub answered " + c.getResponseCode());
+        }
+        return c;
+    }
+
     /** Asks GitHub for the latest release. Blocks, so only call it off the main thread. */
-    static Release fetch(String appVersion) throws IOException, JSONException {
-        HttpURLConnection c = (HttpURLConnection) new URL(LATEST).openConnection();
+    static Release fetch() throws IOException, JSONException {
+        HttpURLConnection c = connect(LATEST);
         try {
-            c.setConnectTimeout(10_000);
-            c.setReadTimeout(10_000);
-            c.setRequestProperty("Accept", "application/vnd.github+json");
-            c.setRequestProperty("User-Agent", "Waterfall/" + appVersion); // GitHub requires one
-            if (c.getResponseCode() != 200) throw new IOException("GitHub answered " + c.getResponseCode());
             InputStream in = c.getInputStream();
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
@@ -161,14 +171,13 @@ final class Updates {
      * threads have icons to load.
      */
     static void check(final WaterfallApp app, final Result result) {
-        final String version = appVersion(app);
         WaterfallApp.background("waterfall-net").newThread(new Runnable() {
             @Override
             public void run() {
                 Release latest = null;
                 String error = null;
                 try {
-                    latest = fetch(version);
+                    latest = fetch();
                     // Written directly so the home screen doesn't rebuild for it (see Prefs.version).
                     app.prefs.sp.edit().putLong(Prefs.UPDATE_CHECKED, System.currentTimeMillis()).apply();
                 } catch (Exception e) {
@@ -224,22 +233,19 @@ final class Updates {
     }
 
     /**
-     * The popup for a new version: its notes, Download (opens the APK in the browser) and Later,
-     * plus "Don't show again" when it came up by itself.
+     * The popup for a new version: its notes, Update (downloads and installs it) and Later, plus
+     * "Don't show again" when it came up by itself.
      */
     static void show(final Activity activity, final Release latest, boolean automatic) {
         waiting = null; // it's being shown now, whoever asked
         AlertDialog.Builder b = new AlertDialog.Builder(activity)
                 .setTitle("Waterfall " + latest.version + " is available")
                 .setMessage(latest.notes.isEmpty() ? "A new version is out." : latest.notes)
-                .setPositiveButton("Download", new DialogInterface.OnClickListener() {
+                .setPositiveButton("Update", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
-                        try {
-                            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(latest.download)));
-                        } catch (Exception ignored) {
-                            // no browser; nothing more we can do
-                        }
+                        if (latest.apk != null) UpdateInstaller.start(activity, latest);
+                        else UpdateInstaller.openPage(activity, latest);
                     }
                 })
                 .setNegativeButton("Later", null);

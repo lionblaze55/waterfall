@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code tour - Waterfall wiki</title>
+<meta name="description" content="Code tour - Waterfall wiki">
+<meta property="og:title" content="Code tour - Waterfall wiki">
+<meta property="og:description" content="Code tour - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html" aria-current="page">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="code-tour">Code tour</h1>
+<p>What happens in the code when someone uses Waterfall, one everyday action at a time. Class and
+method names are real; search for them in <code>app/src/main/java/app/waterfall/launcher/</code>.</p>
+<h2 id="the-phone-starts-waterfall">The phone starts Waterfall</h2>
+<ol>
+<li>Android creates <strong><code>WaterfallApp</code></strong> (the <code>Application</code>). <code>onCreate</code> builds the shared state in
+   order: <code>Prefs</code> (settings), <code>IconCache</code>, <code>NotifStore</code>, <code>MediaWatcher</code>, <code>Usage</code>.</li>
+<li>On the background thread (<code>io</code>) it schedules automatic backups (<code>AutoBackup.schedule</code>) and asks
+   Android which settings pages exist (<code>SearchExtras.warmUp</code>), so the first search doesn't wait.</li>
+<li>It listens for wallpaper changes (which may flip the text colour) and profile changes (work
+   profile paused, Private Space locked), then starts loading the app list: <code>AppRepo.reload</code>.</li>
+</ol>
+<h2 id="the-home-screen-appears">The home screen appears</h2>
+<ol>
+<li><strong><code>HomeActivity.onCreate</code></strong> sets up the window and calls <strong><code>buildUi</code></strong>, which builds the whole
+   screen from scratch:
+   - <code>Look.from</code> turns settings and the wallpaper into colours, sizes and fonts;
+   - the icon cache is told the icon setup (<code>IconCache.configure</code>);
+   - a <code>GestureRoot</code> becomes the root view, then three layers go on top of each other:
+     <code>buildHomeColumn</code> (blocks and favorites), <code>buildDrawer</code> (search box and app list),
+     <code>buildAlphabet</code> (the letter strip);
+   - finally <code>HomeBlocks.rebuildWidgets</code>, <code>rebuildHome</code>, <code>refreshDrawer</code> and <code>refreshHeader</code> fill
+     them in.</li>
+<li><strong><code>onStart</code></strong> starts listening: widgets, notifications, media, and a receiver for the clock tick,
+   battery and next-alarm changes.</li>
+<li><strong><code>onResume</code></strong> compares <code>Prefs.version</code> and a fresh <code>Look</code> with what the screen was built from.
+   If anything changed while you were away (a setting, the wallpaper, the day for calendar icons),
+   it calls <code>buildUi</code> again; otherwise it just refreshes the header, notifications and media. Then
+   <code>FirstRun.maybeFirstRun</code> shows the welcome card the first time.</li>
+</ol>
+<h2 id="the-app-list-arrives">The app list arrives</h2>
+<ol>
+<li><code>AppRepo.load</code> runs on the background thread: it reads every launchable activity in every
+   profile through <code>LauncherApps</code>, applies renames, and sorts A to Z with a <code>Collator</code>.</li>
+<li>Back on the main thread it publishes the list, and listeners are told:
+   <code>HomeActivity.onAppsChanged</code> calls <code>refreshAll</code>, which rebuilds the favorites and the app list.</li>
+</ol>
+<h2 id="icons-appear">Icons appear</h2>
+<ol>
+<li>Each row calls <code>IconCache.bind(view, app)</code>. It tags the view with the icon it wants, then shows
+   the icon from memory if it's there.</li>
+<li>If not, <code>IconCache.load</code> checks the disk cache (<code>IconDiskCache</code>) on the background thread, and
+   draws the icon if that misses: <code>renderLines</code> for the built-in Arcticons (<code>ArcticonsPack</code>, or
+   <code>LineArt</code> to trace one), <code>render</code> for everything else (icon packs through <code>IconPack</code>, themed or
+   original icons). The result is saved to disk and memory.</li>
+<li>The callback checks the view's tag still matches, because list rows get recycled while
+   scrolling, and sets the bitmap.</li>
+</ol>
+<p>See <a href="How-icons-work.html">How icons work</a>.</p>
+<h2 id="swipe-up-and-type">Swipe up and type</h2>
+<ol>
+<li><code>GestureRoot.track</code> sees a mostly vertical move longer than 56 dp, asks
+   <code>HomeActivity.canSwipe</code>, then calls <code>onSwipe(up)</code>.</li>
+<li><code>onSwipe</code> runs the gesture's action through <code>HomeActions.runAction</code>. For "search" that is
+   <code>setMode(MODE_SEARCH)</code>: the app list fades in and the keyboard comes up.</li>
+<li>Each keystroke reaches <code>HomeActivity.onQueryChanged</code>, which calls <code>DrawerAdapter.setQuery</code>.
+   <code>DrawerAdapter.rebuild</code> builds the results: dot shortcuts (<code>SearchExtras.dot</code>) or quick answers
+   (<code>SearchExtras.top</code>), then apps ranked by <code>rank</code> (<code>FuzzyScore</code> plus <code>Usage.boost</code>), settings
+   pages (<code>SearchExtras.settings</code>) and a web search (<code>SearchExtras.web</code>).</li>
+<li>With "Open single search result" on, <code>singleHit</code> opens the app once it's the only match (after
+   at least two letters). The keyboard's Go key opens <code>firstAction</code>.</li>
+</ol>
+<p>See <a href="How-search-works.html">How search works</a>.</p>
+<h2 id="slide-along-the-alphabet-and-pick-an-app">Slide along the alphabet and pick an app</h2>
+<ol>
+<li><code>AlphabetView.onTouchEvent</code> claims a touch that starts in its edge zone and calls
+   <code>HomeActivity.onScrubStart</code>, which switches to the app list (<code>MODE_DRAWER</code>).</li>
+<li>As the finger moves, the strip works out the letter under it, animates the wave, and calls
+   <code>onScrubLetter</code>, which jumps the list to that letter's header.</li>
+<li>Every move also goes to <code>onScrubMove</code> → <code>ThumbPicker.move</code>. Once the thumb is 92 dp in from the
+   edge, picking starts: <code>updatePick</code> highlights the app row nearest the thumb, and <code>edgeScroll</code>
+   keeps the list scrolling while the thumb is near its top or bottom.</li>
+<li>Lifting the finger calls <code>onScrubEnd</code> → <code>ThumbPicker.end</code>, which opens the highlighted app.</li>
+</ol>
+<h2 id="an-app-opens">An app opens</h2>
+<p><code>HomeActivity.launch</code> records the launch for ranking (<code>Usage.record</code>) and asks <code>LauncherApps</code> to
+start the app in its own profile, with a reveal animation from its icon (none in animation-free
+mode). A paused work app asks Android to resume work apps instead.</p>
+<h2 id="a-notification-arrives">A notification arrives</h2>
+<ol>
+<li>Android calls <code>NotifService.onNotificationPosted</code>. Changes are batched: <code>scheduleReload</code> waits
+   120 ms after the last one.</li>
+<li><code>reloadNow</code> reads every active notification, skips ongoing ones and group summaries, groups them
+   per app and profile, sorts newest first, and hands the lot to <code>NotifStore.set</code>.</li>
+<li><code>HomeActivity.onNotifsChanged</code> calls <code>syncNotifs</code>, which updates each favorite's preview line and
+   dot.</li>
+</ol>
+<h2 id="music-starts-playing">Music starts playing</h2>
+<p><code>MediaWatcher</code> has callbacks on every active media session. When one changes, <code>pick</code> chooses the
+session to show (playing first), reads its title, artist and buttons (with <code>MediaActions.find</code> for
+like and save), and tells listeners only if something visible changed. <code>HomeActivity.onMediaChanged</code>
+→ <code>syncMedia</code> → <code>MediaView.bind</code>.</p>
+<h2 id="long-press-or-swipe-a-favorite">Long-press or swipe a favorite</h2>
+<p><code>FavRow.onTouchEvent</code> runs a small state machine (tap, swipe, menu, drag). A long-press or a swipe
+far enough calls <code>HomeActivity.onRowMenu</code> → <code>HomeMenus.showAppSheet</code>, which builds a <code>Sheet</code> with
+the app's notifications, shortcuts (<code>Shortcuts.query</code>) and actions. Moving after the long-press
+turns it into a drag (<code>onRowDragStart</code>, <code>onRowDragMove</code>, <code>onRowDragEnd</code>), which saves the new order.
+For a folder, tap and long-press both open <code>HomeMenus.showFolderSheet</code>.</p>
+<h2 id="a-setting-changes">A setting changes</h2>
+<ol>
+<li>A settings row calls <code>Prefs.put</code>, which saves the value and increases <code>Prefs.version</code>.</li>
+<li><code>WaterfallApp.backupWatcher</code> hears the change; if it's worth backing up, <code>AutoBackup.changed</code>
+   schedules a backup a couple of minutes later.</li>
+<li>Back on the home screen, <code>onResume</code> sees the new version and rebuilds the screen.</li>
+</ol>
+<h2 id="a-widget-is-added">A widget is added</h2>
+<p><code>HomeMenus.showHomeMenu</code> → <code>HomeBlocks.showWidgetPicker</code> opens <code>WidgetPickerActivity</code>. The chosen
+widget comes back to <code>HomeActivity.onActivityResult</code>, then <code>HomeBlocks.beginAddWidget</code> binds it
+(asking Android's permission if needed), <code>configureOrAddWidget</code> runs the widget's own setup screen if
+it has one, and <code>addWidget</code> saves it. <code>rebuildBlocks</code> lays it out.</p>
+<h2 id="a-backup-runs">A backup runs</h2>
+<p>JobScheduler starts <code>BackupJob</code>, which calls <code>AutoBackup.run</code> on the background thread. It exports
+the settings (<code>Prefs.exportJson</code>), skips writing if nothing changed since the last backup, writes a
+dated file to the chosen folder, and deletes the oldest ones beyond the number to keep.</p>
+<p>See <a href="How-data-is-stored.html">How data is stored</a>.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Code-tour.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

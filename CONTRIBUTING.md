@@ -83,8 +83,8 @@ pages and `Class.member` names that no longer exist in the code.
 
 ## The website
 
-The website in `docs/` is generated from `site/src/`: the words are in `index.html` and the looks in
-`style.css`. Edit those, then run `python3 site/build.py`. [site/README.md](site/README.md) says
+The website in `docs/` is generated. The front page's words are in `site/src/index.html` and the looks
+in `style.css`; the wiki and changelog pages come from `docs/wiki/` and `CHANGELOG.md`. Edit those, then run `python3 site/build.py`. [site/README.md](site/README.md) says
 where everything is. `tools/check.sh` fails if the page wasn't rebuilt after a change. GitHub Pages
 serves the `docs/` folder of `main`.
 

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the home screen works - Waterfall wiki</title>
+<meta name="description" content="How the home screen works - Waterfall wiki">
+<meta property="og:title" content="How the home screen works - Waterfall wiki">
+<meta property="og:description" content="How the home screen works - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html" aria-current="page">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="how-the-home-screen-works">How the home screen works</h1>
+<p>The home screen is one activity, <code>HomeActivity</code>, helped by five classes that each own one part:
+<code>HomeBlocks</code>, <code>HomeMenus</code>, <code>HomeActions</code>, <code>ThumbPicker</code> and <code>FirstRun</code>. They reach back into the
+activity through a <code>home</code> field. This page explains how the parts behave; <a href="Code-tour.html">Code tour</a> follows
+them through everyday actions.</p>
+<h2 id="layers">Layers</h2>
+<p><code>buildUi</code> stacks these in one <code>FrameLayout</code> (a <code>GestureRoot</code>), back to front:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Built by</th>
+<th>Contains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wallpaper dim</td>
+<td><code>buildUi</code></td>
+<td>A tint view, only added when dimming is on (it costs a layer of drawing)</td>
+</tr>
+<tr>
+<td>Home column</td>
+<td><code>buildHomeColumn</code></td>
+<td>A <code>ScrollView</code> with the blocks and widgets at the top and the favorites below</td>
+</tr>
+<tr>
+<td>App list</td>
+<td><code>buildDrawer</code></td>
+<td>Search box and a <code>ListView</code> backed by <code>DrawerAdapter</code>; hidden on the home screen</td>
+</tr>
+<tr>
+<td>Alphabet strip</td>
+<td><code>buildAlphabet</code></td>
+<td><code>AlphabetView</code>, 124 dp wide along one edge, above everything</td>
+</tr>
+<tr>
+<td>Pop-up card</td>
+<td><code>Sheet</code></td>
+<td>Added on top while a menu is open, with a scrim behind it; only one at a time</td>
+</tr>
+</tbody>
+</table></div>
+<p>The favorites sit in the lower part of the screen because of two flexible spaces in the home
+column, weighted 1 above and 0.8 below the list. With many favorites both shrink to nothing and
+the column scrolls.</p>
+<h2 id="modes">Modes</h2>
+<p>The screen is always in one of three modes (<code>HomeActivity.mode</code>):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Shows</th>
+<th>Reached by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MODE_HOME</code></td>
+<td>Home column</td>
+<td>Back, the home button, swiping down at the top of the list, the close button</td>
+</tr>
+<tr>
+<td><code>MODE_DRAWER</code></td>
+<td>App list, no keyboard</td>
+<td>Sliding on the alphabet, scrolling search results</td>
+</tr>
+<tr>
+<td><code>MODE_SEARCH</code></td>
+<td>App list with the keyboard up</td>
+<td>The search gesture, tapping the search box</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>setMode</code> switches between them. It fades and slides the two layers 18 dp vertically in opposite
+directions (none in animation-free mode), cancelling any animation still running so a quick
+open-close-open never leaves a layer half visible.</p>
+<h2 id="rebuild-instead-of-patch">Rebuild instead of patch</h2>
+<p>Settings are never applied view by view. <code>Prefs.put</code> increases <code>Prefs.version</code>; on every resume
+<code>HomeActivity</code> compares that number, and a freshly made <code>Look</code>, with what the screen was built from.
+Any difference means <code>buildUi</code> runs again. This keeps settings code simple: a new setting needs a
+key, a row in <code>SettingsActivity</code> and a line where it's used, with no wiring to update live views.</p>
+<h2 id="blocks-and-widgets">Blocks and widgets</h2>
+<p>The top of the home screen is a list of blocks in the person's order: the four built-ins (<code>clock</code>,
+<code>date</code>, <code>glance</code>, <code>media</code>, drawn by <code>HeaderWidget</code> and <code>MediaView</code>) and app widgets (<code>w:&lt;id&gt;</code>).</p>
+<ul>
+<li><code>Prefs.layout()</code> returns the saved order, repairing it on the way: unknown ids are dropped,
+  missing built-ins are put back near their usual place, new widgets go at the end.</li>
+<li><code>HomeBlocks.rebuildBlocks</code> wraps each block in a <code>WidgetFrame</code>, which adds the long-press menu.
+  Before that it removes widgets whose app was uninstalled.</li>
+<li><code>HomeBlocks.syncBlocks</code> hides frames whose content is hidden (clock switched off, nothing
+  playing) and sets the gaps: 4 dp between text blocks, 16 dp around widgets and music.</li>
+<li>The <code>clock</code> block is a row: the clock on its side and the weather chip on the other, its icon
+  starting 6 dp below the top of the digits, as in Fokus. <code>WeatherReceiver</code> stores new weather
+  directly, and <code>HomeActivity</code>'s <code>weatherWatcher</code> refreshes the header when it arrives. See
+  <code>Weather</code> for the message format.</li>
+<li>Built-in blocks can be moved but not removed: they're switched off in settings. Moving skips
+  hidden blocks, so every move visibly does something.</li>
+</ul>
+<p>Adding a widget is a chain of up to three screens (picker, Android's bind permission, the widget's
+own setup), each returning to <code>onActivityResult</code>. The widget id is saved in <code>pending_widget</code> while
+the chain runs, in case Android recreates the activity in between.</p>
+<h2 id="favorites-rows">Favorites rows</h2>
+<p>Each favorite is a <code>FavRow</code>: icon (<code>IconView</code>, which also draws the notification dot), label and an
+optional preview line. Folders use <code>FolderIcon</code>, a rounded tile with up to four of their apps' icons in a 2×2 grid.</p>
+<p><code>FavRow.onTouchEvent</code> is a state machine:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th>Becomes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PENDING</code></td>
+<td>Finger down, could be a tap</td>
+<td><code>SWIPE</code> (sideways, inward), <code>MENU</code> (held still), <code>DEAD</code> (moved any other way)</td>
+</tr>
+<tr>
+<td><code>SWIPE</code></td>
+<td>Row follows the finger at 60% speed</td>
+<td>Opens the menu if released 56 dp or more out, otherwise springs back</td>
+</tr>
+<tr>
+<td><code>MENU</code></td>
+<td>Long-press menu is open</td>
+<td><code>DRAG</code> once the finger moves</td>
+</tr>
+<tr>
+<td><code>DRAG</code></td>
+<td>Reordering</td>
+<td>Saves the new order on release</td>
+</tr>
+<tr>
+<td><code>DEAD</code></td>
+<td>Not ours (probably a scroll)</td>
+<td>Nothing until the finger lifts</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="alphabet-and-thumb-picking">Alphabet and thumb picking</h2>
+<p><code>AlphabetView</code> draws the letters and handles touches in a narrow zone along its edge (46 dp). While
+a finger is down the letters bulge out in a wave: each letter moves out by
+<code>60 dp × e^(−d² / (2 × 50 dp)²)</code>, where d is its distance from the finger, and grows up to 1.9×.</p>
+<p><code>ThumbPicker</code> takes over once the thumb moves 92 dp in from the edge, and gives back control if it
+returns within 60 dp (the gap stops it flickering at the boundary). While picking it highlights the
+app row nearest the thumb (or the grid cell under it), ticks the haptics on each change, and
+scrolls the list 9 dp per frame while the thumb is within 64 dp of the list's top or bottom.</p>
+<h2 id="gestures">Gestures</h2>
+<p><code>GestureRoot</code> sees every touch before the views under it. It lets touches through until it
+recognises a swipe: one finger moving at least 56 dp, mostly vertically (within about 30°); or two
+fingers moving at least 72 dp the same way, not pinching. Then it takes over the gesture, which is
+how a swipe can start on top of an app without opening it. <code>HomeActivity.canSwipe</code> can refuse: on
+the home screen while the column can still scroll that way, and in the app list for anything but a
+downward swipe at the very top. Double-taps are detected by the home
+column's click listener. <code>HomeActions.runAction</code> carries out whichever action the gesture is set to.</p>
+<h2 id="pop-up-cards">Pop-up cards</h2>
+<p><code>Sheet</code> is the one pop-up used everywhere: app menus, folders, the long-press menu, pickers. Build
+it with <code>title</code>, <code>row</code>, <code>action</code>, <code>text</code> and <code>divider</code>, then <code>show(anchor)</code>. It sits below the
+pressed item, or above it if there's no room, and scrolls if it's taller than the screen. It follows
+the system's light or dark mode rather than the wallpaper, since it has its own background.</p>
+<h2 id="notifications-and-music">Notifications and music</h2>
+<ul>
+<li><code>NotifService</code> (a notification listener) batches changes for 120 ms, then gives <code>NotifStore</code> a
+  fresh snapshot: per app and profile, newest first, without ongoing notifications or group
+  summaries. The home screen listens and updates previews and dots (<code>syncNotifs</code>).</li>
+<li><code>MediaWatcher</code> follows every active media session (allowed because the notification listener is
+  connected), picks the one playing, and only notifies when something visible changes. <code>MediaView</code>
+  draws the controls. <code>MediaActions</code> guesses the app's like and save buttons from keywords in their
+  names, because Android has no standard for them.</li>
+</ul>
+<h2 id="insets-and-edges">Insets and edges</h2>
+<p>The window draws behind the status bar, navigation bar and keyboard. <code>applyInsets</code> pads each layer
+by the system's insets (the keyboard counts as bottom inset, so the list stays above it) plus the
+side margins from <code>Look</code>: 52 dp on the alphabet's side (28 dp when the strip is off) and 28 dp on
+the other.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/How-the-home-screen-works.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

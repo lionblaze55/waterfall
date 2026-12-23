@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer guide - Waterfall wiki</title>
+<meta name="description" content="Developer guide - Waterfall wiki">
+<meta property="og:title" content="Developer guide - Waterfall wiki">
+<meta property="og:description" content="Developer guide - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html" aria-current="page">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="developer-guide">Developer guide</h1>
+<p>Start here if you want to change Waterfall's code. It's a small project on purpose: plain Java, no
+libraries, about 11,000 lines in one package. You can read your way around it in an afternoon.</p>
+<h2 id="get-set-up">Get set up</h2>
+<p>On Debian or Ubuntu:</p>
+<pre><code class="language-sh">sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
+     libandroid-23-java libandroid-json-java zip python3 python3-markdown
+git clone https://github.com/lionblaze55/waterfall.git
+cd waterfall
+tools/check.sh
+</code></pre>
+<p><code>tools/check.sh</code> builds the APK, runs the tests, runs the lint checks and checks the website is up
+to date. If it ends with "all checks passed", you're ready. The APK is in <code>build/</code>.</p>
+<p>To try it on a phone with USB debugging on:</p>
+<pre><code class="language-sh">adb install -r build/Waterfall-*.apk
+</code></pre>
+<p>Your first build creates a signing key in <code>signing/</code>. If the phone already has the official
+Waterfall installed, Android won't install yours over it (different key): uninstall it first, or
+use a second phone.</p>
+<h2 id="read-these-first">Read these first</h2>
+<ol>
+<li><a href="https://github.com/lionblaze55/waterfall/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a>: how the
+   pieces fit together, in about ten minutes.</li>
+<li><a href="Code-tour.html">Code tour</a>: what happens, class by class, when you press home, search, pick an app, get a
+   notification or change a setting.</li>
+<li>The doc comment at the top of whichever class you're changing. Every class has one, and the
+   tricky methods explain themselves step by step.</li>
+</ol>
+<h2 id="the-rules-of-the-house">The rules of the house</h2>
+<ul>
+<li><strong>No libraries, almost no network.</strong> Only the Android framework, <code>org.json</code> and the Java
+  standard library. The only network use is <code>Updates</code> asking GitHub for the latest
+  release and <code>UpdateInstaller</code> downloading it.</li>
+<li><strong>Java 8, compiled against API 23.</strong> Newer Android APIs are reached through reflection, guarded by
+  an <code>SDK_INT</code> check and a <code>try</code>/<code>catch</code>, with a comment naming the real API.</li>
+<li><strong>Views in code.</strong> No layout XML. Screens are built in methods like <code>HomeActivity.buildUi</code>.</li>
+<li><strong>Slow work off the main thread.</strong> Disk, other apps' resources and queries run on
+  <code>WaterfallApp.io</code>; results come back with <code>WaterfallApp.main.post(...)</code>.</li>
+<li><strong>Works in animation-free mode.</strong> Check <code>look.lite</code> before animating, and test with it on.</li>
+<li><strong>Clear before clever.</strong> Make code faster only to fix something people would notice on a slow
+  phone, or that <code>tests/bench.sh</code> measures, and in a form the next person can follow. A comment
+  says what it avoids. If it needs locks or flags shared between threads, find a simpler way or
+  leave it out.</li>
+<li><strong>Explain the non-obvious.</strong> Every class gets a doc comment. Numbers that change behaviour get a
+  comment saying why they are what they are.</li>
+</ul>
+<p><code>tools/lint.py</code> enforces the mechanical parts of this: see <a href="Testing-and-debugging.html">Testing and debugging</a>.</p>
+<h2 id="where-things-are">Where things are</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What's there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app/src/main/java/app/waterfall/launcher/</code></td>
+<td>All the code, one package</td>
+</tr>
+<tr>
+<td><code>app/src/main/res/</code></td>
+<td>The app icon, the themes, a few strings and the screen-lock service config</td>
+</tr>
+<tr>
+<td><code>app/src/main/assets/arcticons/</code></td>
+<td>The built-in icon set, in a compact binary format</td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>Logic tests that run on a desktop JVM</td>
+</tr>
+<tr>
+<td><code>tools/</code></td>
+<td>Build helpers: <code>check.sh</code>, <code>lint.py</code>, <code>bump_version.py</code>, the Arcticons converter</td>
+</tr>
+<tr>
+<td><code>docs/*.html</code>, <code>docs/wiki/*.html</code>, <code>docs/fonts/</code></td>
+<td>The website and its fonts, served by GitHub Pages. Generated: don't edit by hand</td>
+</tr>
+<tr>
+<td><code>site/</code></td>
+<td>The website's sources: words in <code>src/index.html</code>, looks in <code>src/style.css</code>. <code>build.py</code> puts them together and turns the wiki and changelog into pages; <code>site/README.md</code> says where to change what</td>
+</tr>
+<tr>
+<td><code>docs/wiki/</code></td>
+<td>This wiki</td>
+</tr>
+<tr>
+<td><code>fastlane/</code></td>
+<td>Store listing text for F-Droid</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="find-your-way-to-a-change">Find your way to a change</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>I want to…</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>understand one subsystem</td>
+<td><a href="How-the-home-screen-works.html">How the home screen works</a>, <a href="How-search-works.html">How search works</a>, <a href="How-icons-work.html">How icons work</a>, <a href="How-data-is-stored.html">How data is stored</a></td>
+</tr>
+<tr>
+<td>make a common change</td>
+<td><a href="Common-changes.html">Common changes</a>: settings, gesture actions, quick answers, search engines, glyphs, tests</td>
+</tr>
+<tr>
+<td>look up a term</td>
+<td><a href="Glossary.html">Glossary</a></td>
+</tr>
+<tr>
+<td>put out a release</td>
+<td><a href="https://github.com/lionblaze55/waterfall/blob/main/RELEASING.md">RELEASING.md</a></td>
+</tr>
+<tr>
+<td>send a change</td>
+<td><a href="https://github.com/lionblaze55/waterfall/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Developer-guide.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

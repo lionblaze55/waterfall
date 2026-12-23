@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How data is stored - Waterfall wiki</title>
+<meta name="description" content="How data is stored - Waterfall wiki">
+<meta property="og:title" content="How data is stored - Waterfall wiki">
+<meta property="og:description" content="How data is stored - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html" aria-current="page">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="how-data-is-stored">How data is stored</h1>
+<p>Everything Waterfall keeps lives in <strong>one SharedPreferences file named <code>waterfall</code></strong>, read and
+written by <code>Prefs</code> (and <code>Usage</code> for launch counts). There is no database and nothing is sent
+anywhere. The only other files are the icon cache, which can always be rebuilt (see
+<a href="How-icons-work.html">How icons work</a>), and backup files in a folder the person picks.</p>
+<h2 id="identifying-an-app">Identifying an app</h2>
+<p>An app is stored by its key (<code>AppEntry.key</code>):</p>
+<pre><code>package/activity#profileSerial
+</code></pre>
+<p>for example <code>org.mozilla.firefox/org.mozilla.fenix.HomeActivity#0</code>. The first part is
+<code>ComponentName.flattenToString()</code>. The number after <code>#</code> is Android's serial for the profile, so the
+personal and work copies of an app are separate. Serials are only stable on one phone, which matters
+for restoring a backup on another phone: personal apps (serial 0) carry over, work apps may not.</p>
+<h2 id="settings">Settings</h2>
+<p>Settings are ordinary values under the keys in <code>Prefs</code>, read with <code>b</code>, <code>i</code>, <code>s</code> and <code>l</code>, which fall
+back to the default if a value is missing or has the wrong type. <code>Prefs.put</code> writes one and
+increases <code>Prefs.version</code>, which makes the home screen rebuild (see <a href="How-the-home-screen-works.html">How the home screen works</a>).
+A setting that was never changed isn't stored at all; the default lives in the code that reads it.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text_mode</code></td>
+<td><code>auto</code>, <code>light</code> or <code>dark</code></td>
+</tr>
+<tr>
+<td><code>dim</code></td>
+<td>Wallpaper dim, in percent</td>
+</tr>
+<tr>
+<td><code>icon_size</code>, <code>text_size</code></td>
+<td><code>s</code>, <code>m</code> or <code>l</code></td>
+</tr>
+<tr>
+<td><code>font</code></td>
+<td>A system font family name</td>
+</tr>
+<tr>
+<td><code>icon_style</code></td>
+<td><code>original</code>, <code>gray</code> or <code>themed</code></td>
+</tr>
+<tr>
+<td><code>icon_pack</code></td>
+<td>A package name, <code>""</code> for none, or the built-in Arcticons id</td>
+</tr>
+<tr>
+<td><code>arcticons_generate</code></td>
+<td>Draw missing icons in the Arcticons style</td>
+</tr>
+<tr>
+<td><code>hide_icons</code>, <code>mirror</code>, <code>haptics</code>, <code>lite</code>, <code>alphabet</code></td>
+<td>Switches (<code>lite</code> is animation-free mode)</td>
+</tr>
+<tr>
+<td><code>accent</code></td>
+<td><code>auto</code> or <code>#RRGGBB</code></td>
+</tr>
+<tr>
+<td><code>show_clock</code>, <code>show_date</code>, <code>show_battery</code>, <code>show_alarm</code>, <code>show_event</code></td>
+<td>Header switches</td>
+</tr>
+<tr>
+<td><code>notif_preview</code>, <code>media_controls</code></td>
+<td>Notification previews, music controls</td>
+</tr>
+<tr>
+<td><code>swipe_up</code>, <code>swipe_down</code>, <code>double_tap</code>, <code>two_finger_up</code>, <code>two_finger_down</code></td>
+<td>Gesture action ids (<code>HomeActions.ACTION_IDS</code>)</td>
+</tr>
+<tr>
+<td><code>auto_launch</code>, <code>scroll_hides_keyboard</code></td>
+<td>Search behaviour</td>
+</tr>
+<tr>
+<td><code>search_engine</code></td>
+<td>An engine id from <code>SearchExtras.ENGINES</code></td>
+</tr>
+<tr>
+<td><code>search_calc</code>, <code>search_settings</code>, <code>search_hidden</code>, <code>search_usage</code></td>
+<td>Search switches</td>
+</tr>
+<tr>
+<td><code>drawer_layout</code>, <code>grid_columns</code></td>
+<td><code>list</code> or <code>grid</code>, and the column count</td>
+</tr>
+<tr>
+<td><code>clock_app</code></td>
+<td>App key the clock opens; <code>""</code> means work it out</td>
+</tr>
+<tr>
+<td><code>show_weather</code>, <code>show_aqi</code></td>
+<td>Weather beside the clock, and air quality after the temperature</td>
+</tr>
+<tr>
+<td><code>temp_unit</code></td>
+<td><code>c</code> or <code>f</code>; unset means the region's unit</td>
+</tr>
+<tr>
+<td><code>weather_app</code></td>
+<td>App key the weather opens when the sending app isn't known; <code>""</code> means work it out</td>
+</tr>
+<tr>
+<td><code>setup_done</code></td>
+<td>The welcome card has been dealt with</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-things-people-build">The things people build</h2>
+<p>These are JSON strings (or a string set), handled by <code>Prefs.loadData</code> and the <code>save…</code> methods.
+Each part is read in its own <code>try</code>, so a damaged value loses only that part.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>favorites</code></td>
+<td>Array, in order. An app is <code>{"a": appKey}</code>; a folder is <code>{"f": id, "n": name, "apps": [appKey, …]}</code></td>
+</tr>
+<tr>
+<td><code>hidden</code></td>
+<td>String set of app keys</td>
+</tr>
+<tr>
+<td><code>renames</code></td>
+<td>Object, <code>{appKey: label}</code></td>
+</tr>
+<tr>
+<td><code>home_layout</code></td>
+<td>Array of block ids in order: <code>clock</code>, <code>date</code>, <code>glance</code>, <code>media</code>, and <code>w:&lt;widgetId&gt;</code> for widgets. Missing means the default order</td>
+</tr>
+<tr>
+<td><code>widgets</code></td>
+<td>Array of <code>{"id": appWidgetId, "h": heightDp}</code></td>
+</tr>
+<tr>
+<td><code>pending_widget</code></td>
+<td>The widget id while adding one is in progress</td>
+</tr>
+<tr>
+<td><code>usage</code></td>
+<td>Object, <code>{appKey: [launches, lastLaunchMillis]}</code>; at most 400 apps (<code>Usage</code>)</td>
+</tr>
+<tr>
+<td><code>weather_seen</code></td>
+<td>When the last weather message arrived, whether it could be read, and the sender if known: <code>{"t", "ok", "p"}</code> (<code>Weather.Seen</code>). Shown in settings to help set up sharing</td>
+</tr>
+<tr>
+<td><code>update_popup</code>, <code>update_checked</code></td>
+<td>Whether the update popup is on (default yes), and when GitHub last answered a check (milliseconds)</td>
+</tr>
+<tr>
+<td><code>weather</code></td>
+<td>The latest reading from the weather app: <code>{"k": kelvin, "c": condition code, "q": air quality, "x": description, "r": received at, "p": sending app's package, when Android reported it}</code> (<code>Weather.Reading</code>). Written by <code>WeatherReceiver</code> without bumping <code>Prefs.version</code>, so it refreshes only the header</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="backups">Backups</h2>
+<p>Backup bookkeeping uses keys starting with <code>backup_</code>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backup_uri</code></td>
+<td>The chosen folder (a document tree URI with a persisted permission)</td>
+</tr>
+<tr>
+<td><code>backup_freq</code></td>
+<td><code>off</code>, <code>change</code>, <code>daily</code> or <code>weekly</code> (<code>AutoBackup.FREQ_IDS</code>)</td>
+</tr>
+<tr>
+<td><code>backup_keep</code></td>
+<td>How many files to keep (default 5)</td>
+</tr>
+<tr>
+<td><code>backup_last</code></td>
+<td>Time of the last successful backup</td>
+</tr>
+<tr>
+<td><code>backup_hash</code></td>
+<td>Hash of the last backed-up settings, so unchanged settings make no new file</td>
+</tr>
+<tr>
+<td><code>backup_error</code></td>
+<td>The last error message, shown in settings</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="file-format">File format</h3>
+<p><code>Prefs.exportJson</code> writes:</p>
+<pre><code class="language-json">{
+  &quot;waterfall_backup&quot;: 1,
+  &quot;values&quot;: {
+    &quot;icon_size&quot;: {&quot;t&quot;: &quot;s&quot;, &quot;v&quot;: &quot;l&quot;},
+    &quot;haptics&quot;: {&quot;t&quot;: &quot;b&quot;, &quot;v&quot;: false},
+    &quot;hidden&quot;: {&quot;t&quot;: &quot;set&quot;, &quot;v&quot;: [&quot;com.example/.Main#0&quot;]}
+  }
+}
+</code></pre>
+<ul>
+<li>Every stored value is included, sorted by key so the same settings always give the same text.</li>
+<li>Each value carries its type (<code>b</code> boolean, <code>i</code> int, <code>s</code> string, <code>set</code> string set), because
+  SharedPreferences needs it to write the value back. <code>1</code> is a format version.</li>
+<li><strong>Never exported</strong> (<code>Prefs.deviceOnly</code>): <code>widgets</code> and <code>pending_widget</code> (widget ids only mean
+  something on the phone that issued them), <code>weather</code> and <code>weather_seen</code> (just the latest data from
+  the weather app), <code>update_checked</code> (this phone's last check)
+  and every <code>backup_</code> key (they describe this phone's backups).</li>
+<li>Usage counts are included in the file, but left out of <code>backup_hash</code>, so opening apps alone
+  doesn't produce a new backup.</li>
+</ul>
+<p><code>Prefs.importJson</code> writes values back key by key with the same exclusions. A setting that isn't in
+the file keeps its current value, because the file only holds settings that had been changed.</p>
+<h3 id="automatic-backups">Automatic backups</h3>
+<p><code>AutoBackup</code> uses JobScheduler (<code>BackupJob</code>):</p>
+<ul>
+<li><strong>Daily / weekly:</strong> a periodic job.</li>
+<li><strong>When something changes:</strong> <code>WaterfallApp.backupWatcher</code> sees each change; if
+  <code>AutoBackup.worthBackingUp</code> (not usage, widgets or backup bookkeeping), it schedules a one-off
+  job two minutes later, at most 15. Rescheduling the same job id pushes it back, so a burst of
+  edits makes one backup.</li>
+</ul>
+<p>Files are named <code>waterfall-backup-yyyy-MM-dd_HHmmss.json</code>, so sorting by name sorts by age, and the
+oldest beyond <code>backup_keep</code> are deleted. They're created through the Storage Access Framework
+(<code>DocumentsContract</code>), which is why any folder works, including SD cards and cloud folders.</p>
+<h2 id="resetting">Resetting</h2>
+<p><code>Prefs.resetSettings</code> removes every key except <code>favorites</code>, <code>hidden</code>, <code>renames</code>, <code>widgets</code>, <code>usage</code>,
+<code>setup_done</code>, <code>pending_widget</code> and the <code>backup_</code> keys. Settings go back to their defaults; what the
+person built stays.</p>
+<h2 id="adding-something-to-store">Adding something to store</h2>
+<p>See <a href="Common-changes.html">Common changes</a>. In short: add a key constant in <code>Prefs</code>, read it with a default where it's
+used, and think about whether it belongs in backups. A value tied to this phone goes in
+<code>Prefs.deviceOnly</code>, the one rule that export, import and automatic backups all follow.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/How-data-is-stored.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

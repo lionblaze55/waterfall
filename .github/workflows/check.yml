@@ -24,7 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             default-jdk-headless aapt apksigner zipalign dalvik-exchange \
-            libandroid-23-java libandroid-json-java zip python3
+            libandroid-23-java libandroid-json-java zip python3 python3-markdown
 
       - name: Build, test and lint
         run: tools/check.sh

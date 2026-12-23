@@ -3,6 +3,14 @@
 All notable changes to Waterfall. Version numbers follow `versionName` (`versionCode` in
 brackets).
 
+## 1.9.1 (19): install updates in the app
+
+- Tapping Update now downloads the new version inside Waterfall and opens Android's installer,
+  instead of sending you to the browser. Android asks once to allow Waterfall to install apps, and
+  asks you to confirm every update.
+- This adds the permission to install apps. It is only used for Waterfall's own updates.
+- The website now has the wiki, the changelog and a download page.
+
 ## 1.9.0 (18): update checks
 
 - Waterfall can now tell you when a new version is out. Once a day it asks GitHub for the latest

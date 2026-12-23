@@ -40,11 +40,12 @@ public class UpdatesTest {
                 + "{\"name\":\"Waterfall-1.9.0.apk\",\"browser_download_url\":\"https://x/apk\"}]}";
         Updates.Release r = Updates.parse(json);
         check("version without the v", r.version, "1.9.0");
-        check("downloads the APK, not the checksum", r.download, "https://x/apk");
+        check("downloads the APK, not the checksum", r.apk, "https://x/apk");
         check("notes are plain text without the install lines", r.notes,
                 "Steadier alphabet.\n\n\u2022 Faster: icons load sooner.\n\u2022 Fixed 5m timers.");
         Updates.Release bare = Updates.parse("{\"tag_name\":\"v2.0\",\"html_url\":\"https://x/page\"}");
-        check("no APK: the release page", bare.download + " [" + bare.notes + "]", "https://x/page []");
+        check("no APK: the release page", bare.apk + " " + bare.page + " [" + bare.notes + "]",
+                "null https://x/page []");
 
         if (failures > 0) {
             System.out.println(failures + " FAILED");

@@ -1,0 +1,40 @@
+<!-- The Download page. site/pages.py fills in the version and its notes from CHANGELOG.md. -->
+<main class="doc doc-single">
+<h1>Download</h1>
+
+<div class="card release">
+<div class="release-head">
+<h2>Waterfall {{version}}</h2>
+<a class="button button-primary" id="apk" href="https://github.com/lionblaze55/waterfall/releases/latest">Download APK</a>
+</div>
+{{notes}}
+</div>
+
+<h2>Installing</h2>
+<ol>
+<li>Download the APK on your phone and open it.</li>
+<li>Android asks once if your browser may install apps. Allow it.</li>
+<li>Open Waterfall and tap <strong>Home screen</strong> to make it your launcher.</li>
+</ol>
+<p>You need Android 8.0 or newer. <a href="wiki/Getting-started.html">Getting started</a> covers the rest.</p>
+
+<h2>Updating</h2>
+<p>Waterfall checks GitHub once a day and tells you when there is a new version. Tap <strong>Update</strong> and it
+downloads and installs over the old one, keeping your setup. You can also check in Settings → Updates.</p>
+
+<h2>Earlier versions</h2>
+<p>Every version and its checksum is on <a href="https://github.com/lionblaze55/waterfall/releases">GitHub</a>.
+The <a href="changelog.html">changelog</a> lists what changed in each.</p>
+</main>
+
+<script>
+// Points the button straight at the newest APK. If GitHub can't be asked, it still opens the release page.
+fetch("https://api.github.com/repos/lionblaze55/waterfall/releases/latest")
+    .then(function (answer) { return answer.ok ? answer.json() : { assets: [] }; })
+    .then(function (release) {
+        release.assets.forEach(function (file) {
+            if (/\.apk$/.test(file.name)) document.getElementById("apk").href = file.browser_download_url;
+        });
+    })
+    .catch(function () {});
+</script>

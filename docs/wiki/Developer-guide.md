@@ -9,7 +9,7 @@ On Debian or Ubuntu:
 
 ```sh
 sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
-     libandroid-23-java libandroid-json-java zip python3
+     libandroid-23-java libandroid-json-java zip python3 python3-markdown
 git clone https://github.com/lionblaze55/waterfall.git
 cd waterfall
 tools/check.sh
@@ -40,7 +40,8 @@ use a second phone.
 ## The rules of the house
 
 - **No libraries, almost no network.** Only the Android framework, `org.json` and the Java
-  standard library. The one network request is `Updates` asking GitHub for the latest release.
+  standard library. The only network use is `Updates` asking GitHub for the latest
+  release and `UpdateInstaller` downloading it.
 - **Java 8, compiled against API 23.** Newer Android APIs are reached through reflection, guarded by
   an `SDK_INT` check and a `try`/`catch`, with a comment naming the real API.
 - **Views in code.** No layout XML. Screens are built in methods like `HomeActivity.buildUi`.
@@ -65,8 +66,8 @@ use a second phone.
 | `app/src/main/assets/arcticons/` | The built-in icon set, in a compact binary format |
 | `tests/` | Logic tests that run on a desktop JVM |
 | `tools/` | Build helpers: `check.sh`, `lint.py`, `bump_version.py`, the Arcticons converter |
-| `docs/index.html`, `docs/fonts/` | The website and its fonts, served by GitHub Pages. Generated: don't edit by hand |
-| `site/` | The website's sources: words in `src/index.html`, looks in `src/style.css`. `build.py` puts them together into `docs/index.html`; `site/README.md` says where to change what |
+| `docs/*.html`, `docs/wiki/*.html`, `docs/fonts/` | The website and its fonts, served by GitHub Pages. Generated: don't edit by hand |
+| `site/` | The website's sources: words in `src/index.html`, looks in `src/style.css`. `build.py` puts them together and turns the wiki and changelog into pages; `site/README.md` says where to change what |
 | `docs/wiki/` | This wiki |
 | `fastlane/` | Store listing text for F-Droid |
 

@@ -2,10 +2,11 @@
 # Waterfall Launcher
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Builds the website, docs/index.html (plus docs/favicon.svg), from the sources in site/src/.
+Builds the website into docs/: the front page from site/src/, and the wiki, changelog and download
+pages from the repo's Markdown (see pages.py).
 
-    python3 site/build.py            write docs/index.html
-    python3 site/build.py --check    fail if docs/index.html is out of date (tools/check.sh runs this)
+    python3 site/build.py            write the pages
+    python3 site/build.py --check    fail if any page is out of date (tools/check.sh runs this)
 
 Sources (see site/README.md):
   src/index.html       the page: words, sections, links. <phone> tags mark the phone mockups.
@@ -14,8 +15,8 @@ Sources (see site/README.md):
   src/icons.json       line icons for the mockups (48-unit SVG paths, Arcticons style).
   src/favicon.svg      the tab icon.
 
-This script only puts them together: it puts the stylesheet and fonts inside the page, so the site
-is one file, and draws each <phone> tag with phone() below, as plain HTML and CSS, so the page needs
+This script only puts them together: it puts the stylesheet and fonts inside the front page, so it
+loads in one go, and draws each <phone> tag with phone() below, as plain HTML and CSS, so the page needs
 no script and no images. Fonts are served from docs/fonts/ rather than a font service, so visiting
 the site sends nothing to a third party, in keeping with the app.
 """
@@ -25,6 +26,8 @@ import math
 import os
 import re
 import sys
+
+from pages import pages
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), 'docs', 'index.html')
@@ -344,15 +347,27 @@ page = page.replace(link, f'{preloads}\n<style>\n{font_faces}\n{read("style.css"
 page = page.replace('<body>', '<body>\n' + ''.join(sprite), 1)
 
 DOCS = os.path.dirname(OUT)
-outputs = {'index.html': page, 'favicon.svg': read('favicon.svg')}
+outputs = {
+    'index.html': page,
+    'favicon.svg': read('favicon.svg'),
+    'style.css': f'{font_faces}\n{read("style.css")}',
+    '.nojekyll': '',  # tells GitHub Pages to serve the files as they are
+}
+outputs.update(pages())
+# Pages whose Markdown was renamed or removed.
+stale = [f for f in os.listdir(os.path.join(DOCS, 'wiki')) if f.endswith('.html') and 'wiki/' + f not in outputs]
 if '--check' in sys.argv[1:]:
     for name, text in outputs.items():
         path = os.path.join(DOCS, name)
         if not os.path.exists(path) or open(path, encoding='utf-8').read() != text:
             sys.exit(f'docs/{name} is out of date: run python3 site/build.py')
+    if stale:
+        sys.exit(f'docs/wiki/{stale[0]} has no Markdown page any more: run python3 site/build.py')
     print('docs/ is up to date')
 else:
+    for name in stale:
+        os.remove(os.path.join(DOCS, 'wiki', name))
     for name, text in outputs.items():
         with open(os.path.join(DOCS, name), 'w', encoding='utf-8') as f:
             f.write(text)
-    print(f'wrote docs/index.html ({len(page):,} bytes) and docs/favicon.svg')
+    print(f'wrote {len(outputs)} files into docs/')

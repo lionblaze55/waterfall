@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings - Waterfall wiki</title>
+<meta name="description" content="Settings - Waterfall wiki">
+<meta property="og:title" content="Settings - Waterfall wiki">
+<meta property="og:description" content="Settings - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html" aria-current="page">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="settings">Settings</h1>
+<p>Open settings from the Waterfall icon in your app list, by long-pressing an empty part of the home
+screen and choosing <strong>Waterfall settings</strong>, or with a gesture set to "Waterfall settings".
+Defaults are shown in <strong>bold</strong>.</p>
+<h2 id="setup">Setup</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home screen</td>
+<td>Makes Waterfall your home app</td>
+</tr>
+<tr>
+<td>Notification access</td>
+<td>Allows notification previews, dots and media controls. See <a href="Getting-started.html">Getting started</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="look">Look</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Show app icons</td>
+<td><strong>On</strong>, off (names only; icons aren't loaded)</td>
+</tr>
+<tr>
+<td>Animation-free mode</td>
+<td><strong>Off</strong> (on by default on low-memory phones or when system animations are off)</td>
+</tr>
+<tr>
+<td>App list &amp; search</td>
+<td><strong>List</strong>, grid</td>
+</tr>
+<tr>
+<td>Grid columns</td>
+<td>3, <strong>4</strong>, 5 (grid only)</td>
+</tr>
+<tr>
+<td>Text colour</td>
+<td><strong>Match wallpaper</strong>, light text, dark text</td>
+</tr>
+<tr>
+<td>Wallpaper dim</td>
+<td>Off, 10%, <strong>20%</strong>, 30%, 40%, 50%, 60%, 75%</td>
+</tr>
+<tr>
+<td>Accent colour</td>
+<td><strong>Match wallpaper</strong> (Material You, Android 12+), water blue, teal, green, amber, coral, pink, violet, plain</td>
+</tr>
+<tr>
+<td>Font</td>
+<td><strong>Default</strong>, light, medium, condensed, serif, monospace</td>
+</tr>
+<tr>
+<td>Text size</td>
+<td>Small, <strong>medium</strong>, large</td>
+</tr>
+<tr>
+<td>Icon size</td>
+<td>Small, <strong>medium</strong>, large</td>
+</tr>
+<tr>
+<td>Icon style</td>
+<td><strong>Original</strong>, greyscale, themed outlines (Android 13+)</td>
+</tr>
+<tr>
+<td>Icon pack</td>
+<td><strong>None</strong>, Arcticons (built in), or any installed pack. See <a href="Icons.html">Icons</a></td>
+</tr>
+<tr>
+<td>Draw missing icons</td>
+<td><strong>On</strong> (Arcticons only)</td>
+</tr>
+<tr>
+<td>Left-handed layout</td>
+<td><strong>Off</strong>. Puts the alphabet on the left and aligns the list right</td>
+</tr>
+<tr>
+<td>Wallpaper</td>
+<td>Opens the wallpaper picker</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="home-screen">Home screen</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clock</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Clock app</td>
+<td>Which app the clock and alarm open; asked the first time if several are installed</td>
+</tr>
+<tr>
+<td>Weather from your weather app</td>
+<td>Shows when weather last arrived and from which app, or that a message arrived but couldn't be read; tap for how to turn on sharing in Breezy Weather, Weather Master or QuickWeather</td>
+</tr>
+<tr>
+<td>Show weather</td>
+<td><strong>On</strong>; nothing shows until your weather app has shared weather</td>
+</tr>
+<tr>
+<td>Temperature unit</td>
+<td>°F or °C; until you pick one, your region's unit</td>
+</tr>
+<tr>
+<td>Air quality index</td>
+<td><strong>Off</strong>; adds the air quality after the temperature when your weather app sends it (Breezy Weather does)</td>
+</tr>
+<tr>
+<td>Weather app</td>
+<td>Tapping the weather opens the app it comes from. When Android doesn't say which app sent it, the weather app you have installed opens, or this one if you have several (asked on the first tap)</td>
+</tr>
+<tr>
+<td>Date</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Battery level</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Next alarm</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Next calendar event</td>
+<td><strong>Off</strong>; asks for calendar permission when switched on</td>
+</tr>
+<tr>
+<td>Notification previews</td>
+<td><strong>On</strong>; when off, favorites only show a dot</td>
+</tr>
+<tr>
+<td>Media controls</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Reset home layout</td>
+<td>Puts the built-in blocks back at the top in their usual order, widgets after them</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="search">Search</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web search</td>
+<td><strong>Default web search</strong> (your browser's). Or DuckDuckGo, Startpage, Brave Search, Ecosia, Google, Bing, Wikipedia, YouTube, Maps, F-Droid, app store</td>
+</tr>
+<tr>
+<td>Search shortcuts</td>
+<td>Shows the dot shortcuts. See <a href="Search.html">Search</a></td>
+</tr>
+<tr>
+<td>Quick answers</td>
+<td><strong>On</strong>: calculator and timers</td>
+</tr>
+<tr>
+<td>Settings pages</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Rank by usage</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Clear usage history</td>
+<td>Forgets which apps you open most</td>
+</tr>
+<tr>
+<td>Find hidden apps in search</td>
+<td><strong>Off</strong></td>
+</tr>
+<tr>
+<td>Hide keyboard when scrolling</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Open single search result</td>
+<td><strong>Off</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="gestures">Gestures</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Swipe up</td>
+<td><strong>Search</strong></td>
+</tr>
+<tr>
+<td>Swipe down</td>
+<td><strong>Notifications</strong></td>
+</tr>
+<tr>
+<td>Double-tap empty space</td>
+<td><strong>Lock screen</strong> on Android 9+, otherwise <strong>nothing</strong></td>
+</tr>
+<tr>
+<td>Two-finger swipe down</td>
+<td><strong>Quick settings</strong></td>
+</tr>
+<tr>
+<td>Two-finger swipe up</td>
+<td><strong>Nothing</strong></td>
+</tr>
+<tr>
+<td>Screen lock service</td>
+<td>Opens accessibility settings to turn on the service the lock gesture needs</td>
+</tr>
+<tr>
+<td>Alphabet strip</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Vibration feedback</td>
+<td><strong>On</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each gesture can be: search, all apps, notifications, quick settings, lock screen, Waterfall
+settings or nothing.</p>
+<h2 id="apps">Apps</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hidden apps</td>
+<td>Choose which apps leave the app list</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="backup">Backup</h2>
+<p>See <a href="Backups.html">Backups</a>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backup folder</td>
+<td><strong>Not set</strong></td>
+</tr>
+<tr>
+<td>Automatic backups</td>
+<td><strong>Off</strong>, when something changes, daily, weekly</td>
+</tr>
+<tr>
+<td>Backups to keep</td>
+<td>Last 3, <strong>last 5</strong>, last 10, last 30, all</td>
+</tr>
+<tr>
+<td>Back up now</td>
+<td>Writes a backup to the folder immediately</td>
+</tr>
+<tr>
+<td>Restore from backup folder</td>
+<td>Lists the saved backups</td>
+</tr>
+<tr>
+<td>Export settings / Import settings</td>
+<td>Save to, or restore from, a file you choose</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="reset">Reset</h2>
+<p><strong>Reset settings</strong> returns every option on this screen to its default and the home layout to its
+usual order. It keeps your favorites and folders, hidden and renamed apps, widgets, usage
+history, and backup folder and schedule.</p>
+<p><strong>Restart Waterfall</strong> stops Waterfall and starts it again from scratch, for when something seems
+stuck. Nothing is lost.</p>
+<h2 id="updates">Updates</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check for updates</td>
+<td>Asks GitHub for the newest release. Shows its notes with an Update button, or says you have the latest version</td>
+</tr>
+<tr>
+<td>Update popup</td>
+<td><strong>On</strong>. Checks once a day and, if a new version is out, shows its notes on the home screen with Update (downloads and installs it), Later (asks again the next day) and Don't show again. "Don't show again" turns this off. When off, Waterfall only checks when you tap Check for updates</td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Settings.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

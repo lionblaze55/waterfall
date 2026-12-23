@@ -111,7 +111,7 @@ See [[Backups]] and [[Getting started]].
 
 | Feature | What it does |
 | --- | --- |
-| Update popup | Once a day Waterfall asks GitHub whether a new version is out. If there is, it shows the release notes with a button to download it. "Don't show again" turns the popup off |
+| Update popup | Once a day Waterfall asks GitHub whether a new version is out. If there is, it shows the release notes with an Update button that downloads it and opens Android's installer. The first time, Android asks you to allow Waterfall to install apps. "Don't show again" turns the popup off |
 | Check for updates | Settings → Updates checks by hand at any time |
 
 ## Privacy

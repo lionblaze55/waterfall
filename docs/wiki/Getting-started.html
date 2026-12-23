@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started - Waterfall wiki</title>
+<meta name="description" content="Getting started - Waterfall wiki">
+<meta property="og:title" content="Getting started - Waterfall wiki">
+<meta property="og:description" content="Getting started - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>Using Waterfall</strong></p>
+<ul>
+<li><a href="Getting-started.html" aria-current="page">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p><strong>About</strong></p>
+<ul>
+<li><a href="Privacy.html">Privacy</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+</ul>
+<p><strong>Developers</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul></nav>
+<main class="doc"><h1 id="getting-started">Getting started</h1>
+<h2 id="install">Install</h2>
+<p>Waterfall needs Android 8.0 or newer.</p>
+<ol>
+<li>Install the APK (from the project's release page or F-Droid).</li>
+<li>Open <strong>Waterfall</strong> from your app list. This opens Waterfall's settings.</li>
+<li>Tap <strong>Home screen</strong> at the top and choose Waterfall as your home app.</li>
+</ol>
+<p>Press the home button: you are now on Waterfall. On the first start it fills your favorites with
+your phone, messages, browser, camera, gallery and settings apps (those it finds) and shows a
+short welcome card.</p>
+<h2 id="optional-permissions">Optional permissions</h2>
+<p>Waterfall works without any of these. Each one switches on extra features.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Turns on</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Notification access</td>
+<td>Notification previews under favorites, dots on apps, media controls</td>
+<td>Settings → Setup → Notification access</td>
+</tr>
+<tr>
+<td>Screen lock service</td>
+<td>The "Lock screen" gesture (double-tap to lock is the default where supported)</td>
+<td>Settings → Gestures → Screen lock service</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td>The next calendar event in the header</td>
+<td>Settings → Home screen → Next calendar event</td>
+</tr>
+</tbody>
+</table></div>
+<p>Waterfall only uses these on your phone and never sends any of it anywhere. It only goes online
+to check GitHub for updates.</p>
+<h3 id="restricted-setting-on-android-13-and-newer">"Restricted setting" on Android 13 and newer</h3>
+<p>If you installed Waterfall from an APK file rather than an app store, Android greys out the
+notification access and accessibility switches with a "Restricted setting" message. To allow
+them:</p>
+<ol>
+<li>Open Android <strong>Settings → Apps → Waterfall</strong>.</li>
+<li>Tap the <strong>⋮</strong> menu in the top corner and choose <strong>Allow restricted settings</strong>.</li>
+<li>Go back and turn the switch on.</li>
+</ol>
+<h2 id="going-back-to-your-old-launcher">Going back to your old launcher</h2>
+<p>Open Android <strong>Settings → Apps → Default apps → Home app</strong> and pick another launcher. Your
+Waterfall favorites and settings stay in place if you switch back later.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Getting-started.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

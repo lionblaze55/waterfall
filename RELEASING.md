@@ -39,7 +39,8 @@ tools/check.sh --release
 ```
 
 This builds the APK, runs the tests and the lint checks, and confirms that the version numbers and
-both changelogs agree. It fails while the placeholder text from step 1 is still there.
+both changelogs agree. Run `python3 site/build.py` first, so the website's changelog and download
+pages have the new notes. It fails while the placeholder text from step 1 is still there.
 
 ## 4. Test on a real phone
 

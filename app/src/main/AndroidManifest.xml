@@ -20,8 +20,10 @@
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- Optional, asked for only when "Next calendar event" is switched on. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <!-- Only for checking GitHub for a newer version (Updates.java). -->
+    <!-- Only for updates from GitHub: checking for one (Updates.java), and downloading and
+         installing it when asked to (UpdateInstaller.java). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
         <intent>
@@ -105,6 +107,11 @@
                 <action android:name="nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER" />
             </intent-filter>
         </receiver>
+
+        <!-- Told by Android how installing an update is going. -->
+        <receiver
+            android:name=".UpdateInstaller"
+            android:exported="false" />
 
         <!-- Automatic backups into the folder you pick. -->
         <service

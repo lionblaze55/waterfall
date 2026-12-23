@@ -112,5 +112,5 @@ stuck. Nothing is lost.
 
 | Setting | Options |
 | --- | --- |
-| Check for updates | Asks GitHub for the newest release. Shows its notes with a Download button, or says you have the latest version |
-| Update popup | **On**. Checks once a day and, if a new version is out, shows its notes on the home screen with Download, Later (asks again the next day) and Don't show again. "Don't show again" turns this off. When off, Waterfall only checks when you tap Check for updates |
+| Check for updates | Asks GitHub for the newest release. Shows its notes with an Update button, or says you have the latest version |
+| Update popup | **On**. Checks once a day and, if a new version is out, shows its notes on the home screen with Update (downloads and installs it), Later (asks again the next day) and Don't show again. "Don't show again" turns this off. When off, Waterfall only checks when you tap Check for updates |
