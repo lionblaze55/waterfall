@@ -5,92 +5,52 @@
 package app.waterfall.launcher;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.TypedArray;
 import android.net.Uri;
-import android.os.Bundle;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Switch;
-import android.widget.TextView;
+import android.provider.Settings;
+import android.text.format.DateUtils;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
-/** Waterfall's settings. Built in code so the project carries no layout XML. */
-public class SettingsActivity extends Activity {
+/**
+ * Waterfall's settings: what is on the screen, one method per section. How a row looks and works is
+ * in {@link SettingsList}.
+ *
+ * <p>To add a setting: a key in {@link Prefs}, then a toggle(), choice() or intChoice() line in the
+ * right section here, then read it where it applies (see ARCHITECTURE.md, "Rebuild or refresh").
+ */
+public class SettingsActivity extends SettingsList {
     private static final int REQ_EXPORT = 21, REQ_IMPORT = 22, REQ_CALENDAR = 23, REQ_BACKUP_DIR = 24;
 
-    private WaterfallApp app;
-    private Prefs prefs;
-    private ScrollView scroll;
-    private LinearLayout col;
-    private int textPrimary, textSecondary, accent;
-
     @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        app = (WaterfallApp) getApplication();
-        prefs = app.prefs;
-        setTitle("Waterfall settings");
-        textPrimary = attrColor(android.R.attr.textColorPrimary, 0xFF202020);
-        textSecondary = attrColor(android.R.attr.textColorSecondary, 0xFF707070);
-        accent = attrColor(android.R.attr.colorAccent, 0xFF2A7FB8);
-        scroll = new ScrollView(this);
-        col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(col, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(scroll);
+    void addSections() {
+        setupSection();
+        lookSection();
+        homeScreenSection();
+        searchSection();
+        gesturesSection();
+        appsSection();
+        backupSection();
+        resetSection();
+        updatesSection();
+        aboutSection();
+        creditsSection();
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        build();
-    }
+    // ---- sections, top to bottom ---------------------------------------------------------------
 
-    /** A colour from the current theme, so settings match light and dark mode. */
-    private int attrColor(int attr, int fallback) {
-        try {
-            TypedArray a = obtainStyledAttributes(new int[]{attr});
-            int c = a.getColor(0, fallback);
-            a.recycle();
-            return c;
-        } catch (Throwable t) {
-            return fallback;
-        }
-    }
-
-    // ---- list building ---------------------------------------------------------------------------
-
-    /**
-     * Rebuilds the whole settings list from the stored values, keeping the scroll position. Called
-     * on resume and after each change.
-     */
-    private void build() {
-        // The whole screen is rebuilt from the stored values after every change, which keeps each
-        // row's summary text correct with no bookkeeping. It is fast enough because rows are plain
-        // views. The scroll position is kept so the screen doesn't jump. Sections, top to bottom:
-        // Setup, Look, Home screen, Search, Gestures, Apps, Backup, Reset, Updates, About, Credits.
-        // To add a setting: a key in Prefs, then a toggle(), choice() or intChoice() line in the right
-        // section here, then read it where it applies (see ARCHITECTURE.md, "Rebuild or refresh").
-        int y = scroll.getScrollY();
-        col.removeAllViews();
-        col.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 32));
-
+    /** Making Waterfall the home screen, and notification access. */
+    private void setupSection() {
         section("Setup");
         boolean isDefault = FirstRun.isDefaultHome(this);
         row("Home screen", isDefault ? "Waterfall is your home screen" : "Tap to make Waterfall your home screen",
@@ -99,9 +59,11 @@ public class SettingsActivity extends Activity {
                         ? "On — previews and media controls can appear on the home screen"
                         : "Off — needed for notification previews and media controls. Nothing leaves your phone.",
                 () -> FirstRun.openNotificationAccess(this));
+    }
 
+    /** Colours, text, icons and layout. */
+    private void lookSection() {
         section("Look");
-        WaterfallApp wa = app;
         switchRow("Show app icons", prefs.b(Prefs.HIDE_ICONS, false)
                         ? "Off \u2014 text only. Icons are not even loaded, which saves memory."
                         : "On", !prefs.b(Prefs.HIDE_ICONS, false), on -> {
@@ -110,8 +72,8 @@ public class SettingsActivity extends Activity {
                 });
         switchRow("Animation-free mode", "No animations, ripples, shadows or alphabet wave, and a smaller "
                         + "icon cache. Best for older or low-end phones."
-                        + (wa.liteByDefault() ? " On by default on this phone." : ""),
-                wa.lite(), on -> prefs.put(Prefs.LITE, on));
+                        + (app.liteByDefault() ? " On by default on this phone." : ""),
+                app.lite(), on -> prefs.put(Prefs.LITE, on));
         choice(Prefs.DRAWER_LAYOUT, "list", "App list & search", new String[]{"List", "Grid"},
                 new String[]{"list", "grid"});
         if ("grid".equals(prefs.s(Prefs.DRAWER_LAYOUT, "list"))) {
@@ -133,14 +95,13 @@ public class SettingsActivity extends Activity {
                 new String[]{IconCache.STYLE_ORIGINAL, IconCache.STYLE_GRAY, IconCache.STYLE_THEMED});
         iconPackRow();
         toggle(Prefs.MIRROR, false, "Left-handed layout", "Put the alphabet on the left and align the list right");
-        row("Wallpaper", "Choose a wallpaper", () -> {
-            try {
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper"));
-            } catch (Throwable t) {
-                Ui.toast(this, "No wallpaper picker found");
-            }
-        });
+        row("Wallpaper", "Choose a wallpaper", () -> open(
+                Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper"),
+                "No wallpaper picker found"));
+    }
 
+    /** The blocks above the favorites: clock, weather, date, battery, alarm, event and media controls. */
+    private void homeScreenSection() {
         section("Home screen");
         toggle(Prefs.SHOW_CLOCK, true, "Clock", null);
         clockAppRow();
@@ -162,25 +123,17 @@ public class SettingsActivity extends Activity {
         toggle(Prefs.MEDIA, true, "Media controls",
                 "While something plays, show the track with play, skip, like and save on the home screen");
         row("Reset home layout", "Put the clock, date, glance row, media controls and widgets back in "
-                + "their default order. Long-press any of them on the home screen to move it.", () -> {
-            new AlertDialog.Builder(this).setTitle("Reset home layout?")
-                    .setMessage("The built-in blocks go back to the top in their usual order, followed by "
-                            + "your widgets in the order you added them. Nothing is removed.")
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton("Reset", (d, which) -> {
-                        prefs.resetLayout();
-                        Ui.toast(this, "Home layout reset");
-                    }).show();
-        });
+                + "their default order. Long-press any of them on the home screen to move it.",
+                this::confirmResetLayout);
+    }
 
+    /** Search engine, quick answers and how results behave. */
+    private void searchSection() {
         section("Search");
         choice(Prefs.SEARCH_ENGINE, "system", "Web search", SearchExtras.engineLabels(), SearchExtras.engineIds());
-        row("Search shortcuts", "Start a search with a dot to pick the engine. Tap to see the list.", () -> {
-            new AlertDialog.Builder(this).setTitle("Search shortcuts")
-                    .setMessage(SearchExtras.dotHelp()
-                            + "\n\nExample: \u201c.w waterfall\u201d searches Wikipedia.")
-                    .setPositiveButton(android.R.string.ok, null).show();
-        });
+        row("Search shortcuts", "Start a search with a dot to pick the engine. Tap to see the list.", () ->
+                message("Search shortcuts", SearchExtras.dotHelp()
+                        + "\n\nExample: \u201c.w waterfall\u201d searches Wikipedia."));
         toggle(Prefs.SEARCH_CALC, true, "Quick answers",
                 "Calculator (12*3, 80+15%) and timers (5m, 1h 30m)");
         toggle(Prefs.SEARCH_SETTINGS, true, "Settings pages", "Find Wi-Fi, Bluetooth, Display and more by name");
@@ -196,7 +149,10 @@ public class SettingsActivity extends Activity {
                 "Scrolling the search results puts the keyboard away; tap the search box to bring it back");
         toggle(Prefs.AUTO_LAUNCH, false, "Open single search result",
                 "Launch an app as soon as it is the only match");
+    }
 
+    /** What swipes and taps do, the alphabet strip and vibration. */
+    private void gesturesSection() {
         section("Gestures");
         choice(Prefs.SWIPE_UP, "search", "Swipe up", HomeActions.ACTION_LABELS, HomeActions.ACTION_IDS);
         choice(Prefs.SWIPE_DOWN, "notifications", "Swipe down", HomeActions.ACTION_LABELS, HomeActions.ACTION_IDS);
@@ -210,36 +166,27 @@ public class SettingsActivity extends Activity {
                             ? "On \u2014 \u201cLock screen\u201d gestures work"
                             : "Off \u2014 needed for \u201cLock screen\u201d gestures. "
                                     + "Tap to open accessibility settings.",
-                    () -> {
-                        try {
-                            startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                        } catch (Throwable t) {
-                            Ui.toast(this, "Couldn\u2019t open accessibility settings");
-                        }
-                    });
+                    () -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                            "Couldn\u2019t open accessibility settings"));
         }
         toggle(Prefs.ALPHABET, true, "Alphabet strip", "Slide along the screen edge to jump through your apps");
         toggle(Prefs.HAPTICS, true, "Vibration feedback", null);
+    }
 
+    /** Hidden apps. */
+    private void appsSection() {
         section("Apps");
         row("Hidden apps", (prefs.hidden.isEmpty() ? "None" : prefs.hidden.size() + " hidden")
-                + ". Hidden apps leave the app list; favorites you hide stay on the home screen.", () -> {
-            pickHidden();
-        });
+                + ". Hidden apps leave the app list; favorites you hide stay on the home screen.",
+                this::pickHidden);
+    }
 
+    /** Automatic backups to a folder, and saving or loading a single file. */
+    private void backupSection() {
         section("Backup");
-        android.net.Uri backupDir = AutoBackup.folder(prefs);
+        Uri backupDir = AutoBackup.folder(prefs);
         row("Backup folder", backupDir == null ? "Not set \u2014 tap to choose a folder"
-                : AutoBackup.folderLabel(backupDir), () -> {
-            try {
-                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                startActivityForResult(i, REQ_BACKUP_DIR);
-            } catch (Throwable t) {
-                Ui.toast(this, "No folder picker found");
-            }
-        });
+                : AutoBackup.folderLabel(backupDir), this::pickBackupFolder);
         if (backupDir != null) {
             choice(Prefs.BACKUP_FREQ, "off", "Automatic backups", AutoBackup.FREQ_LABELS, AutoBackup.FREQ_IDS);
             intChoice(Prefs.BACKUP_KEEP, 5, "Backups to keep",
@@ -247,65 +194,59 @@ public class SettingsActivity extends Activity {
             String err = prefs.s(Prefs.BACKUP_ERROR, "");
             long last = prefs.l(Prefs.BACKUP_LAST, 0);
             String status = err.length() > 0 ? err : (last == 0 ? "No backup yet"
-                    : "Last backup " + android.text.format.DateUtils.getRelativeTimeSpanString(last,
-                    System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS));
-            row("Back up now", status, () -> backupNow());
-            row("Restore from backup folder", "Pick one of the saved backups", () -> restoreFromFolder());
+                    : "Last backup " + DateUtils.getRelativeTimeSpanString(last,
+                    System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
+            row("Back up now", status, this::backupNow);
+            row("Restore from backup folder", "Pick one of the saved backups", this::restoreFromFolder);
         }
-        row("Export settings", "Save favorites, folders and settings to a file", () -> {
-            try {
-                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("application/json");
-                i.putExtra(Intent.EXTRA_TITLE, "waterfall-backup.json");
-                startActivityForResult(i, REQ_EXPORT);
-            } catch (Throwable t) {
-                Ui.toast(this, "No file picker found");
-            }
-        });
-        row("Import settings", "Restore from a Waterfall backup file", () -> {
-            try {
-                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                startActivityForResult(i, REQ_IMPORT);
-            } catch (Throwable t) {
-                Ui.toast(this, "No file picker found");
-            }
-        });
+        row("Export settings", "Save favorites, folders and settings to a file", this::pickExportFile);
+        row("Import settings", "Restore from a Waterfall backup file", this::pickImportFile);
+    }
 
+    /** Back to the defaults, and starting Waterfall again. */
+    private void resetSection() {
         section("Reset");
         row("Reset settings", "Return every option on this screen to its default. Your favorites, folders, "
-                + "hidden and renamed apps, widgets and backups are kept.", () -> {
-            new AlertDialog.Builder(this).setTitle("Reset all settings?")
-                    .setMessage("Look, home screen, search and gesture options and the home layout go back to "
-                            + "their defaults.\n\nKept: favorites and folders, hidden and renamed apps, "
-                            + "widgets, usage history, and your backup folder and schedule.")
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton("Reset", (d, which) -> {
-                        prefs.resetSettings();
-                        app.icons.clear();
-                        app.apps.reload();
-                        Ui.toast(this, "Settings reset");
-                        build();
-                    }).show();
-        });
-
+                + "hidden and renamed apps, widgets and backups are kept.", this::confirmResetSettings);
         row("Restart Waterfall", "Stop and start Waterfall again, for when something seems stuck. Nothing "
-                + "is lost.", () -> app.restart());
+                + "is lost.", app::restart);
+    }
 
+    /** Checking by hand, and the switch for the popup on the home screen (see {@link Updates}). */
+    private void updatesSection() {
         section("Updates");
-        updateRows();
+        long checked = prefs.sp.getLong(Prefs.UPDATE_CHECKED, 0);
+        String status = checked == 0 ? "Asks GitHub for the newest release"
+                : "Last checked " + ago(checked, System.currentTimeMillis());
+        row("Check for updates", status, () -> {
+            Toast.makeText(this, "Checking\u2026", Toast.LENGTH_SHORT).show();
+            Updates.check(app, (latest, error) -> {
+                // Gone, or replaced after a rotation: a dialog here would crash.
+                if (isFinishing() || isDestroyed()) return;
+                build(); // refreshes "Last checked"
+                String current = Updates.appVersion(app);
+                if (latest != null && Updates.newer(latest.version, current)) {
+                    Updates.show(this, latest, false);
+                } else {
+                    message("Updates", error != null ? error
+                            : "You have the latest version (" + current + ").");
+                }
+            });
+        });
+        toggle(Prefs.UPDATE_POPUP, true, "Update popup",
+                "Check once a day and show what's new when an update is out. When off, Waterfall only "
+                        + "checks when you tap Check for updates.");
+    }
 
+    /** The version and licence. */
+    private void aboutSection() {
         section("About");
-        String version = "";
-        try {
-            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Throwable ignored) {
-        }
-        row("Waterfall " + version, "Free software under the GNU GPL version 3. No ads and no tracking. "
+        row("Waterfall " + Updates.appVersion(app), "Free software under the GNU GPL version 3. No ads and no tracking. "
                 + "The internet is only used for updates.", null);
+    }
 
+    /** The projects Waterfall builds on. */
+    private void creditsSection() {
         section("Credits");
         link("KISS Launcher", "Search, calculator and icon pack code. GPLv3+, Neamar and contributors.",
                 "https://github.com/Neamar/KISS");
@@ -313,145 +254,9 @@ public class SettingsActivity extends Activity {
                 + "Paul Scheduikat and contributors.", "https://github.com/luantak/fokuslauncher");
         link("Arcticons", "The built-in line icons. CC BY-SA 4.0, Arcticons-Team and contributors.",
                 "https://github.com/Arcticons-Team/Arcticons");
-
-        scroll.post(() -> scroll.scrollTo(0, y));
     }
 
-    /** A row that opens a web page in the browser. */
-    private void link(String title, String summary, String url) {
-        row(title, summary, () -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            } catch (Throwable t) {
-                Ui.toast(this, "No browser found");
-            }
-        });
-    }
-
-    /** A coloured section heading. */
-    private void section(String title) {
-        TextView tv = new TextView(this);
-        tv.setText(title);
-        tv.setTextSize(13.5f);
-        tv.setTextColor(accent);
-        tv.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        tv.setPadding(Ui.dp(this, 20), Ui.dp(this, 22), Ui.dp(this, 20), Ui.dp(this, 6));
-        col.addView(tv);
-    }
-
-    /** A row with a title and an optional grey summary line; the other row helpers build on it. */
-    private LinearLayout baseRow(String title, String summary) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(Ui.dp(this, 60));
-        row.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 10));
-        LinearLayout text = new LinearLayout(this);
-        text.setOrientation(LinearLayout.VERTICAL);
-        TextView t = new TextView(this);
-        t.setText(title);
-        t.setTextSize(16.5f);
-        t.setTextColor(textPrimary);
-        text.addView(t);
-        if (summary != null && summary.length() > 0) {
-            TextView s = new TextView(this);
-            s.setText(summary);
-            s.setTextSize(13.5f);
-            s.setTextColor(textSecondary);
-            s.setPadding(0, Ui.dp(this, 2), 0, 0);
-            text.addView(s);
-        }
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        col.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
-    }
-
-    /** Gives a row the theme's standard pressed highlight. */
-    private void makeClickable(View row) {
-        TypedValue tv = new TypedValue();
-        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true) && tv.resourceId != 0) {
-            row.setBackgroundResource(tv.resourceId);
-        }
-    }
-
-    /** A plain row; with a null action it is just text. */
-    private void row(String title, String summary, Runnable action) {
-        LinearLayout row = baseRow(title, summary);
-        if (action == null) return;
-        makeClickable(row);
-        row.setOnClickListener(v -> action.run());
-    }
-
-    /** Receives a switch's new state. */
-    private interface Toggle {
-        void set(boolean on);
-    }
-
-    /** A row with a switch; tapping anywhere on the row flips it. */
-    private void switchRow(String title, String summary, boolean checked, Toggle toggle) {
-        LinearLayout row = baseRow(title, summary);
-        Switch sw = new Switch(this);
-        sw.setChecked(checked);
-        sw.setClickable(false);
-        sw.setFocusable(false);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = Ui.dp(this, 16);
-        row.addView(sw, lp);
-        makeClickable(row);
-        row.setOnClickListener(v -> {
-            boolean on = !sw.isChecked();
-            sw.setChecked(on);
-            toggle.set(on);
-        });
-    }
-
-    /** A switch row bound directly to a boolean setting. */
-    private void toggle(String key, boolean def, String title, String summary) {
-        switchRow(title, summary, prefs.b(key, def), on -> prefs.put(key, on));
-    }
-
-    /**
-     * A row showing the current choice; tapping opens a single-choice list. {@code labels} and
-     * {@code values} match by position.
-     */
-    private void choice(String key, String def, String title, String[] labels,
-                        String[] values) {
-        String cur = prefs.s(key, def);
-        int idx = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(cur)) idx = i;
-        }
-        int current = idx;
-        row(title, labels[idx], () -> {
-            new AlertDialog.Builder(this).setTitle(title)
-                    .setSingleChoiceItems(labels, current, (dialog, which) -> {
-                        prefs.put(key, values[which]);
-                        dialog.dismiss();
-                        build();
-                    }).setNegativeButton(android.R.string.cancel, null).show();
-        });
-    }
-
-    /** Like {@link #choice}, for whole-number settings. */
-    private void intChoice(String key, int def, String title, String[] labels,
-                           int[] values) {
-        int cur = prefs.i(key, def);
-        int idx = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (values[i] == cur) idx = i;
-        }
-        int current = idx;
-        row(title, labels[idx], () -> {
-            new AlertDialog.Builder(this).setTitle(title)
-                    .setSingleChoiceItems(labels, current, (dialog, which) -> {
-                        prefs.put(key, values[which]);
-                        dialog.dismiss();
-                        build();
-                    }).setNegativeButton(android.R.string.cancel, null).show();
-        });
-    }
+    // ---- longer rows ------------------------------------------------------------------------------
 
     /**
      * Icon pack: none, built-in Arcticons, or any installed pack; with Arcticons, a switch for
@@ -491,6 +296,31 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /** Weather beside the clock: status and setup help, the switch, unit, air quality and app. */
+    private void weatherRows() {
+        Weather.Reading r = Weather.Reading.fromJson(prefs.s(Prefs.WEATHER, ""));
+        Weather.Seen seen = Weather.Seen.fromJson(prefs.s(Prefs.WEATHER_SEEN, ""));
+        long now = System.currentTimeMillis();
+        String status;
+        if (seen != null && !seen.ok && (r == null || r.at < seen.at)) {
+            status = "A weather message arrived " + ago(seen.at, now) + appName(seen.from)
+                    + " but couldn\u2019t be read \u2014 tap for help";
+        } else if (r != null) {
+            status = "Last update " + ago(r.at, now) + appName(r.from) + " \u2014 tap for help";
+        } else {
+            status = "Nothing received yet. Weather apps send it on their next background update "
+                    + "\u2014 tap for how to turn it on";
+        }
+        row("Weather from your weather app", status, () -> message("Weather", WEATHER_HELP));
+        toggle(Prefs.SHOW_WEATHER, true, "Show weather", "The temperature and conditions, beside the clock");
+        // Until a unit is picked, the row shows the region's.
+        choice(Prefs.TEMP_UNIT, Weather.fahrenheit("") ? "f" : "c", "Temperature unit",
+                new String[]{"Fahrenheit (\u00b0F)", "Celsius (\u00b0C)"}, new String[]{"f", "c"});
+        toggle(Prefs.SHOW_AQI, false, "Air quality index",
+                "Show the air quality next to the temperature when your weather app sends it");
+        weatherAppRow();
+    }
+
     /** How weather gets here, shown by the weather status row. */
     static final String WEATHER_HELP = "Waterfall doesn't fetch the weather itself: it shows the weather your own "
             + "weather app shares, in the format the Gadgetbridge smartwatch app uses. Turn sharing on in "
@@ -507,70 +337,10 @@ public class SettingsActivity extends Activity {
             + "arrived. Waterfall keeps only the temperature, the "
             + "condition and the air quality; the place name and coordinates in the message are ignored.";
 
-    /** Weather beside the clock: status and setup help, the switch, unit, air quality and app. */
-    private void weatherRows() {
-        Weather.Reading r = Weather.Reading.fromJson(prefs.s(Prefs.WEATHER, ""));
-        Weather.Seen seen = Weather.Seen.fromJson(prefs.s(Prefs.WEATHER_SEEN, ""));
-        long now = System.currentTimeMillis();
-        String status;
-        if (seen != null && !seen.ok && (r == null || r.at < seen.at)) {
-            status = "A weather message arrived " + ago(seen.at, now) + appName(seen.from)
-                    + " but couldn\u2019t be read \u2014 tap for help";
-        } else if (r != null) {
-            status = "Last update " + ago(r.at, now) + appName(r.from) + " \u2014 tap for help";
-        } else {
-            status = "Nothing received yet. Weather apps send it on their next background update "
-                    + "\u2014 tap for how to turn it on";
-        }
-        row("Weather from your weather app", status, () -> {
-            new AlertDialog.Builder(this).setTitle("Weather")
-                    .setMessage(WEATHER_HELP)
-                    .setPositiveButton(android.R.string.ok, null).show();
-        });
-        toggle(Prefs.SHOW_WEATHER, true, "Show weather", "The temperature and conditions, beside the clock");
-        // Until a unit is picked, the row shows the region's.
-        choice(Prefs.TEMP_UNIT, Weather.fahrenheit("") ? "f" : "c", "Temperature unit",
-                new String[]{"Fahrenheit (\u00b0F)", "Celsius (\u00b0C)"}, new String[]{"f", "c"});
-        toggle(Prefs.SHOW_AQI, false, "Air quality index",
-                "Show the air quality next to the temperature when your weather app sends it");
-        weatherAppRow();
-    }
-
-    /**
-     * The Updates section: check by hand (shows the new version's notes, or says this is the
-     * latest), and the switch for the popup on the home screen. See {@link Updates}.
-     */
-    private void updateRows() {
-        long checked = prefs.sp.getLong(Prefs.UPDATE_CHECKED, 0);
-        String status = checked == 0 ? "Asks GitHub for the newest release"
-                : "Last checked " + ago(checked, System.currentTimeMillis());
-        row("Check for updates", status, () -> {
-            Toast.makeText(this, "Checking\u2026", Toast.LENGTH_SHORT).show();
-            Updates.check(app, (latest, error) -> {
-                // Gone, or replaced after a rotation: a dialog here would crash.
-                if (isFinishing() || isDestroyed()) return;
-                build(); // refreshes "Last checked"
-                String current = Updates.appVersion(app);
-                if (latest != null && Updates.newer(latest.version, current)) {
-                    Updates.show(this, latest, false);
-                } else {
-                    String message = error != null ? error
-                            : "You have the latest version (" + current + ").";
-                    new AlertDialog.Builder(this).setTitle("Updates")
-                            .setMessage(message)
-                            .setPositiveButton(android.R.string.ok, null).show();
-                }
-            });
-        });
-        toggle(Prefs.UPDATE_POPUP, true, "Update popup",
-                "Check once a day and show what's new when an update is out. When off, Waterfall only "
-                        + "checks when you tap Check for updates.");
-    }
-
     /** "5 minutes ago", for status lines. */
     private static String ago(long t, long now) {
-        return android.text.format.DateUtils.getRelativeTimeSpanString(t, now,
-                android.text.format.DateUtils.MINUTE_IN_MILLIS).toString().toLowerCase(java.util.Locale.getDefault());
+        return DateUtils.getRelativeTimeSpanString(t, now,
+                DateUtils.MINUTE_IN_MILLIS).toString().toLowerCase(Locale.getDefault());
     }
 
     /** " from Breezy Weather" when the sending app is known and installed, else "". */
@@ -579,66 +349,49 @@ public class SettingsActivity extends Activity {
         return e == null ? "" : " from " + e.label;
     }
 
-    /**
-     * Which app tapping the weather opens when the sending app is unknown. Known weather apps are
-     * listed first.
-     */
+    /** The app the weather opens when Android doesn't say which app sent it. */
     private void weatherAppRow() {
         AppEntry cur = app.apps.find(prefs.s(Prefs.WEATHER_APP, ""));
         row("Weather app", "Tapping the weather opens the app it comes from. "
                 + (cur != null ? "When that isn\u2019t known: " + cur.label
-                : "When that isn\u2019t known, the weather app you have installed"), () -> {
-            ArrayList<AppEntry> choices = new ArrayList<>();
-            for (String pkg : Weather.KNOWN_APPS) {
-                AppEntry e = app.apps.findByPackage(pkg);
-                if (e != null && !choices.contains(e)) choices.add(e);
-            }
-            int likely = choices.size();
-            for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
-            String[] labels = new String[choices.size() + 1];
-            labels[0] = "Automatic";
-            int checked = 0;
-            String key = prefs.s(Prefs.WEATHER_APP, "");
-            for (int i = 0; i < choices.size(); i++) {
-                labels[i + 1] = choices.get(i).label + (i < likely ? "  \u00b7 weather app" : "");
-                if (choices.get(i).key.equals(key)) checked = i + 1;
-            }
-            new AlertDialog.Builder(this).setTitle("Weather app")
-                    .setSingleChoiceItems(labels, checked, (d, which) -> {
-                        prefs.put(Prefs.WEATHER_APP, which == 0 ? "" : choices.get(which - 1).key);
-                        d.dismiss();
-                        build();
-                    }).setNegativeButton(android.R.string.cancel, null).show();
-        });
+                : "When that isn\u2019t known, the weather app you have installed"),
+                () -> pickApp("Weather app", Prefs.WEATHER_APP, Arrays.asList(Weather.KNOWN_APPS), "weather app"));
     }
 
-    /** Which app the clock and alarm open. Likely clock apps are listed first. */
+    /** Which app the clock and alarm open. */
     private void clockAppRow() {
         AppEntry cur = app.apps.find(prefs.s(Prefs.CLOCK_APP, ""));
         row("Clock app", cur != null ? cur.label + " \u2014 opened by tapping the clock or alarm"
-                : "Automatic \u2014 asks the first time if several clock apps are installed", () -> {
-            ArrayList<AppEntry> choices = new ArrayList<>();
-            for (String pkg : HeaderWidget.clockPackages(this)) {
-                AppEntry e = app.apps.findByPackage(pkg);
-                if (e != null && !choices.contains(e)) choices.add(e);
-            }
-            int likely = choices.size();
-            for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
-            String[] labels = new String[choices.size() + 1];
-            labels[0] = "Automatic";
-            int checked = 0;
-            String key = prefs.s(Prefs.CLOCK_APP, "");
-            for (int i = 0; i < choices.size(); i++) {
-                labels[i + 1] = choices.get(i).label + (i < likely ? "  \u00b7 clock app" : "");
-                if (choices.get(i).key.equals(key)) checked = i + 1;
-            }
-            new AlertDialog.Builder(this).setTitle("Clock app")
-                    .setSingleChoiceItems(labels, checked, (d, which) -> {
-                        prefs.put(Prefs.CLOCK_APP, which == 0 ? "" : choices.get(which - 1).key);
-                        d.dismiss();
-                        build();
-                    }).setNegativeButton(android.R.string.cancel, null).show();
-        });
+                : "Automatic \u2014 asks the first time if several clock apps are installed",
+                () -> pickApp("Clock app", Prefs.CLOCK_APP, HeaderWidget.clockPackages(this), "clock app"));
+    }
+
+    /**
+     * Lets the person pick an app for a setting, or "Automatic". The {@code likely} packages come
+     * first, marked with {@code note}.
+     */
+    private void pickApp(String title, String key, Iterable<String> likely, String note) {
+        ArrayList<AppEntry> choices = new ArrayList<>();
+        for (String pkg : likely) {
+            AppEntry e = app.apps.findByPackage(pkg);
+            if (e != null && !choices.contains(e)) choices.add(e);
+        }
+        int marked = choices.size();
+        for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
+        String[] labels = new String[choices.size() + 1];
+        labels[0] = "Automatic";
+        int checked = 0;
+        String current = prefs.s(key, "");
+        for (int i = 0; i < choices.size(); i++) {
+            labels[i + 1] = choices.get(i).label + (i < marked ? "  \u00b7 " + note : "");
+            if (choices.get(i).key.equals(current)) checked = i + 1;
+        }
+        new AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    prefs.put(key, which == 0 ? "" : choices.get(which - 1).key);
+                    d.dismiss();
+                    build();
+                }).setNegativeButton(android.R.string.cancel, null).show();
     }
 
     /** A checklist of every app for choosing which are hidden. */
@@ -667,6 +420,63 @@ public class SettingsActivity extends Activity {
                     prefs.saveHidden();
                     build();
                 }).show();
+    }
+
+    // ---- resetting ----------------------------------------------------------------------------------
+
+    /** Asks, then puts the home screen blocks back in their usual order. */
+    private void confirmResetLayout() {
+        new AlertDialog.Builder(this).setTitle("Reset home layout?")
+                .setMessage("The built-in blocks go back to the top in their usual order, followed by "
+                        + "your widgets in the order you added them. Nothing is removed.")
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Reset", (d, which) -> {
+                    prefs.resetLayout();
+                    Ui.toast(this, "Home layout reset");
+                }).show();
+    }
+
+    /** Asks, then returns every option on this screen to its default. */
+    private void confirmResetSettings() {
+        new AlertDialog.Builder(this).setTitle("Reset all settings?")
+                .setMessage("Look, home screen, search and gesture options and the home layout go back to "
+                        + "their defaults.\n\nKept: favorites and folders, hidden and renamed apps, "
+                        + "widgets, usage history, and your backup folder and schedule.")
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Reset", (d, which) -> {
+                    prefs.resetSettings();
+                    app.icons.clear();
+                    app.apps.reload();
+                    Ui.toast(this, "Settings reset");
+                    build();
+                }).show();
+    }
+
+    // ---- file and folder pickers (the answers arrive in onActivityResult) ----------------------------
+
+    /** Chooses the folder for backups, with access that lasts across restarts. */
+    private void pickBackupFolder() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        openForResult(i, REQ_BACKUP_DIR, "No folder picker found");
+    }
+
+    /** Chooses where to save the exported settings. */
+    private void pickExportFile() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, "waterfall-backup.json");
+        openForResult(i, REQ_EXPORT, "No file picker found");
+    }
+
+    /** Chooses the settings file to import. */
+    private void pickImportFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        openForResult(i, REQ_IMPORT, "No file picker found");
     }
 
     // ---- automatic backups ---------------------------------------------------------------------------
