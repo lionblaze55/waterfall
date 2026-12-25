@@ -69,7 +69,8 @@
    its values if it isn't a plain switch:
    <code>java
    static final String SHOW_SECONDS = "show_seconds";</code></li>
-<li><strong>Row:</strong> add it to <code>SettingsActivity</code> in the right section. The helpers cover most cases:
+<li><strong>Row:</strong> add a line to the right section in <code>SettingsActivity</code> (<code>lookSection</code>, <code>searchSection</code>…).
+   The helpers in <code>SettingsList</code> cover most cases:
    - <code>toggle(key, default, title, summary)</code> for a switch;
    - <code>choice(key, default, title, labels, ids)</code> for a list of strings;
    - <code>intChoice(key, default, title, labels, values)</code> for a list of numbers.</li>
@@ -105,7 +106,7 @@
    - <code>copy</code> and <code>toast</code>: text a long-press copies, and the message confirming it.</li>
 <li>Decide whether "Quick answers" (<code>Prefs.SEARCH_CALC</code>) should switch it off, and keep the setting's
    summary in <code>SettingsActivity</code> accurate.</li>
-<li>Add cases to <code>SearchTest</code>, and update <a href="Search.html">Search</a>.</li>
+<li>Add cases to <code>CalculatorTest</code>, and update <a href="Search.html">Search</a>.</li>
 </ol>
 <h2 id="add-a-search-engine">Add a search engine</h2>
 <p>Add a row to <code>SearchExtras.ENGINES</code>: <code>{id, name, url template, shortcut letter}</code>. In the template,
@@ -120,16 +121,22 @@ first entry <code>system</code>. The settings list and dot shortcuts pick it up.
    width as a fraction of <code>s</code>.</li>
 </ol>
 <h2 id="add-a-test">Add a test</h2>
-<p>Tests are plain Java classes with a <code>main</code> method, run on a desktop JVM by <code>tests/run.sh</code>. They can
-reach package-private code because they're in the same package.</p>
+<p>The tests in <code>app/src/test</code> are ordinary JUnit tests. They can reach package-private code because
+they're in the same package.</p>
 <ol>
-<li>Add checks to an existing file in <code>tests/app/waterfall/launcher/</code>, or create a new class there
-   with a <code>check(what, got, want)</code> helper and <code>failures</code> counter like the others, ending with
-   <code>System.exit(failures == 0 ? 0 : 1)</code>.</li>
-<li>For a new class, add a <code>java -cp "$CP" app.waterfall.launcher.YourTest</code> line to <code>tests/run.sh</code>.</li>
+<li>Find the test class for what you changed, or add one named after it (<code>FooTest</code> for <code>Foo</code>).</li>
+<li>Write one short method per behaviour, named after what should happen:
+   <code>java
+   @Test
+   public void addingAFavoriteTwiceKeepsOne() {
+       prefs.addFavorite("B");
+       assertEquals("A B C D E", favorites(prefs));
+   }</code></li>
+<li>Run it with the green arrow in Android Studio, or <code>./gradlew test</code>.</li>
 </ol>
-<p>Only code that doesn't need a running Android can be tested this way: anything in <code>android.jar</code> is a
-stub that throws. <code>PrefsTest</code> shows how to fake <code>SharedPreferences</code> in memory.</p>
+<p>Android isn't running in these tests, so calling most of <code>android.*</code> throws an error. Keep the logic in
+methods that don't need it, as <code>Weather</code> and <code>Calculator</code> do; <code>MemoryPrefs</code> stands in for the saved
+settings. To check a whole screen, add to <code>ScreensTest</code> in <code>app/src/androidTest</code>.</p>
 <h2 id="update-the-built-in-arcticons">Update the built-in Arcticons</h2>
 <pre><code class="language-sh">pip install svgelements
 git clone --depth 1 https://github.com/Arcticons-Team/Arcticons.git /tmp/Arcticons
@@ -141,7 +148,7 @@ changelog. The icons are CC BY-SA 4.0; <code>SOURCE.txt</code> and the credits m
 <h2 id="release-a-new-version">Release a new version</h2>
 <pre><code class="language-sh">python3 tools/bump_version.py 1.8.0
 </code></pre>
-<p>This updates the version in <code>build.sh</code> and <code>app/build.gradle</code>, and adds placeholder release notes
+<p>This updates the version in <code>app/build.gradle.kts</code>, and adds placeholder release notes
 to <code>CHANGELOG.md</code> and the F-Droid changelog. Replace the placeholders, then follow <code>RELEASING.md</code>.</p>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Common-changes.md">Edit this page on GitHub</a></p></main></div>
 

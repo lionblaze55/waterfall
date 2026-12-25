@@ -62,15 +62,17 @@
 </ul></nav>
 <main class="doc"><h1 id="testing-and-debugging">Testing and debugging</h1>
 <h2 id="one-command">One command</h2>
-<pre><code class="language-sh">tools/check.sh            # build, tests, lint, website up to date
+<pre><code class="language-sh">tools/check.sh            # build, tests, Android lint, docs and website up to date
 tools/check.sh --release  # also checks versions and release notes
 </code></pre>
-<p>GitHub runs the same command on every push and pull request (<code>.github/workflows/check.yml</code>) and
-keeps the test APK for seven days.</p>
+<p>GitHub runs the same command on every push and pull request (<code>.github/workflows/check.yml</code>), plus
+the screen tests on an emulator, and keeps the test APK for seven days. If a run fails, its
+<strong>Summary</strong> page has the reports to download.</p>
 <h2 id="tests">Tests</h2>
-<p><code>tests/run.sh</code> compiles the classes in <code>tests/app/waterfall/launcher/</code> against the built app and runs
-them on a desktop JVM. It needs <code>./build.sh</code> to have run first. Each test prints one line per check
-(<code>ok</code> or <code>FAIL</code>) and exits non-zero on failure.</p>
+<p>There are two kinds. In Android Studio, the green arrow beside any test runs it.</p>
+<p><strong>Logic tests</strong>, in <code>app/src/test</code>, run on your computer in a few seconds:</p>
+<pre><code class="language-sh">./gradlew test
+</code></pre>
 <div class="table"><table>
 <thead>
 <tr>
@@ -81,56 +83,61 @@ them on a desktop JVM. It needs <code>./build.sh</code> to have run first. Each 
 <tbody>
 <tr>
 <td><code>PrefsTest</code></td>
-<td>Favorites and folders: adding, moving, folders, saving and reloading</td>
+<td>Favorites and folders, and saving settings to a file and back</td>
 </tr>
 <tr>
-<td><code>SearchTest</code></td>
-<td>Fuzzy matching and ranking, the calculator, timers, phone numbers</td>
-</tr>
-<tr>
-<td><code>LineArtTest</code></td>
-<td>Tracing generated line icons</td>
+<td><code>AutoBackupTest</code></td>
+<td>Which changes are worth a new backup</td>
 </tr>
 <tr>
 <td><code>LayoutTest</code></td>
-<td>Block order on the home screen, including repairing damaged layouts</td>
+<td>Block order on the home screen, and what a reset keeps</td>
 </tr>
 <tr>
-<td><code>ArcticonsTest</code></td>
-<td>Reading <code>icons.bin</code> and the appfilter</td>
+<td><code>SearchTest</code>, <code>UsageTest</code></td>
+<td>Matching and ranking apps</td>
+</tr>
+<tr>
+<td><code>CalculatorTest</code></td>
+<td>Sums, timers and phone numbers</td>
+</tr>
+<tr>
+<td><code>WeatherTest</code></td>
+<td>Reading each weather app's messages; units, labels and icons</td>
+</tr>
+<tr>
+<td><code>UpdatesTest</code></td>
+<td>Comparing versions and reading GitHub's answer</td>
+</tr>
+<tr>
+<td><code>LineArtTest</code>, <code>ArcticonsTest</code>, <code>IconCacheTest</code></td>
+<td>Traced icons, the built-in icon file, the cache size</td>
 </tr>
 </tbody>
 </table></div>
-<p>These cover the logic that is easiest to break without noticing. Everything that needs a running
-Android (views, gestures, notifications, widgets) is checked by hand on a phone; <code>RELEASING.md</code> has
-the list.</p>
-<h2 id="speed">Speed</h2>
-<p><code>tests/bench.sh</code> times search on every keystroke over 600 app names, the matcher's worst cases,
-quick answers and line tracing. It isn't part of the check, because timings vary between machines;
-run it before and after changing search or icon code. A slow phone is roughly 5 to 20 times slower
-than a desktop, so a keystroke should stay well under a millisecond there (about 0.06 ms today).</p>
-<h2 id="lint">Lint</h2>
-<p><code>tools/lint.py</code> checks the things a compiler doesn't:</p>
-<ul>
-<li><strong>Errors:</strong> missing licence headers; classes without a doc comment; unused imports; tabs and
-  trailing spaces; broken <code>[wiki links](wiki-links.html)</code> and relative Markdown links; comments that mention a
-  <code>Class.member</code> or <code>{@link}</code> that no longer exists. With <code>--release</code>, versions that don't match
-  and release notes that are missing, too long or still the placeholder.</li>
-<li><strong>Warnings:</strong> long methods without a single comment, lines over 120 characters, <code>TODO</code>/<code>FIXME</code>.</li>
-<li><strong>Website and scripts:</strong> tabs, trailing spaces and long lines in <code>site/</code>, <code>tools/</code>, <code>tests/*.sh</code>
-  and <code>build.sh</code> are checked the same way, so they stay as easy to edit as the app code.</li>
-</ul>
-<p>Warnings don't fail the check, but are worth a look when touching that code.</p>
-<h2 id="debug-builds">Debug builds</h2>
-<pre><code class="language-sh">DEBUG=1 ./build.sh
+<p><strong>Screen tests</strong>, <code>ScreensTest</code> in <code>app/src/androidTest</code>, open the home screen, search, the app list
+and settings on a connected phone or emulator, and press things:</p>
+<pre><code class="language-sh">./gradlew connectedDebugAndroidTest
 </code></pre>
-<p>makes <code>Waterfall-&lt;version&gt;-debug.apk</code>, marked debuggable. It's signed with the same key, so it
-installs over a normal build and keeps your setup. With it you can read Waterfall's private files:</p>
-<pre><code class="language-sh">adb shell run-as app.waterfall.launcher ls files cache shared_prefs
-adb shell run-as app.waterfall.launcher cat shared_prefs/waterfall.xml
+<p>They catch crashes and screens that don't open. How things look and feel, notifications, media and
+widgets are still checked by hand on a phone; <code>RELEASING.md</code> has the list.</p>
+<h2 id="lint">Lint</h2>
+<p>Android lint looks for mistakes in the code: a feature used on a version of Android that doesn't
+have it, a missing permission, a leak. An error fails the check and says what to do. The full report
+is <code>app/build/reports/lint-results-debug.html</code>. <code>app/lint.xml</code> lists the few checks Waterfall turns
+off, each with its reason.</p>
+<p><code>tools/check_docs.py</code> does the same for the documentation: links to pages that don't exist, comments
+and wiki pages that name a <code>Class.member</code> that has been renamed, classes missing from the README's
+table, and, with <code>--release</code>, version numbers and release notes that don't line up.</p>
+<h2 id="debug-builds">Debug builds</h2>
+<p><strong>Run</strong> in Android Studio, or <code>./gradlew installDebug</code>, installs the debug build. It is a separate app
+(<code>app.waterfall.launcher.debug</code>), so it doesn't share the settings of the Waterfall you use. You can
+set breakpoints in it, and read its private files:</p>
+<pre><code class="language-sh">adb shell run-as app.waterfall.launcher.debug ls files cache shared_prefs
+adb shell run-as app.waterfall.launcher.debug cat shared_prefs/waterfall.xml
 </code></pre>
 <p><code>waterfall.xml</code> holds every setting and the favorites (see <a href="How-data-is-stored.html">How data is stored</a>). Don't publish
-debug builds.</p>
+debug builds: they are slower, and anyone with a cable can read their files.</p>
 <h2 id="crashes">Crashes</h2>
 <p>Waterfall writes no logs of its own. Android logs every crash with its stack trace:</p>
 <pre><code class="language-sh">adb logcat -b crash
@@ -139,6 +146,7 @@ adb logcat AndroidRuntime:E '*:S'
 <p>When a crash happens on someone else's phone, ask them to export a backup (it has their settings but
 not their app list) and say what they were doing.</p>
 <h2 id="useful-adb-commands">Useful adb commands</h2>
+<p>These name the real app; for the debug build, use <code>app.waterfall.launcher.debug</code>.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -189,12 +197,10 @@ not their app list) and say what they were doing.</p>
   mode too, and keep work out of <code>onDraw</code> and <code>getView</code>, which run for every frame and every row.</li>
 <li><strong>Recycled rows:</strong> the app list reuses rows while scrolling. Anything finished later (an icon) must
   check that the row still shows the same app; see <code>IconCache.bind</code>.</li>
-<li><strong>Android versions:</strong> the app runs on Android 8 (API 26) and newer, but compiles against the
-  API 23 platform, the only one Debian packages. Anything newer than API 23 is reached through
-  reflection or a hard-coded constant, and anything newer than API 26 must also be guarded with a
-  <code>Build.VERSION.SDK_INT</code> check.</li>
-<li><strong><code>icons.bin</code> must stay uncompressed</strong> in the APK (<code>aapt2 -0 bin</code> in <code>build.sh</code>), or the built-in
-  icons fail to load.</li>
+<li><strong>Android versions:</strong> the app runs on Android 8 (API 26) and newer. Anything newer than that goes
+  inside <code>if (Build.VERSION.SDK_INT &gt;= …)</code>; lint fails the build if you forget.</li>
+<li><strong><code>icons.bin</code> must stay uncompressed</strong> in the APK (<code>noCompress</code> in <code>app/build.gradle.kts</code>), or the
+  built-in icons fail to load.</li>
 </ul>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Testing-and-debugging.md">Edit this page on GitHub</a></p></main></div>
 

@@ -3,6 +3,19 @@
 All notable changes to Waterfall. Version numbers follow `versionName` (`versionCode` in
 brackets).
 
+## 1.9.2 (20): easier to maintain
+
+Nothing should look or work differently. This version is about keeping Waterfall easy to maintain.
+
+- **Standard Android project:** it now opens, runs and debugs in Android Studio, and builds with
+  Gradle and the current Android SDK. `build.sh` and its Debian packages are gone. The app still has
+  no libraries.
+- **Shorter code:** new Android features are called directly instead of by name, and the settings
+  screen, the app list and dragging favorites have their own small files.
+- **Tests:** the logic tests are ordinary JUnit tests, and GitHub now also opens the home screen,
+  search, the app list and settings on an emulator with every change.
+- **Debug builds** install beside the real Waterfall, with their own settings.
+
 ## 1.9.1 (19): install updates in the app
 
 - Tapping Update now downloads the new version inside Waterfall and opens Android's installer,

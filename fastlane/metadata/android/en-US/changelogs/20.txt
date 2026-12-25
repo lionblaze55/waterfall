@@ -1,0 +1,2 @@
+• Nothing should look or work differently: this version makes Waterfall easier to maintain.
+• Built with the current Android tools.

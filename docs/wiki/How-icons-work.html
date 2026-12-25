@@ -164,8 +164,8 @@ varint, so most take one byte.</p>
 <h3 id="why-it-costs-little-memory">Why it costs little memory</h3>
 <ul>
 <li>The file is <strong>memory-mapped</strong> straight out of the APK rather than read into the heap. This only
-  works because <code>build.sh</code> stores it uncompressed (<code>aapt2 -0 bin</code>); a compressed asset can't be
-  mapped. Don't remove that flag.</li>
+  works because the build stores it uncompressed (<code>noCompress</code> in <code>app/build.gradle.kts</code>); a
+  compressed asset can't be mapped. Don't remove that line.</li>
 <li>The name table is <strong>binary-searched</strong> on raw bytes, so nothing is decoded until a match.</li>
 <li>Only the appfilter lines for <strong>installed apps</strong> are kept: a few hundred entries instead of about
   50,000. The first icon seen for a package doubles as its fallback for activities not listed.</li>

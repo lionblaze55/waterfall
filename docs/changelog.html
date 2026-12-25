@@ -34,6 +34,18 @@
 <main class="doc doc-single"><h1 id="changelog">Changelog</h1>
 <p>All notable changes to Waterfall. Version numbers follow <code>versionName</code> (<code>versionCode</code> in
 brackets).</p>
+<h2 id="192-20-easier-to-maintain">1.9.2 (20): easier to maintain</h2>
+<p>Nothing should look or work differently. This version is about keeping Waterfall easy to maintain.</p>
+<ul>
+<li><strong>Standard Android project:</strong> it now opens, runs and debugs in Android Studio, and builds with
+  Gradle and the current Android SDK. <code>build.sh</code> and its Debian packages are gone. The app still has
+  no libraries.</li>
+<li><strong>Shorter code:</strong> new Android features are called directly instead of by name, and the settings
+  screen, the app list and dragging favorites have their own small files.</li>
+<li><strong>Tests:</strong> the logic tests are ordinary JUnit tests, and GitHub now also opens the home screen,
+  search, the app list and settings on an emulator with every change.</li>
+<li><strong>Debug builds</strong> install beside the real Waterfall, with their own settings.</li>
+</ul>
 <h2 id="191-19-install-updates-in-the-app">1.9.1 (19): install updates in the app</h2>
 <ul>
 <li>Tapping Update now downloads the new version inside Waterfall and opens Android's installer,

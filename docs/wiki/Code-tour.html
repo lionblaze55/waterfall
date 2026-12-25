@@ -79,9 +79,9 @@ method names are real; search for them in <code>app/src/main/java/app/waterfall/
    - <code>Look.from</code> turns settings and the wallpaper into colours, sizes and fonts;
    - the icon cache is told the icon setup (<code>IconCache.configure</code>);
    - a <code>GestureRoot</code> becomes the root view, then three layers go on top of each other:
-     <code>buildHomeColumn</code> (blocks and favorites), <code>buildDrawer</code> (search box and app list),
+     <code>buildHomeColumn</code> (blocks and favorites), an <code>AppList</code> (search box and app list),
      <code>buildAlphabet</code> (the letter strip);
-   - finally <code>HomeBlocks.rebuildWidgets</code>, <code>rebuildHome</code>, <code>refreshDrawer</code> and <code>refreshHeader</code> fill
+   - finally <code>HomeBlocks.rebuildWidgets</code>, <code>rebuildHome</code>, <code>AppList.refresh</code> and <code>refreshHeader</code> fill
      them in.</li>
 <li><strong><code>onStart</code></strong> starts listening: widgets, notifications, media, and a receiver for the clock tick,
    battery and next-alarm changes.</li>
@@ -115,7 +115,7 @@ method names are real; search for them in <code>app/src/main/java/app/waterfall/
    <code>HomeActivity.canSwipe</code>, then calls <code>onSwipe(up)</code>.</li>
 <li><code>onSwipe</code> runs the gesture's action through <code>HomeActions.runAction</code>. For "search" that is
    <code>setMode(MODE_SEARCH)</code>: the app list fades in and the keyboard comes up.</li>
-<li>Each keystroke reaches <code>HomeActivity.onQueryChanged</code>, which calls <code>DrawerAdapter.setQuery</code>.
+<li>Each keystroke reaches <code>AppList.onQueryChanged</code>, which calls <code>DrawerAdapter.setQuery</code>.
    <code>DrawerAdapter.rebuild</code> builds the results: dot shortcuts (<code>SearchExtras.dot</code>) or quick answers
    (<code>SearchExtras.top</code>), then apps ranked by <code>rank</code> (<code>FuzzyScore</code> plus <code>Usage.boost</code>), settings
    pages (<code>SearchExtras.settings</code>) and a web search (<code>SearchExtras.web</code>).</li>
