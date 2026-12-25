@@ -67,8 +67,8 @@ final class ThumbPicker {
             // Start the edge-scroll loop when picking begins or the thumb enters an edge zone;
             // removing first makes sure only one loop ever runs.
             if (!was || scrollZone() != 0) {
-                home.list.removeCallbacks(edgeScroll);
-                home.list.postOnAnimation(edgeScroll);
+                home.appList.list.removeCallbacks(edgeScroll);
+                home.appList.list.postOnAnimation(edgeScroll);
             }
         }
         return picking;
@@ -76,14 +76,14 @@ final class ThumbPicker {
 
     /** The thumb lifted: opens the highlighted app if it was picking, unless the touch was cancelled. */
     void end(boolean cancelled) {
-        DrawerAdapter adapter = home.adapter;
+        DrawerAdapter adapter = home.appList.adapter;
         int pos = adapter.highlight;
         // Only a real lift while picking opens something. A cancelled touch (a call coming in, the
         // system taking the gesture) or a lift while still on the letters just clears the
         // highlight.
         boolean go = picking && !cancelled && pos >= 0;
         picking = false;
-        home.list.removeCallbacks(edgeScroll);
+        home.appList.list.removeCallbacks(edgeScroll);
         if (go) {
             int cell = adapter.highlightCell;
             AppEntry e = DrawerAdapter.appOf(adapter.itemAt(pos, cell));
@@ -110,9 +110,9 @@ final class ThumbPicker {
     private final Runnable edgeScroll = new Runnable() {
         @Override
         public void run() {
-            if (!picking || home.list == null) return;
+            if (!picking || home.appList == null) return;
             updatePick(); // the list may have just been laid out after a letter jump
-            if (scrollAtEdge()) home.list.postOnAnimation(this);
+            if (scrollAtEdge()) home.appList.list.postOnAnimation(this);
         }
     };
 
@@ -122,16 +122,16 @@ final class ThumbPicker {
      */
     void updatePick() {
         int[] loc = new int[2];
-        home.list.getLocationOnScreen(loc);
+        home.appList.list.getLocationOnScreen(loc);
         // Work in the list's own coordinates. Raw (screen) coordinates are used because the touch
         // belongs to the alphabet view, not the list.
         int y = Math.round(pickRawY - loc[1]);
         int best = -1, bestDist = Integer.MAX_VALUE;
-        int first = home.list.getFirstVisiblePosition();
-        for (int i = 0; i < home.list.getChildCount(); i++) {
-            View c = home.list.getChildAt(i);
+        int first = home.appList.list.getFirstVisiblePosition();
+        for (int i = 0; i < home.appList.list.getChildCount(); i++) {
+            View c = home.appList.list.getChildAt(i);
             int pos = first + i;
-            Object o = home.adapter.getItem(pos);
+            Object o = home.appList.adapter.getItem(pos);
             if (DrawerAdapter.appOf(o) == null && !(o instanceof DrawerAdapter.GridRow)) continue;
             // Distance from the thumb to this row (0 if the thumb is inside it). The nearest app
             // row wins, so the highlight never lands on a letter header and never jumps to nothing
@@ -150,9 +150,9 @@ final class ThumbPicker {
             g.getLocationOnScreen(rl);
             cell = g.cellAt(pickRawX - rl[0]);
             // a short last row: snap to its last app
-            while (cell > 0 && home.adapter.itemAt(best, cell) == null) cell--;
+            while (cell > 0 && home.appList.adapter.itemAt(best, cell) == null) cell--;
         }
-        if (best >= 0 && (best != home.adapter.highlight || cell != home.adapter.highlightCell)) {
+        if (best >= 0 && (best != home.appList.adapter.highlight || cell != home.appList.adapter.highlightCell)) {
             setHighlight(best, cell);
             Ui.haptic(home.alphabet, HapticFeedbackConstants.CLOCK_TICK); // a light tick each time the highlight moves
         }
@@ -161,29 +161,29 @@ final class ThumbPicker {
     /** -1 near the top of the list, 1 near the bottom, else 0. */
     int scrollZone() {
         int[] loc = new int[2];
-        home.list.getLocationOnScreen(loc);
+        home.appList.list.getLocationOnScreen(loc);
         float y = pickRawY - loc[1];
         float zone = Ui.dpf(home, EDGE_ZONE_DP);
         if (y < zone) return -1;
         // The bottom zone is measured from above the list's bottom padding (navigation bar,
         // keyboard), i.e. from the last row you can actually see.
-        if (y > home.list.getHeight() - home.list.getPaddingBottom() - zone) return 1;
+        if (y > home.appList.list.getHeight() - home.appList.list.getPaddingBottom() - zone) return 1;
         return 0;
     }
 
     /** Scrolls one step if the thumb is in an edge zone and the list can still move that way. */
     boolean scrollAtEdge() {
         int dir = scrollZone();
-        if (dir == 0 || !home.list.canScrollVertically(dir)) return false;
-        home.list.scrollListBy(dir * Ui.dp(home, EDGE_STEP_DP));
+        if (dir == 0 || !home.appList.list.canScrollVertically(dir)) return false;
+        home.appList.list.scrollListBy(dir * Ui.dp(home, EDGE_STEP_DP));
         return true;
     }
 
     /** The on-screen row for a list position, or null if it is scrolled out of view. */
     View childFor(int position) {
         if (position < 0) return null;
-        int i = position - home.list.getFirstVisiblePosition();
-        return i >= 0 && i < home.list.getChildCount() ? home.list.getChildAt(i) : null;
+        int i = position - home.appList.list.getFirstVisiblePosition();
+        return i >= 0 && i < home.appList.list.getChildCount() ? home.appList.list.getChildAt(i) : null;
     }
 
     void setHighlight(int position) {
@@ -192,13 +192,13 @@ final class ThumbPicker {
 
     /** Moves the highlight to a row (and, in grid mode, a cell within it); -1 clears it. */
     void setHighlight(int position, int cell) {
-        if (home.adapter.highlight == position && home.adapter.highlightCell == cell) return;
+        if (home.appList.adapter.highlight == position && home.appList.adapter.highlightCell == cell) return;
         // Repaint only the two rows involved instead of refreshing the whole list: picking runs on
         // every finger movement and must stay cheap. The adapter also remembers the highlight, so
         // rows scrolled into view are drawn correctly by getView().
-        paintHighlight(home.adapter.highlight, home.adapter.highlightCell, false);
-        home.adapter.highlight = position;
-        home.adapter.highlightCell = cell;
+        paintHighlight(home.appList.adapter.highlight, home.appList.adapter.highlightCell, false);
+        home.appList.adapter.highlight = position;
+        home.appList.adapter.highlightCell = cell;
         paintHighlight(position, cell, true);
     }
 
