@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces the name in debug builds, so they can be told apart from the real Waterfall. -->
+<resources>
+    <string name="app_name">Waterfall debug</string>
+</resources>

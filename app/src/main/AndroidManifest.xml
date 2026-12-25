@@ -3,7 +3,8 @@
   Waterfall Launcher
   SPDX-License-Identifier: GPL-3.0-or-later
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- A launcher has to see every installed app. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -70,7 +71,6 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Settings">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -98,10 +98,12 @@
             android:theme="@style/Settings" />
 
         <!-- Weather from the person's weather app (Breezy Weather, Weather Master...), sent in the
-             format Gadgetbridge defined. Exported because other apps send it; see Weather.java. -->
+             format Gadgetbridge defined. Exported because other apps send it; Weather.java treats every
+             message as untrusted. -->
         <receiver
             android:name=".WeatherReceiver"
-            android:exported="true">
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
             <intent-filter>
                 <action android:name="nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER" />
             </intent-filter>

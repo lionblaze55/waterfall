@@ -10,7 +10,8 @@ Recipes for the changes people make most often. After any of them, run `tools/ch
    ```java
    static final String SHOW_SECONDS = "show_seconds";
    ```
-2. **Row:** add it to `SettingsActivity` in the right section. The helpers cover most cases:
+2. **Row:** add a line to the right section in `SettingsActivity` (`lookSection`, `searchSection`…).
+   The helpers in `SettingsList` cover most cases:
    - `toggle(key, default, title, summary)` for a switch;
    - `choice(key, default, title, labels, ids)` for a list of strings;
    - `intChoice(key, default, title, labels, values)` for a list of numbers.
@@ -48,7 +49,7 @@ Recipes for the changes people make most often. After any of them, run `tools/ch
    - `copy` and `toast`: text a long-press copies, and the message confirming it.
 3. Decide whether "Quick answers" (`Prefs.SEARCH_CALC`) should switch it off, and keep the setting's
    summary in `SettingsActivity` accurate.
-4. Add cases to `SearchTest`, and update [[Search]].
+4. Add cases to `CalculatorTest`, and update [[Search]].
 
 ## Add a search engine
 
@@ -66,16 +67,23 @@ first entry `system`. The settings list and dot shortcuts pick it up. Update [[S
 
 ## Add a test
 
-Tests are plain Java classes with a `main` method, run on a desktop JVM by `tests/run.sh`. They can
-reach package-private code because they're in the same package.
+The tests in `app/src/test` are ordinary JUnit tests. They can reach package-private code because
+they're in the same package.
 
-1. Add checks to an existing file in `tests/app/waterfall/launcher/`, or create a new class there
-   with a `check(what, got, want)` helper and `failures` counter like the others, ending with
-   `System.exit(failures == 0 ? 0 : 1)`.
-2. For a new class, add a `java -cp "$CP" app.waterfall.launcher.YourTest` line to `tests/run.sh`.
+1. Find the test class for what you changed, or add one named after it (`FooTest` for `Foo`).
+2. Write one short method per behaviour, named after what should happen:
+   ```java
+   @Test
+   public void addingAFavoriteTwiceKeepsOne() {
+       prefs.addFavorite("B");
+       assertEquals("A B C D E", favorites(prefs));
+   }
+   ```
+3. Run it with the green arrow in Android Studio, or `./gradlew test`.
 
-Only code that doesn't need a running Android can be tested this way: anything in `android.jar` is a
-stub that throws. `PrefsTest` shows how to fake `SharedPreferences` in memory.
+Android isn't running in these tests, so calling most of `android.*` throws an error. Keep the logic in
+methods that don't need it, as `Weather` and `Calculator` do; `MemoryPrefs` stands in for the saved
+settings. To check a whole screen, add to `ScreensTest` in `app/src/androidTest`.
 
 ## Update the built-in Arcticons
 
@@ -95,5 +103,5 @@ changelog. The icons are CC BY-SA 4.0; `SOURCE.txt` and the credits must stay.
 python3 tools/bump_version.py 1.8.0
 ```
 
-This updates the version in `build.sh` and `app/build.gradle`, and adds placeholder release notes
+This updates the version in `app/build.gradle.kts`, and adds placeholder release notes
 to `CHANGELOG.md` and the F-Droid changelog. Replace the placeholders, then follow `RELEASING.md`.

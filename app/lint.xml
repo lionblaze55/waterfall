@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android lint checks that don't fit Waterfall. Everything else stays on. -->
+<lint>
+    <!-- A launcher has to see every installed app. -->
+    <issue id="QueryAllPackagesPermission" severity="ignore" />
+
+    <!-- Raising targetSdk changes how Android treats the app, so it is done on purpose and tested, not
+         because a newer version exists. See the wiki's "Building from source". -->
+    <issue id="OldTargetApi" severity="ignore" />
+
+    <!-- The home screen stays upright on phones, like most launchers. -->
+    <issue id="DiscouragedApi" severity="ignore" />
+
+    <!-- The app's text is still in the Java code (see "Translations" in CONTRIBUTING.md). Remove these
+         two once it has moved to strings.xml. -->
+    <issue id="HardcodedText" severity="ignore" />
+    <issue id="SetTextI18n" severity="ignore" />
+</lint>

@@ -1,45 +1,69 @@
 # Building from source
 
-Waterfall has no dependencies besides the Android framework and builds with free tools from
-Debian or Ubuntu `main`. No Gradle or Google SDK download is needed.
+Waterfall is a standard Android project, so the usual Android tools build it. The app itself has no
+libraries; only its tests use a few.
+
+## With Android Studio
+
+1. Install [Android Studio](https://developer.android.com/studio). It brings Java and the Android SDK
+   with it.
+2. **File → New → Project from Version Control**, and paste
+   `https://github.com/lionblaze55/waterfall.git`.
+3. Wait for the first sync to finish. It downloads the build tools, once.
+4. Plug in a phone with USB debugging on, or start an emulator, and press **Run**.
+
+Run installs a debug build. It has its own id (`app.waterfall.launcher.debug`) and its own
+settings, so it sits beside the Waterfall you use every day without touching it. In the app list
+it's called "Waterfall debug".
+
+## From the command line
+
+You need Java 17 or newer and the Android SDK, with `ANDROID_HOME` pointing at it.
 
 ```sh
-sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
-     libandroid-23-java android-sdk-platform-23 zip
-./build.sh                    # -> build/Waterfall-<version>.apk
+git clone https://github.com/lionblaze55/waterfall.git
+cd waterfall
+./gradlew assembleDebug       # -> app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug        # the same, installed on the connected phone
 ```
 
-The first build creates a signing key in `signing/`. Keep that folder safe and out of version
-control: Android only installs an update over an existing install when both are signed with the
-same key. Set `WATERFALL_KS_PASS` to use your own keystore password.
+`./gradlew` downloads the right version of Gradle by itself.
 
-## Tests
+## Tests and checks
 
 ```sh
-sudo apt install libandroid-json-java
-./build.sh && tests/run.sh
+tools/check.sh
 ```
 
-The tests run on a desktop JVM and cover favorites and folders, backups and resets, the home
-layout order, search ranking and quick answers, the line-icon tracer and the Arcticons data. The
-UI has no automated tests; try changes on a phone.
+builds the app, runs the tests and Android's own checks, and makes sure the docs and website match
+the code. It also needs `python3` and `python3-markdown`. [[Testing and debugging]] explains each
+part.
 
-## Android Studio
+## Signed builds
 
-`build.gradle` and `settings.gradle` are included so the project opens in Android Studio. That
-route is a convenience and isn't tested; `build.sh` is the supported build.
+`./gradlew assembleRelease` signs the APK with `signing/waterfall.jks` if that file exists, and
+leaves it unsigned if not. The key isn't in the repository: Android only installs an update when it
+is signed with the same key as the version before it, so whoever has the key can publish an update.
+
+To make release builds of your own, create a key first:
+
+```sh
+mkdir -p signing
+keytool -genkeypair -keystore signing/waterfall.jks -alias waterfall \
+    -keyalg RSA -keysize 3072 -validity 10950
+export WATERFALL_KS_PASS=the-password-you-chose
+```
+
+## Updating the build tools
+
+Two or three times a year, open the project in Android Studio and accept its offer to upgrade the
+Android Gradle Plugin (**Tools → AGP Upgrade Assistant**). It changes the version in
+`build.gradle.kts` and Gradle's own version. Then run `tools/check.sh`.
+
+Google Play and new Android versions sometimes ask for a newer `targetSdk` in
+`app/build.gradle.kts`. That one changes how Android treats the app, so read what the new version
+changes, raise it on its own, and test on a phone.
 
 ## Updating the built-in Arcticons
 
-```sh
-pip install svgelements
-git clone --depth 1 https://github.com/Arcticons-Team/Arcticons.git
-python3 tools/arcticons/build_assets.py Arcticons
-```
-
-This rewrites `app/src/main/assets/arcticons/`. Note the Arcticons commit you used in
-`NOTICE.md`.
-
-## Finding your way around the code
-
-Read `ARCHITECTURE.md` first. Every class has a doc comment saying what it is for.
+[[Common changes]] has the steps.

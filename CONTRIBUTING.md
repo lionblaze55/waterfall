@@ -19,16 +19,15 @@ That avoids work on something that doesn't fit the project.
 Waterfall aims to stay **small, fast and private**. Changes are much more likely to be accepted
 when they:
 
-- add no libraries or build-time downloads (the project builds from Debian packages alone);
+- add no libraries to the app (the tests may use them);
 - add no analytics or tracking of any kind, and use the internet for nothing but the update check;
 - work in animation-free mode and on slow phones;
 - keep settings to a minimum: a good default beats an option.
 
 ## Getting started
 
-1. Install the tools and run `tools/check.sh` as described in
-   [README.md](README.md#building-it-yourself). It builds the APK, runs the tests and runs the
-   lint checks.
+1. Open the project in Android Studio and press Run, as described in
+   [Building from source](docs/wiki/Building-from-source.md).
 2. Read [ARCHITECTURE.md](ARCHITECTURE.md) and the
    [Developer guide](docs/wiki/Developer-guide.md). Together with the other developer pages of the
    wiki they explain how the pieces fit, and [Common changes](docs/wiki/Common-changes.md) has
@@ -36,17 +35,17 @@ when they:
 
 ## Code style
 
-- Java 8, four-space indent, lines up to about 120 characters. Match the code around you.
+- Java, four-space indent, lines up to about 120 characters. Match the code around you.
 - Views are built in code, not XML.
-- APIs newer than 23 go through reflection with an `SDK_INT` check and a `try`/`catch`, and a
-  comment naming the real API.
+- APIs newer than Android 8 (API 26) go inside an `if (Build.VERSION.SDK_INT >= …)`. Android lint
+  points out any you miss.
 - Every new class gets a doc comment saying what it is for; non-obvious methods too. Numbers that
   change behaviour get a short comment saying why.
 - Slow work (disk, other apps' resources, queries) runs on `WaterfallApp.io`, never on the main
   thread.
 - Clear code comes first. A speed-up is worth making when it fixes something a person would
-  notice on a slow phone (a stutter, a pause, a flicker, running out of memory) or that
-  `tests/bench.sh` shows, and only in a form the next person can follow. Prefer the simplest
+  notice on a slow phone (a stutter, a pause, a flicker, running out of memory), and only in a
+  form the next person can follow. Prefer the simplest
   version that fixes it, and say in a comment what it avoids and why it matters. If a speed-up
   needs locks, flags shared between threads or a cache that must be kept in step, look for a
   simpler one first, and leave it out if the gain is small.
@@ -55,12 +54,11 @@ when they:
 
 ## Testing
 
-Run `tools/check.sh` before sending a change; GitHub runs it on every pull request too. It must
-end with no errors (warnings are fine, but worth a look in code you touched). If you change logic that can be tested on the desktop
-JVM (preferences, search, backups, the icon tracer), add or update a test. For UI changes, say in
-your pull request which phones and Android versions you tried it on, including animation-free
-mode. `DEBUG=1 ./build.sh` makes a debuggable build; see
-[Testing and debugging](docs/wiki/Testing-and-debugging.md).
+Run `tools/check.sh` before sending a change; GitHub runs it on every pull request too, along with
+the screen tests. If you change logic that doesn't need a running Android (preferences, search,
+backups, weather, the icon tracer), add or update a test in `app/src/test`. For UI changes, say in
+your pull request which phones and Android versions you tried it on, including animation-free mode.
+[Testing and debugging](docs/wiki/Testing-and-debugging.md) has more.
 
 ## Code from other projects
 
@@ -78,7 +76,7 @@ first step towards translations, and a welcome contribution.
 
 User and developer documentation lives in `docs/wiki/` and is written for GitHub's wiki (`[[Page name]]`
 links). To publish it, copy the files into the wiki's own git repository. Please update the wiki
-page that a change affects in the same pull request. The lint checks catch wiki links to missing
+page that a change affects in the same pull request. `tools/check.sh` catches wiki links to missing
 pages and `Class.member` names that no longer exist in the code.
 
 ## The website

@@ -6,8 +6,7 @@
     python3 tools/bump_version.py 1.8.0
 
 This:
-  - sets VERSION_NAME and increases VERSION_CODE by one in build.sh
-  - does the same in app/build.gradle
+  - sets versionName and increases versionCode by one in app/build.gradle.kts
   - adds an empty "## 1.8.0 (16)" section at the top of CHANGELOG.md
   - creates fastlane/metadata/android/en-US/changelogs/16.txt for F-Droid
 
@@ -35,17 +34,15 @@ def main():
     if len(sys.argv) != 2 or not re.fullmatch(r'\d+\.\d+\.\d+', sys.argv[1]):
         sys.exit('usage: tools/bump_version.py X.Y.Z')
     name = sys.argv[1]
-    build = open(os.path.join(ROOT, 'build.sh'), encoding='utf-8').read()
-    old_name = re.search(r'^VERSION_NAME="([^"]+)"', build, re.M).group(1)
-    old_code = int(re.search(r'^VERSION_CODE="(\d+)"', build, re.M).group(1))
+    gradle = open(os.path.join(ROOT, 'app', 'build.gradle.kts'), encoding='utf-8').read()
+    old_name = re.search(r'versionName = "([^"]+)"', gradle).group(1)
+    old_code = int(re.search(r'versionCode = (\d+)', gradle).group(1))
     if [int(x) for x in name.split('.')] <= [int(x) for x in old_name.split('.')]:
         sys.exit(f'{name} is not newer than the current version {old_name}')
     code = old_code + 1
 
-    edit('build.sh', r'^VERSION_NAME="[^"]+"', f'VERSION_NAME="{name}"')
-    edit('build.sh', r'^VERSION_CODE="\d+"', f'VERSION_CODE="{code}"')
-    edit('app/build.gradle', r'versionCode \d+', f'versionCode {code}')
-    edit('app/build.gradle', r'versionName "[^"]+"', f'versionName "{name}"')
+    edit('app/build.gradle.kts', r'versionCode = \d+', f'versionCode = {code}')
+    edit('app/build.gradle.kts', r'versionName = "[^"]+"', f'versionName = "{name}"')
     # The new section goes above the first existing "## " heading.
     edit('CHANGELOG.md', r'^## ', f'## {name} ({code})\n\n- {PLACEHOLDER}\n\n## ')
 

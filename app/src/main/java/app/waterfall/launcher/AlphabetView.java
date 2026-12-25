@@ -5,6 +5,7 @@
 package app.waterfall.launcher;
 
 import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -118,6 +119,7 @@ final class AlphabetView extends View {
         return Math.max(0, Math.min(n - 1, i));
     }
 
+    @SuppressLint("DrawAllocation") // only runs when the strip changes size, not while drawing
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);

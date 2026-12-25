@@ -112,50 +112,17 @@ from your own weather app, which shares it with Waterfall on the phone.
 
 ## Building it yourself
 
-Waterfall has no dependencies besides Android itself, and it builds with free tools straight from
-Debian or Ubuntu. You don't need Gradle or the Google SDK.
+Waterfall is a standard Android project with no libraries. Open the folder in
+[Android Studio](https://developer.android.com/studio) and press Run, or from a terminal:
 
 ```sh
-sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
-     libandroid-23-java libandroid-json-java zip python3 python3-markdown
-./build.sh          # -> build/Waterfall-<version>.apk
-tools/check.sh      # build, tests and lint checks in one go
+./gradlew installDebug   # builds a test version and installs it on the connected phone
+tools/check.sh           # build, tests, Android lint, docs and website, in one go
 ```
 
-The first build makes a signing key in `signing/`. Keep it safe and out of version control:
-Android only installs an update over an existing copy if both were signed with the same key. Set
-`WATERFALL_KS_PASS` if you want your own keystore password.
-
-Debian only packages the Android 6.0 (API 23) platform, so the code compiles against API 23 and
-reaches the few newer features it uses (app shortcuts, themed icons, gesture exclusion, wallpaper
-colours) carefully through reflection. The app itself targets API 33 and needs API 26.
-
-There are `build.gradle` and `settings.gradle` files so the project opens in Android Studio, but
-that route hasn't been tested. `build.sh` is the supported way to build.
-
-### Updating the built-in Arcticons
-
-The converted icons live in `app/src/main/assets/arcticons/`. To pull in the latest ones:
-
-```sh
-pip install svgelements
-git clone --depth 1 https://github.com/Arcticons-Team/Arcticons.git
-python3 tools/arcticons/build_assets.py Arcticons
-```
-
-### Tests
-
-```sh
-./build.sh && tests/run.sh
-```
-
-The tests run on a desktop JVM. They cover favorites, folders, backups and resets, the home layout
-order, search (ranking, calculator, timers, phone numbers, usage), the line-icon tracer and the
-Arcticons data. The UI doesn't have automated tests yet, so please try UI changes on a real phone.
-
-`DEBUG=1 ./build.sh` makes a debuggable APK, and `tools/lint.py` checks licence headers, doc
-comments, stale references in comments and the wiki, and broken links. The
-[developer pages of the wiki](docs/wiki/Developer-guide.md) explain how the code works, and
+The test version installs beside the real Waterfall and has its own settings.
+[Building from source](docs/wiki/Building-from-source.md) has the details, the
+[Developer guide](docs/wiki/Developer-guide.md) explains how the code works, and
 [RELEASING.md](RELEASING.md) lists the steps for a release.
 
 ## How the code is laid out
@@ -166,15 +133,16 @@ Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
 | File | What it does |
 | --- | --- |
 | `WaterfallApp` | Shared state: settings, apps, icons, notifications, media, background threads |
-| `HomeActivity` | The home screen: the window, switching to the app list, the views, opening apps |
+| `HomeActivity` | The home screen: the window, the favorites, switching to the app list, opening apps |
+| `AppList` | The app list layer: the search box, the list and the keyboard |
 | `HomeBlocks` | The blocks and widgets at the top: their order, moving them, adding widgets |
 | `HomeMenus` | Pop-up cards: an app's menu, folders, the long-press menu, rename, picking a clock app |
 | `HomeActions` | What gestures do (search, notifications, lock…) |
 | `ThumbPicker` | Picking an app with your thumb after sliding along the alphabet |
 | `FirstRun` | The welcome card, first favorites and the "make Waterfall your launcher" prompts |
 | `AlphabetView` | The alphabet along the edge and its wave |
-| `FavRow`, `FolderIcon`, `IconView` | One row of the favorites list |
-| `DrawerAdapter` | The app list and search results, in list or grid |
+| `FavRow`, `FavDrag`, `FolderIcon`, `IconView` | One row of the favorites list, and dragging rows to reorder them |
+| `DrawerAdapter` | The rows of the app list and the search results, in list or grid |
 | `WidgetPickerActivity`, `WidgetFrame` | The widget picker with live previews, and a placed widget |
 | `FuzzyScore`, `Calculator`, `SearchExtras`, `Usage` | Search matching, quick answers, search engines, usage ranking |
 | `Profiles`, `LockService`, `GestureRoot`, `EdgePull` | Work profile and Private Space, screen lock, gestures |
@@ -187,7 +155,7 @@ Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
 | `AppRepo`, `AppEntry`, `IconCache`, `IconDiskCache`, `IconPack`, `Shortcuts` | Installed apps, their icons and shortcuts |
 | `NotifService`, `NotifStore`, `MediaWatcher` | Notifications and what's playing |
 | `Prefs`, `Look`, `Ui`, `Glyph` | Saved settings, the current look, view helpers, built-in vector icons |
-| `SettingsActivity` | The settings screen |
+| `SettingsActivity`, `SettingsList` | What is on the settings screen, one method per section, and how its rows look and work |
 
 ## More documentation
 
