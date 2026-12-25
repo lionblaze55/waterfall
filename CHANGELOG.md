@@ -3,9 +3,9 @@
 All notable changes to Waterfall. Version numbers follow `versionName` (`versionCode` in
 brackets).
 
-## 1.9.2 (20): easier to maintain
+## 1.9.2 (20): upkeep behind the scenes, nothing should look or work differently
 
-Nothing should look or work differently. This version is about keeping Waterfall easy to maintain.
+This version is about keeping Waterfall easy to maintain.
 
 - **Current Android tools:** `build.sh` now uses Google's current build tools and Android 16's SDK,
   instead of old Debian packages and Android 6's. The app still has no libraries.
