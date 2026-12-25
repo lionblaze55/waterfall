@@ -54,6 +54,7 @@ android {
         // Android's own checks (gradlew lint). A warning is worth reading; an error fails the build.
         // lint.xml lists the checks Waterfall turns off, and why.
         lintConfig = file("lint.xml")
+        textReport = true // app/build/reports/lint-results-debug.txt, which GitHub prints in its log
     }
 
     // Leaves out the encrypted list of libraries Google Play uses; there are none to list.

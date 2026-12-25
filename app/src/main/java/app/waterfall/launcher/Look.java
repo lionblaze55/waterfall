@@ -4,6 +4,7 @@
  */
 package app.waterfall.launcher;
 
+import android.annotation.TargetApi;
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
 import android.content.Context;
@@ -188,6 +189,7 @@ final class Look {
      * The system's own verdict on the wallpaper, public since Android 12. Android 8.1 to 11 have the
      * same method but hide it, so there it is called by name; null if a phone doesn't allow that.
      */
+    @TargetApi(27) // the only caller checks for Android 8.1 first
     private static Integer colorHints(WallpaperColors colors) {
         if (Build.VERSION.SDK_INT >= 31) return colors.getColorHints();
         try {
