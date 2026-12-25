@@ -40,12 +40,7 @@ final class MediaWatcher {
     private String signature = "";
 
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener =
-            new MediaSessionManager.OnActiveSessionsChangedListener() {
-                @Override
-                public void onActiveSessionsChanged(List<MediaController> controllers) {
-                    watch(controllers);
-                }
-            };
+            controllers -> watch(controllers);
 
     MediaWatcher(WaterfallApp app) {
         this.app = app;

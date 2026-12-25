@@ -6,7 +6,6 @@ package app.waterfall.launcher;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.os.SystemClock;
 
 import org.json.JSONArray;
@@ -170,28 +169,20 @@ final class Updates {
      * because a bad connection can take half a minute to give up, and the shared {@code app.io}
      * threads have icons to load.
      */
-    static void check(final WaterfallApp app, final Result result) {
-        WaterfallApp.background("waterfall-net").newThread(new Runnable() {
-            @Override
-            public void run() {
-                Release latest = null;
-                String error = null;
-                try {
-                    latest = fetch();
-                    // Written directly so the home screen doesn't rebuild for it (see Prefs.version).
-                    app.prefs.sp.edit().putLong(Prefs.UPDATE_CHECKED, System.currentTimeMillis()).apply();
-                } catch (Exception e) {
-                    error = "Couldn't check for updates. Check your connection, or try again later.";
-                }
-                final Release r = latest;
-                final String err = error;
-                app.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        result.done(r, err);
-                    }
-                });
+    static void check(WaterfallApp app, Result result) {
+        WaterfallApp.background("waterfall-net").newThread(() -> {
+            Release latest = null;
+            String error = null;
+            try {
+                latest = fetch();
+                // Written directly so the home screen doesn't rebuild for it (see Prefs.version).
+                app.prefs.sp.edit().putLong(Prefs.UPDATE_CHECKED, System.currentTimeMillis()).apply();
+            } catch (Exception e) {
+                error = "Couldn't check for updates. Check your connection, or try again later.";
             }
+            Release r = latest;
+            String err = error;
+            app.main.post(() -> result.done(r, err));
         }).start();
     }
 
@@ -199,8 +190,8 @@ final class Updates {
      * The automatic check, run whenever the home screen comes to the front: once a day, and only
      * while the popup is on.
      */
-    static void checkIfDue(final HomeActivity home) {
-        final WaterfallApp app = home.app;
+    static void checkIfDue(HomeActivity home) {
+        WaterfallApp app = home.app;
         if (!app.prefs.b(Prefs.UPDATE_POPUP, true) || !app.prefs.b(Prefs.SETUP_DONE, false)) return;
         if (waiting != null) {
             offer(home);
@@ -212,13 +203,10 @@ final class Updates {
             return;
         }
         triedAt = sinceBoot;
-        check(app, new Result() {
-            @Override
-            public void done(Release latest, String error) {
-                if (latest == null || !newer(latest.version, appVersion(app))) return;
-                waiting = latest;
-                offer(home);
-            }
+        check(app, (latest, error) -> {
+            if (latest == null || !newer(latest.version, appVersion(app))) return;
+            waiting = latest;
+            offer(home);
         });
     }
 
@@ -236,25 +224,19 @@ final class Updates {
      * The popup for a new version: its notes, Update (downloads and installs it) and Later, plus
      * "Don't show again" when it came up by itself.
      */
-    static void show(final Activity activity, final Release latest, boolean automatic) {
+    static void show(Activity activity, Release latest, boolean automatic) {
         waiting = null; // it's being shown now, whoever asked
         AlertDialog.Builder b = new AlertDialog.Builder(activity)
                 .setTitle("Waterfall " + latest.version + " is available")
                 .setMessage(latest.notes.isEmpty() ? "A new version is out." : latest.notes)
-                .setPositiveButton("Update", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        if (latest.apk != null) UpdateInstaller.start(activity, latest);
-                        else UpdateInstaller.openPage(activity, latest);
-                    }
+                .setPositiveButton("Update", (d, which) -> {
+                    if (latest.apk != null) UpdateInstaller.start(activity, latest);
+                    else UpdateInstaller.openPage(activity, latest);
                 })
                 .setNegativeButton("Later", null);
         if (automatic) {
-            b.setNeutralButton("Don't show again", new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface d, int which) {
-                    ((WaterfallApp) activity.getApplication()).prefs.put(Prefs.UPDATE_POPUP, false);
-                }
+            b.setNeutralButton("Don't show again", (d, which) -> {
+                ((WaterfallApp) activity.getApplication()).prefs.put(Prefs.UPDATE_POPUP, false);
             });
         }
         b.show();

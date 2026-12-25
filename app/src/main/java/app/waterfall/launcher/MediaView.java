@@ -60,49 +60,19 @@ final class MediaView extends LinearLayout {
         }
         text.setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2));
         text.setBackground(Ui.pressable(Ui.withAlpha(look.text, 0.18f), Ui.dpf(c, 12)));
-        text.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                WaterfallApp.self.media.openApp(getContext());
-            }
-        });
+        text.setOnClickListener(v -> WaterfallApp.self.media.openApp(getContext()));
         addView(text, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(HORIZONTAL);
         row.setGravity(g | Gravity.CENTER_VERTICAL);
         if (look.mirrored) row.setLayoutDirection(LAYOUT_DIRECTION_RTL);
-        final MediaWatcher m = WaterfallApp.self.media;
-        prev = button(row, Glyph.PREV, "Previous track", new Runnable() {
-            @Override
-            public void run() {
-                m.previous();
-            }
-        });
-        play = button(row, Glyph.PLAY, "Play or pause", new Runnable() {
-            @Override
-            public void run() {
-                m.playPause();
-            }
-        });
-        next = button(row, Glyph.NEXT, "Next track", new Runnable() {
-            @Override
-            public void run() {
-                m.next();
-            }
-        });
-        like = button(row, Glyph.HEART, "Like", new Runnable() {
-            @Override
-            public void run() {
-                m.custom(m.like);
-            }
-        });
-        save = button(row, Glyph.BOOKMARK, "Save", new Runnable() {
-            @Override
-            public void run() {
-                m.custom(m.save);
-            }
-        });
+        MediaWatcher m = WaterfallApp.self.media;
+        prev = button(row, Glyph.PREV, "Previous track", () -> m.previous());
+        play = button(row, Glyph.PLAY, "Play or pause", () -> m.playPause());
+        next = button(row, Glyph.NEXT, "Next track", () -> m.next());
+        like = button(row, Glyph.HEART, "Like", () -> m.custom(m.like));
+        save = button(row, Glyph.BOOKMARK, "Save", () -> m.custom(m.save));
         LayoutParams rlp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         rlp.topMargin = Ui.dp(c, 4);
         // Pull the first button's touch padding back so its glyph lines up with the text.
@@ -113,17 +83,14 @@ final class MediaView extends LinearLayout {
     }
 
     /** A round, 46 by 42 dp touch target holding a glyph, with haptic feedback. */
-    private ImageView button(LinearLayout row, int glyph, String label, final Runnable action) {
+    private ImageView button(LinearLayout row, int glyph, String label, Runnable action) {
         ImageView b = new ImageView(getContext());
         b.setImageDrawable(new Glyph(glyph, look.text));
         b.setContentDescription(label);
         b.setBackground(Ui.pressable(Ui.withAlpha(look.text, 0.2f), Ui.dpf(getContext(), 22)));
-        b.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY);
-                action.run();
-            }
+        b.setOnClickListener(v -> {
+            Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY);
+            action.run();
         });
         row.addView(b, new LayoutParams(Ui.dp(getContext(), 46), Ui.dp(getContext(), 42)));
         return b;

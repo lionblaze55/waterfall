@@ -11,6 +11,7 @@ package app.waterfall.launcher;
 
 import android.content.Context;
 import android.content.pm.LauncherApps;
+import android.content.pm.LauncherUserInfo;
 import android.os.Build;
 import android.os.Process;
 import android.os.UserHandle;
@@ -18,35 +19,28 @@ import android.os.UserManager;
 
 /**
  * Work profiles and Android 15 Private Space. Both are "quiet mode" profiles: quiet means paused
- * (work) or locked (private). Every call is safe on older Android versions. The framework calls
- * are made through reflection because the free toolchain compiles against API 23.
+ * (work) or locked (private). Every call is safe on older Android versions.
  */
 final class Profiles {
     private Profiles() {}
-
-    static final String TYPE_PRIVATE = "android.os.usertype.profile.PRIVATE";
 
     /** True if {@code user} is the Android 15+ Private Space profile. */
     static boolean isPrivate(Context c, UserHandle user) {
         if (Build.VERSION.SDK_INT < 35 || user == null || user.equals(Process.myUserHandle())) return false;
         try {
-            LauncherApps la = (LauncherApps) c.getSystemService(Context.LAUNCHER_APPS_SERVICE);
-            Object info = LauncherApps.class.getMethod("getLauncherUserInfo", UserHandle.class).invoke(la, user);
-            if (info == null) return false;
-            Object type = info.getClass().getMethod("getUserType").invoke(info);
-            return TYPE_PRIVATE.equals(type);
-        } catch (Throwable t) {
+            LauncherUserInfo info = c.getSystemService(LauncherApps.class).getLauncherUserInfo(user);
+            return info != null && UserManager.USER_TYPE_PROFILE_PRIVATE.equals(info.getUserType());
+        } catch (RuntimeException e) {
             return false;
         }
     }
 
-    /** Quiet mode: a paused work profile or a locked private space (Android 7+). */
+    /** Quiet mode: a paused work profile or a locked private space. */
     static boolean isQuiet(UserManager um, UserHandle user) {
-        if (Build.VERSION.SDK_INT < 24 || user == null) return false;
+        if (user == null) return false;
         try {
-            return ((Boolean) UserManager.class.getMethod("isQuietModeEnabled", UserHandle.class)
-                    .invoke(um, user)).booleanValue();
-        } catch (Throwable t) {
+            return um.isQuietModeEnabled(user);
+        } catch (RuntimeException e) {
             return false;
         }
     }
@@ -58,11 +52,9 @@ final class Profiles {
     static boolean requestQuiet(Context c, UserHandle user, boolean quiet) {
         if (Build.VERSION.SDK_INT < 28 || user == null) return false;
         try {
-            UserManager um = (UserManager) c.getSystemService(Context.USER_SERVICE);
-            UserManager.class.getMethod("requestQuietModeEnabled", boolean.class, UserHandle.class)
-                    .invoke(um, quiet, user);
+            c.getSystemService(UserManager.class).requestQuietModeEnabled(quiet, user);
             return true;
-        } catch (Throwable t) {
+        } catch (RuntimeException e) {
             return false;
         }
     }

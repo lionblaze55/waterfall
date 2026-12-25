@@ -91,13 +91,8 @@ final class Usage {
 
     /** Writes the counts back to storage in the background (see the class comment for why). */
     private void save() {
-        final String json = toJson(map); // made here, so the writer never touches the map
-        writer.execute(new Runnable() {
-            @Override
-            public void run() {
-                sp.edit().putString(Prefs.USAGE, json).commit();
-            }
-        });
+        String json = toJson(map); // made here, so the writer never touches the map
+        writer.execute(() -> sp.edit().putString(Prefs.USAGE, json).commit());
     }
 
     /** The stored form. */

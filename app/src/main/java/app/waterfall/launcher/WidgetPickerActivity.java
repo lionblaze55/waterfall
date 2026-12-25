@@ -34,7 +34,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -178,12 +177,9 @@ public class WidgetPickerActivity extends Activity {
             e.size = sizeText(info);
             list.add(e);
         }
-        Collections.sort(list, new Comparator<Entry>() {
-            @Override
-            public int compare(Entry a, Entry b) {
-                int c = a.app.compareToIgnoreCase(b.app);
-                return c != 0 ? c : a.label.compareToIgnoreCase(b.label);
-            }
+        Collections.sort(list, (a, b) -> {
+            int c = a.app.compareToIgnoreCase(b.app);
+            return c != 0 ? c : a.label.compareToIgnoreCase(b.label);
         });
         all.addAll(list);
     }
@@ -215,9 +211,9 @@ public class WidgetPickerActivity extends Activity {
     private String description(AppWidgetProviderInfo info) {
         if (Build.VERSION.SDK_INT < 31) return null;
         try {
-            Object d = AppWidgetProviderInfo.class.getMethod("loadDescription", Context.class).invoke(info, this);
+            CharSequence d = info.loadDescription(this);
             return d == null ? null : d.toString();
-        } catch (Throwable t) {
+        } catch (RuntimeException e) { // the widget's app was uninstalled in the meantime
             return null;
         }
     }
@@ -226,11 +222,8 @@ public class WidgetPickerActivity extends Activity {
     private String sizeText(AppWidgetProviderInfo info) {
         int w = 0, h = 0;
         if (Build.VERSION.SDK_INT >= 31) {
-            try {
-                w = AppWidgetProviderInfo.class.getField("targetCellWidth").getInt(info);
-                h = AppWidgetProviderInfo.class.getField("targetCellHeight").getInt(info);
-            } catch (Throwable ignored) {
-            }
+            w = info.targetCellWidth;
+            h = info.targetCellHeight;
         }
         float density = getResources().getDisplayMetrics().density;
         if (w <= 0) w = cells(info.minWidth / density);
@@ -257,18 +250,13 @@ public class WidgetPickerActivity extends Activity {
 
     /** The widget's live preview layout (Android 12+), or 0 if it has none. */
     private static int previewLayout(AppWidgetProviderInfo info) {
-        if (Build.VERSION.SDK_INT < 31) return 0;
-        try {
-            return AppWidgetProviderInfo.class.getField("previewLayout").getInt(info);
-        } catch (Throwable t) {
-            return 0;
-        }
+        return Build.VERSION.SDK_INT >= 31 ? info.previewLayout : 0;
     }
 
     /** Puts the best available preview into {@code box}. */
-    private void bindPreview(final FrameLayout box, final Entry e) {
+    private void bindPreview(FrameLayout box, Entry e) {
         box.removeAllViews();
-        final ComponentName cn = e.info.provider;
+        ComponentName cn = e.info.provider;
         box.setTag(cn);
 
         // Best preview first: Android 12+ widgets can declare a live preview layout, which is
@@ -306,32 +294,26 @@ public class WidgetPickerActivity extends Activity {
         showImage(box, null);
         if (loading.containsKey(cn)) return;
         loading.put(cn, Boolean.TRUE);
-        WaterfallApp.self.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                Drawable d = null;
+        WaterfallApp.self.io.execute(() -> {
+            Drawable d = null;
+            try {
+                d = e.info.loadPreviewImage(this, dpi);
+            } catch (Throwable ignored) {
+            }
+            if (d == null) {
                 try {
-                    d = e.info.loadPreviewImage(WidgetPickerActivity.this, dpi);
+                    d = e.info.loadIcon(this, dpi);
                 } catch (Throwable ignored) {
                 }
-                if (d == null) {
-                    try {
-                        d = e.info.loadIcon(WidgetPickerActivity.this, dpi);
-                    } catch (Throwable ignored) {
-                    }
-                }
-                final Drawable fd = d;
-                WaterfallApp.self.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        loading.remove(cn);
-                        if (isFinishing() || fd == null) return;
-                        images.put(cn, fd);
-                        // The card may have been recycled for another widget meanwhile.
-                        if (cn.equals(box.getTag())) showImage(box, fd);
-                    }
-                });
             }
+            Drawable fd = d;
+            WaterfallApp.self.main.post(() -> {
+                loading.remove(cn);
+                if (isFinishing() || fd == null) return;
+                images.put(cn, fd);
+                // The card may have been recycled for another widget meanwhile.
+                if (cn.equals(box.getTag())) showImage(box, fd);
+            });
         });
     }
 
@@ -385,7 +367,7 @@ public class WidgetPickerActivity extends Activity {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            final Entry e = shown.get(position);
+            Entry e = shown.get(position);
             if (e.header) {
                 TextView t = convertView instanceof TextView
                         ? (TextView) convertView : new TextView(WidgetPickerActivity.this);
@@ -453,7 +435,7 @@ public class WidgetPickerActivity extends Activity {
             addView(shield, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         }
 
-        void bind(final Entry e) {
+        void bind(Entry e) {
             title.setText(e.label);
             StringBuilder b = new StringBuilder();
             if (e.description != null && e.description.length() > 0) b.append(e.description).append('\n');
@@ -462,12 +444,7 @@ public class WidgetPickerActivity extends Activity {
             bindPreview(preview, e);
             View shield = findViewWithTag("shield");
             shield.setContentDescription("Add " + e.label);
-            shield.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    choose(e);
-                }
-            });
+            shield.setOnClickListener(v -> choose(e));
         }
     }
 }

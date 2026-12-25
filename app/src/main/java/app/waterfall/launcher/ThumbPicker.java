@@ -5,7 +5,6 @@
 package app.waterfall.launcher;
 
 import android.view.HapticFeedbackConstants;
-
 import android.view.View;
 
 /**

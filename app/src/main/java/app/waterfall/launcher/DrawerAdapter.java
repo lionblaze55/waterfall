@@ -25,7 +25,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 /** Backs the all-apps list: lettered sections normally, ranked results while searching. */
@@ -259,12 +258,9 @@ final class DrawerAdapter extends BaseAdapter {
         }
         // Best score first; equal scores fall back to alphabetical order so results don't jump
         // around as you type.
-        Collections.sort(out, new Comparator<Hit>() {
-            @Override
-            public int compare(Hit a, Hit b) {
-                if (a.score != b.score) return a.score > b.score ? -1 : 1;
-                return a.app.sortKey.compareTo(b.app.sortKey);
-            }
+        Collections.sort(out, (a, b) -> {
+            if (a.score != b.score) return a.score > b.score ? -1 : 1;
+            return a.app.sortKey.compareTo(b.app.sortKey);
         });
         return out;
     }
@@ -516,7 +512,7 @@ final class DrawerAdapter extends BaseAdapter {
         // One grid cell. Cells handle their own taps (a ListView only reports taps on whole rows)
         // and pass them to the adapter's CellHost. Empty cells at the end of a short last row stay
         // invisible but keep their space, so the columns line up.
-        void bind(Object o, final DrawerAdapter adapter) {
+        void bind(Object o, DrawerAdapter adapter) {
             item = o;
             AppEntry e = appOf(o);
             if (e == null) {
@@ -532,18 +528,12 @@ final class DrawerAdapter extends BaseAdapter {
                 WaterfallApp.self.icons.bind(icon, e);
                 icon.setDot(WaterfallApp.self.notifs.has(e), look.accent);
             }
-            setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (adapter.cellHost != null) adapter.cellHost.onCellClick(item, look.hideIcons ? v : icon);
-                }
+            setOnClickListener(v -> {
+                if (adapter.cellHost != null) adapter.cellHost.onCellClick(item, look.hideIcons ? v : icon);
             });
-            setOnLongClickListener(new OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    if (adapter.cellHost != null) adapter.cellHost.onCellLongClick(item, v);
-                    return true;
-                }
+            setOnLongClickListener(v -> {
+                if (adapter.cellHost != null) adapter.cellHost.onCellLongClick(item, v);
+                return true;
             });
         }
 

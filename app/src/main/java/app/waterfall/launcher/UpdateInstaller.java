@@ -9,7 +9,6 @@ import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.net.Uri;
@@ -38,45 +37,34 @@ public final class UpdateInstaller extends BroadcastReceiver {
     }
 
     /** Downloads {@code release} with a progress bar, then opens Android's installer. */
-    static void start(final Activity activity, final Updates.Release release) {
-        final WaterfallApp app = (WaterfallApp) activity.getApplication();
-        final Download download = new Download();
-        final ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+    static void start(Activity activity, Updates.Release release) {
+        WaterfallApp app = (WaterfallApp) activity.getApplication();
+        Download download = new Download();
+        ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
         int pad = Ui.dp(activity, 24);
         bar.setPadding(pad, pad, pad, 0);
         bar.setMax(100);
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
+        AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Downloading Waterfall " + release.version)
                 .setView(bar)
                 .setCancelable(false)
-                .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        download.cancelled = true;
-                    }
-                })
+                .setNegativeButton(android.R.string.cancel, (d, which) -> download.cancelled = true)
                 .show();
 
-        WaterfallApp.background("waterfall-update").newThread(new Runnable() {
-            @Override
-            public void run() {
-                boolean ok = false;
-                try {
-                    install(app, release, download, bar);
-                    ok = true;
-                } catch (Exception ignored) {
-                    // reported below
-                }
-                final boolean failed = !ok && !download.cancelled;
-                app.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (activity.isDestroyed()) return; // its dialogs went with it
-                        dialog.dismiss();
-                        if (failed && !activity.isFinishing()) offerBrowser(activity, release);
-                    }
-                });
+        WaterfallApp.background("waterfall-update").newThread(() -> {
+            boolean ok = false;
+            try {
+                install(app, release, download, bar);
+                ok = true;
+            } catch (Exception ignored) {
+                // reported below
             }
+            boolean failed = !ok && !download.cancelled;
+            app.main.post(() -> {
+                if (activity.isDestroyed()) return; // its dialogs went with it
+                dialog.dismiss();
+                if (failed && !activity.isFinishing()) offerBrowser(activity, release);
+            });
         }).start();
     }
 
@@ -92,9 +80,10 @@ public final class UpdateInstaller extends BroadcastReceiver {
         boolean committed = false;
         try {
             copy(release, session, download, bar);
-            // Android fills in the result, so from Android 12 the intent must be marked mutable
-            // (PendingIntent.FLAG_MUTABLE). It is explicit, so only this receiver can get it.
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0);
+            // Android fills in the result, so from Android 12 the intent must be marked mutable. It
+            // is explicit, so only this receiver can get it.
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
             Intent result = new Intent(c, UpdateInstaller.class);
             session.commit(PendingIntent.getBroadcast(c, id, result, flags).getIntentSender());
             committed = true;
@@ -109,7 +98,7 @@ public final class UpdateInstaller extends BroadcastReceiver {
                              ProgressBar bar) throws IOException {
         HttpURLConnection conn = Updates.connect(release.apk);
         try {
-            long total = conn.getContentLength(), done = 0;
+            long total = conn.getContentLengthLong(), done = 0;
             try (InputStream in = conn.getInputStream();
                     OutputStream out = session.openWrite("waterfall.apk", 0, total)) {
                 byte[] buf = new byte[64 * 1024];
@@ -128,23 +117,13 @@ public final class UpdateInstaller extends BroadcastReceiver {
     }
 
     /** After a failed download: offers the release page instead. */
-    private static void offerBrowser(final Activity activity, final Updates.Release release) {
+    private static void offerBrowser(Activity activity, Updates.Release release) {
         new AlertDialog.Builder(activity)
                 .setTitle("Updates")
                 .setMessage("Couldn't download the update. Check your connection and try again, or get it "
                         + "from GitHub.")
-                .setPositiveButton("Try again", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        start(activity, release);
-                    }
-                })
-                .setNeutralButton("Open GitHub", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        openPage(activity, release);
-                    }
-                })
+                .setPositiveButton("Try again", (d, which) -> start(activity, release))
+                .setNeutralButton("Open GitHub", (d, which) -> openPage(activity, release))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }

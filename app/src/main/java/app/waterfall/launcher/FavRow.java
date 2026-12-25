@@ -5,12 +5,10 @@
 package app.waterfall.launcher;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
-import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -62,19 +60,7 @@ final class FavRow extends LinearLayout {
     private NotifStore.Item shown;
     private FolderIcon folderIcon;
 
-    private final Runnable longPress = new Runnable() {
-        @Override
-        public void run() {
-            if (state != PENDING) return;
-            state = MENU;
-            menuRx = lastRx;
-            menuRy = lastRy;
-            setPressed(false);
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-            Ui.haptic(FavRow.this, HapticFeedbackConstants.LONG_PRESS);
-            host.onRowMenu(FavRow.this);
-        }
-    };
+    private final Runnable longPress = this::onLongPress;
 
     FavRow(Context c, Look look, Host host) {
         super(c);
@@ -118,11 +104,8 @@ final class FavRow extends LinearLayout {
         preview.setGravity(look.mirrored ? Gravity.RIGHT : Gravity.LEFT);
         preview.setPadding(0, Ui.dp(c, 3), 0, 0);
         preview.setVisibility(GONE);
-        preview.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (shown != null) FavRow.this.host.onRowNotification(FavRow.this, shown);
-            }
+        preview.setOnClickListener(v -> {
+            if (shown != null) host.onRowNotification(this, shown);
         });
         col.addView(preview, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
@@ -134,6 +117,18 @@ final class FavRow extends LinearLayout {
             if (!look.hideIcons) addView(icon, ilp);
             addView(col, clp);
         }
+    }
+
+    /** The finger has been held still long enough: opens the row's menu. */
+    private void onLongPress() {
+        if (state != PENDING) return;
+        state = MENU;
+        menuRx = lastRx;
+        menuRy = lastRy;
+        setPressed(false);
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+        Ui.haptic(this, HapticFeedbackConstants.LONG_PRESS);
+        host.onRowMenu(this);
     }
 
     /**
@@ -178,14 +173,9 @@ final class FavRow extends LinearLayout {
         icon.setImageDrawable(folderIcon);
         int n = Math.min(4, members.size());
         for (int i = 0; i < n; i++) {
-            final int slot = i;
-            final FolderIcon target = folderIcon;
-            WaterfallApp.self.icons.load(members.get(i), new IconCache.Callback() {
-                @Override
-                public void onIcon(String key, Bitmap bmp) {
-                    target.set(slot, bmp);
-                }
-            });
+            int slot = i;
+            FolderIcon target = folderIcon;
+            WaterfallApp.self.icons.load(members.get(i), (key, bmp) -> target.set(slot, bmp));
         }
     }
 

@@ -5,9 +5,7 @@
 package app.waterfall.launcher;
 
 import android.content.Intent;
-
 import android.provider.Settings;
-
 import android.view.View;
 
 /**
@@ -63,18 +61,12 @@ final class HomeActions {
                 + "It is used only to lock the phone and reads nothing from other apps.\n\n"
                 + "On Android 13 and newer, apps installed from a file must first be allowed: Settings \u2192 Apps "
                 + "\u2192 Waterfall \u2192 \u22ee \u2192 Allow restricted settings.");
-        s.action("Open accessibility settings", new Runnable() {
-            @Override
-            public void run() {
-                home.safeStart(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            }
+        s.action("Open accessibility settings", () -> {
+            home.safeStart(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         });
-        s.action("Turn double-tap off", new Runnable() {
-            @Override
-            public void run() {
-                home.prefs.put(Prefs.DOUBLE_TAP, "none");
-                home.markSynced();
-            }
+        s.action("Turn double-tap off", () -> {
+            home.prefs.put(Prefs.DOUBLE_TAP, "none");
+            home.markSynced();
         });
         s.show(null);
     }
@@ -96,7 +88,8 @@ final class HomeActions {
 
     /**
      * Calls a hidden StatusBarManager method by name ("expandNotificationsPanel" or
-     * "expandSettingsPanel"). Harmless if a phone lacks it.
+     * "expandSettingsPanel"). Android has no public way to do this, so it is called by
+     * reflection. Harmless if a phone lacks it.
      */
     void expandStatusBar(String method) {
         try {

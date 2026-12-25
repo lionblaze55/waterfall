@@ -15,7 +15,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -123,14 +123,10 @@ final class AlphabetView extends View {
         super.onLayout(changed, l, t, r, b);
         // Keep the system back gesture from stealing drags that start on the strip (Android 10+).
         if (Build.VERSION.SDK_INT >= 29) {
-            try {
-                ArrayList<Rect> rects = new ArrayList<>();
-                int w = getWidth(), h = getHeight();
-                int e = Math.round(edge);
-                rects.add(mirrored ? new Rect(0, 0, e, h) : new Rect(w - e, 0, w, h));
-                View.class.getMethod("setSystemGestureExclusionRects", List.class).invoke(this, rects);
-            } catch (Throwable ignored) {
-            }
+            int w = getWidth(), h = getHeight();
+            int e = Math.round(edge);
+            Rect strip = mirrored ? new Rect(0, 0, e, h) : new Rect(w - e, 0, w, h);
+            setSystemGestureExclusionRects(Collections.singletonList(strip));
         }
     }
 
@@ -162,7 +158,7 @@ final class AlphabetView extends View {
     }
 
     /** Animates the wave in (target 1) or out (target 0); instant in animation-free mode. */
-    private void animateTo(final float target) {
+    private void animateTo(float target) {
         if (anim != null) anim.cancel();
         if (lite) {
             progress = target;
@@ -173,13 +169,10 @@ final class AlphabetView extends View {
         anim = ValueAnimator.ofFloat(progress, target);
         anim.setDuration(target > progress ? 140 : 260); // grow quickly, settle back slowly
         anim.setInterpolator(new DecelerateInterpolator(1.6f));
-        anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator a) {
-                progress = ((Float) a.getAnimatedValue()).floatValue();
-                if (progress <= 0.001f && !active) selected = -1;
-                invalidate();
-            }
+        anim.addUpdateListener(a -> {
+            progress = ((Float) a.getAnimatedValue()).floatValue();
+            if (progress <= 0.001f && !active) selected = -1;
+            invalidate();
         });
         anim.start();
     }

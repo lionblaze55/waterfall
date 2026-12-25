@@ -4,6 +4,7 @@
  */
 package app.waterfall.launcher;
 
+import android.app.WallpaperColors;
 import android.app.WallpaperManager;
 import android.content.Context;
 import android.graphics.Color;
@@ -115,18 +116,10 @@ final class Look {
 
     /**
      * {@code base} at a numeric weight (500 medium, 600 semi-bold) on Android 9+, where
-     * Typeface.create(Typeface, int, boolean) exists; {@code fallback} on older versions. Called by
-     * reflection because the build compiles against API 23.
+     * Typeface.create(Typeface, int, boolean) exists; {@code fallback} on older versions.
      */
     private static Typeface weight(Typeface base, int weight, Typeface fallback) {
-        if (Build.VERSION.SDK_INT >= 28) {
-            try {
-                return (Typeface) Typeface.class.getMethod("create", Typeface.class, int.class, boolean.class)
-                        .invoke(null, base, weight, false);
-            } catch (Throwable ignored) {
-            }
-        }
-        return fallback;
+        return Build.VERSION.SDK_INT >= 28 ? Typeface.create(base, weight, false) : fallback;
     }
 
     /** A weight-500 version of the chosen font: real medium where Android offers it. */
@@ -167,15 +160,8 @@ final class Look {
         boolean resolved = false;
         if ("auto".equals(value)) {
             if (Build.VERSION.SDK_INT >= 31) {
-                try {
-                    int id = c.getResources().getIdentifier(lightText ? "system_accent1_200" : "system_accent1_600",
-                            "color", "android");
-                    if (id != 0) {
-                        color = c.getResources().getColor(id, c.getTheme());
-                        resolved = true;
-                    }
-                } catch (Throwable ignored) {
-                }
+                color = c.getColor(lightText ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
+                resolved = true;
             }
         } else {
             try {
@@ -198,23 +184,32 @@ final class Look {
         return v;
     }
 
+    /**
+     * The system's own verdict on the wallpaper, public since Android 12. Android 8.1 to 11 have the
+     * same method but hide it, so there it is called by name; null if a phone doesn't allow that.
+     */
+    private static Integer colorHints(WallpaperColors colors) {
+        if (Build.VERSION.SDK_INT >= 31) return colors.getColorHints();
+        try {
+            return (Integer) WallpaperColors.class.getMethod("getColorHints").invoke(colors);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     /** Asks the system whether the wallpaper is bright enough for dark text (Android 8.1+). */
     private static boolean wallpaperSupportsDarkText(Context c) {
         if (Build.VERSION.SDK_INT < 27) return false;
         try {
-            WallpaperManager wm = WallpaperManager.getInstance(c);
-            Object colors = WallpaperManager.class.getMethod("getWallpaperColors", int.class).invoke(wm, 1);
+            WallpaperColors colors = WallpaperManager.getInstance(c).getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
             if (colors == null) return false;
-            try {
-                Object hints = colors.getClass().getMethod("getColorHints").invoke(colors);
-                return (((Integer) hints).intValue() & 1) != 0;
-            } catch (Throwable ignored) {
-            }
-            Object primary = colors.getClass().getMethod("getPrimaryColor").invoke(colors);
-            int argb = ((Integer) primary.getClass().getMethod("toArgb").invoke(primary)).intValue();
+            Integer hints = colorHints(colors);
+            if (hints != null) return (hints & WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0;
+            // No hint: judge the main colour's brightness instead.
+            int argb = colors.getPrimaryColor().toArgb();
             float lum = (0.299f * Color.red(argb) + 0.587f * Color.green(argb) + 0.114f * Color.blue(argb)) / 255f;
             return lum > 0.72f;
-        } catch (Throwable t) {
+        } catch (RuntimeException e) {
             return false;
         }
     }

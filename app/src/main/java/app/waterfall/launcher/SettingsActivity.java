@@ -7,7 +7,6 @@ package app.waterfall.launcher;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.TypedArray;
@@ -88,49 +87,31 @@ public class SettingsActivity extends Activity {
         // Setup, Look, Home screen, Search, Gestures, Apps, Backup, Reset, Updates, About, Credits.
         // To add a setting: a key in Prefs, then a toggle(), choice() or intChoice() line in the right
         // section here, then read it where it applies (see ARCHITECTURE.md, "Rebuild or refresh").
-        final int y = scroll.getScrollY();
+        int y = scroll.getScrollY();
         col.removeAllViews();
         col.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 32));
 
         section("Setup");
-        final boolean isDefault = FirstRun.isDefaultHome(this);
+        boolean isDefault = FirstRun.isDefaultHome(this);
         row("Home screen", isDefault ? "Waterfall is your home screen" : "Tap to make Waterfall your home screen",
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        FirstRun.requestDefaultHome(SettingsActivity.this);
-                    }
-                });
+                () -> FirstRun.requestDefaultHome(this));
         row("Notification access", NotifService.isEnabled(this)
                         ? "On — previews and media controls can appear on the home screen"
                         : "Off — needed for notification previews and media controls. Nothing leaves your phone.",
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        FirstRun.openNotificationAccess(SettingsActivity.this);
-                    }
-                });
+                () -> FirstRun.openNotificationAccess(this));
 
         section("Look");
-        final WaterfallApp wa = app;
+        WaterfallApp wa = app;
         switchRow("Show app icons", prefs.b(Prefs.HIDE_ICONS, false)
                         ? "Off \u2014 text only. Icons are not even loaded, which saves memory."
-                        : "On", !prefs.b(Prefs.HIDE_ICONS, false), new Toggle() {
-                    @Override
-                    public void set(boolean on) {
-                        prefs.put(Prefs.HIDE_ICONS, !on);
-                        build();
-                    }
+                        : "On", !prefs.b(Prefs.HIDE_ICONS, false), on -> {
+                    prefs.put(Prefs.HIDE_ICONS, !on);
+                    build();
                 });
         switchRow("Animation-free mode", "No animations, ripples, shadows or alphabet wave, and a smaller "
                         + "icon cache. Best for older or low-end phones."
                         + (wa.liteByDefault() ? " On by default on this phone." : ""),
-                wa.lite(), new Toggle() {
-                    @Override
-                    public void set(boolean on) {
-                        prefs.put(Prefs.LITE, on);
-                    }
-                });
+                wa.lite(), on -> prefs.put(Prefs.LITE, on));
         choice(Prefs.DRAWER_LAYOUT, "list", "App list & search", new String[]{"List", "Grid"},
                 new String[]{"list", "grid"});
         if ("grid".equals(prefs.s(Prefs.DRAWER_LAYOUT, "list"))) {
@@ -152,14 +133,11 @@ public class SettingsActivity extends Activity {
                 new String[]{IconCache.STYLE_ORIGINAL, IconCache.STYLE_GRAY, IconCache.STYLE_THEMED});
         iconPackRow();
         toggle(Prefs.MIRROR, false, "Left-handed layout", "Put the alphabet on the left and align the list right");
-        row("Wallpaper", "Choose a wallpaper", new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper"));
-                } catch (Throwable t) {
-                    Ui.toast(SettingsActivity.this, "No wallpaper picker found");
-                }
+        row("Wallpaper", "Choose a wallpaper", () -> {
+            try {
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper"));
+            } catch (Throwable t) {
+                Ui.toast(this, "No wallpaper picker found");
             }
         });
 
@@ -170,16 +148,13 @@ public class SettingsActivity extends Activity {
         toggle(Prefs.SHOW_DATE, true, "Date", null);
         toggle(Prefs.SHOW_BATTERY, true, "Battery level", null);
         toggle(Prefs.SHOW_ALARM, true, "Next alarm", null);
-        final boolean calendarOk = checkSelfPermission(Manifest.permission.READ_CALENDAR)
+        boolean calendarOk = checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED;
         switchRow("Next calendar event", "Reads your calendar on this device only",
-                prefs.b(Prefs.SHOW_EVENT, false) && calendarOk, new Toggle() {
-                    @Override
-                    public void set(boolean on) {
-                        prefs.put(Prefs.SHOW_EVENT, on);
-                        if (on && !calendarOk) {
-                            requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, REQ_CALENDAR);
-                        }
+                prefs.b(Prefs.SHOW_EVENT, false) && calendarOk, on -> {
+                    prefs.put(Prefs.SHOW_EVENT, on);
+                    if (on && !calendarOk) {
+                        requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, REQ_CALENDAR);
                     }
                 });
         toggle(Prefs.NOTIF_PREVIEW, true, "Notification previews",
@@ -187,45 +162,33 @@ public class SettingsActivity extends Activity {
         toggle(Prefs.MEDIA, true, "Media controls",
                 "While something plays, show the track with play, skip, like and save on the home screen");
         row("Reset home layout", "Put the clock, date, glance row, media controls and widgets back in "
-                + "their default order. Long-press any of them on the home screen to move it.", new Runnable() {
-            @Override
-            public void run() {
-                new AlertDialog.Builder(SettingsActivity.this).setTitle("Reset home layout?")
-                        .setMessage("The built-in blocks go back to the top in their usual order, followed by "
-                                + "your widgets in the order you added them. Nothing is removed.")
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton("Reset", new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface d, int which) {
-                                prefs.resetLayout();
-                                Ui.toast(SettingsActivity.this, "Home layout reset");
-                            }
-                        }).show();
-            }
+                + "their default order. Long-press any of them on the home screen to move it.", () -> {
+            new AlertDialog.Builder(this).setTitle("Reset home layout?")
+                    .setMessage("The built-in blocks go back to the top in their usual order, followed by "
+                            + "your widgets in the order you added them. Nothing is removed.")
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton("Reset", (d, which) -> {
+                        prefs.resetLayout();
+                        Ui.toast(this, "Home layout reset");
+                    }).show();
         });
 
         section("Search");
         choice(Prefs.SEARCH_ENGINE, "system", "Web search", SearchExtras.engineLabels(), SearchExtras.engineIds());
-        row("Search shortcuts", "Start a search with a dot to pick the engine. Tap to see the list.", new Runnable() {
-            @Override
-            public void run() {
-                new AlertDialog.Builder(SettingsActivity.this).setTitle("Search shortcuts")
-                        .setMessage(SearchExtras.dotHelp()
-                                + "\n\nExample: \u201c.w waterfall\u201d searches Wikipedia.")
-                        .setPositiveButton(android.R.string.ok, null).show();
-            }
+        row("Search shortcuts", "Start a search with a dot to pick the engine. Tap to see the list.", () -> {
+            new AlertDialog.Builder(this).setTitle("Search shortcuts")
+                    .setMessage(SearchExtras.dotHelp()
+                            + "\n\nExample: \u201c.w waterfall\u201d searches Wikipedia.")
+                    .setPositiveButton(android.R.string.ok, null).show();
         });
         toggle(Prefs.SEARCH_CALC, true, "Quick answers",
                 "Calculator (12*3, 80+15%) and timers (5m, 1h 30m)");
         toggle(Prefs.SEARCH_SETTINGS, true, "Settings pages", "Find Wi-Fi, Bluetooth, Display and more by name");
         toggle(Prefs.SEARCH_USAGE, true, "Rank by usage",
                 "Apps you open often and recently come first. Kept on this phone only.");
-        row("Clear usage history", null, new Runnable() {
-            @Override
-            public void run() {
-                app.usage.clear();
-                Ui.toast(SettingsActivity.this, "Usage history cleared");
-            }
+        row("Clear usage history", null, () -> {
+            app.usage.clear();
+            Ui.toast(this, "Usage history cleared");
         });
         toggle(Prefs.SEARCH_HIDDEN, false, "Find hidden apps in search",
                 "Hidden apps stay out of the list but can still be found by typing");
@@ -247,14 +210,11 @@ public class SettingsActivity extends Activity {
                             ? "On \u2014 \u201cLock screen\u201d gestures work"
                             : "Off \u2014 needed for \u201cLock screen\u201d gestures. "
                                     + "Tap to open accessibility settings.",
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                            } catch (Throwable t) {
-                                Ui.toast(SettingsActivity.this, "Couldn\u2019t open accessibility settings");
-                            }
+                    () -> {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                        } catch (Throwable t) {
+                            Ui.toast(this, "Couldn\u2019t open accessibility settings");
                         }
                     });
         }
@@ -263,27 +223,21 @@ public class SettingsActivity extends Activity {
 
         section("Apps");
         row("Hidden apps", (prefs.hidden.isEmpty() ? "None" : prefs.hidden.size() + " hidden")
-                + ". Hidden apps leave the app list; favorites you hide stay on the home screen.", new Runnable() {
-            @Override
-            public void run() {
-                pickHidden();
-            }
+                + ". Hidden apps leave the app list; favorites you hide stay on the home screen.", () -> {
+            pickHidden();
         });
 
         section("Backup");
-        final android.net.Uri backupDir = AutoBackup.folder(prefs);
+        android.net.Uri backupDir = AutoBackup.folder(prefs);
         row("Backup folder", backupDir == null ? "Not set \u2014 tap to choose a folder"
-                : AutoBackup.folderLabel(backupDir), new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                    startActivityForResult(i, REQ_BACKUP_DIR);
-                } catch (Throwable t) {
-                    Ui.toast(SettingsActivity.this, "No folder picker found");
-                }
+                : AutoBackup.folderLabel(backupDir), () -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                startActivityForResult(i, REQ_BACKUP_DIR);
+            } catch (Throwable t) {
+                Ui.toast(this, "No folder picker found");
             }
         });
         if (backupDir != null) {
@@ -295,77 +249,50 @@ public class SettingsActivity extends Activity {
             String status = err.length() > 0 ? err : (last == 0 ? "No backup yet"
                     : "Last backup " + android.text.format.DateUtils.getRelativeTimeSpanString(last,
                     System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS));
-            row("Back up now", status, new Runnable() {
-                @Override
-                public void run() {
-                    backupNow();
-                }
-            });
-            row("Restore from backup folder", "Pick one of the saved backups", new Runnable() {
-                @Override
-                public void run() {
-                    restoreFromFolder();
-                }
-            });
+            row("Back up now", status, () -> backupNow());
+            row("Restore from backup folder", "Pick one of the saved backups", () -> restoreFromFolder());
         }
-        row("Export settings", "Save favorites, folders and settings to a file", new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                    i.addCategory(Intent.CATEGORY_OPENABLE);
-                    i.setType("application/json");
-                    i.putExtra(Intent.EXTRA_TITLE, "waterfall-backup.json");
-                    startActivityForResult(i, REQ_EXPORT);
-                } catch (Throwable t) {
-                    Ui.toast(SettingsActivity.this, "No file picker found");
-                }
+        row("Export settings", "Save favorites, folders and settings to a file", () -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, "waterfall-backup.json");
+                startActivityForResult(i, REQ_EXPORT);
+            } catch (Throwable t) {
+                Ui.toast(this, "No file picker found");
             }
         });
-        row("Import settings", "Restore from a Waterfall backup file", new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                    i.addCategory(Intent.CATEGORY_OPENABLE);
-                    i.setType("*/*");
-                    startActivityForResult(i, REQ_IMPORT);
-                } catch (Throwable t) {
-                    Ui.toast(SettingsActivity.this, "No file picker found");
-                }
+        row("Import settings", "Restore from a Waterfall backup file", () -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, REQ_IMPORT);
+            } catch (Throwable t) {
+                Ui.toast(this, "No file picker found");
             }
         });
 
         section("Reset");
         row("Reset settings", "Return every option on this screen to its default. Your favorites, folders, "
-                + "hidden and renamed apps, widgets and backups are kept.", new Runnable() {
-            @Override
-            public void run() {
-                new AlertDialog.Builder(SettingsActivity.this).setTitle("Reset all settings?")
-                        .setMessage("Look, home screen, search and gesture options and the home layout go back to "
-                                + "their defaults.\n\nKept: favorites and folders, hidden and renamed apps, "
-                                + "widgets, usage history, and your backup folder and schedule.")
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton("Reset", new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface d, int which) {
-                                prefs.resetSettings();
-                                app.icons.clear();
-                                app.apps.reload();
-                                Ui.toast(SettingsActivity.this, "Settings reset");
-                                build();
-                            }
-                        }).show();
-            }
+                + "hidden and renamed apps, widgets and backups are kept.", () -> {
+            new AlertDialog.Builder(this).setTitle("Reset all settings?")
+                    .setMessage("Look, home screen, search and gesture options and the home layout go back to "
+                            + "their defaults.\n\nKept: favorites and folders, hidden and renamed apps, "
+                            + "widgets, usage history, and your backup folder and schedule.")
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton("Reset", (d, which) -> {
+                        prefs.resetSettings();
+                        app.icons.clear();
+                        app.apps.reload();
+                        Ui.toast(this, "Settings reset");
+                        build();
+                    }).show();
         });
 
         row("Restart Waterfall", "Stop and start Waterfall again, for when something seems stuck. Nothing "
-                + "is lost.", new Runnable() {
-            @Override
-            public void run() {
-                app.restart();
-            }
-        });
+                + "is lost.", () -> app.restart());
 
         section("Updates");
         updateRows();
@@ -387,24 +314,16 @@ public class SettingsActivity extends Activity {
         link("Arcticons", "The built-in line icons. CC BY-SA 4.0, Arcticons-Team and contributors.",
                 "https://github.com/Arcticons-Team/Arcticons");
 
-        scroll.post(new Runnable() {
-            @Override
-            public void run() {
-                scroll.scrollTo(0, y);
-            }
-        });
+        scroll.post(() -> scroll.scrollTo(0, y));
     }
 
     /** A row that opens a web page in the browser. */
-    private void link(String title, String summary, final String url) {
-        row(title, summary, new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (Throwable t) {
-                    Ui.toast(SettingsActivity.this, "No browser found");
-                }
+    private void link(String title, String summary, String url) {
+        row(title, summary, () -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Throwable t) {
+                Ui.toast(this, "No browser found");
             }
         });
     }
@@ -457,16 +376,11 @@ public class SettingsActivity extends Activity {
     }
 
     /** A plain row; with a null action it is just text. */
-    private void row(String title, String summary, final Runnable action) {
+    private void row(String title, String summary, Runnable action) {
         LinearLayout row = baseRow(title, summary);
         if (action == null) return;
         makeClickable(row);
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                action.run();
-            }
-        });
+        row.setOnClickListener(v -> action.run());
     }
 
     /** Receives a switch's new state. */
@@ -475,9 +389,9 @@ public class SettingsActivity extends Activity {
     }
 
     /** A row with a switch; tapping anywhere on the row flips it. */
-    private void switchRow(String title, String summary, boolean checked, final Toggle toggle) {
+    private void switchRow(String title, String summary, boolean checked, Toggle toggle) {
         LinearLayout row = baseRow(title, summary);
-        final Switch sw = new Switch(this);
+        Switch sw = new Switch(this);
         sw.setChecked(checked);
         sw.setClickable(false);
         sw.setFocusable(false);
@@ -486,76 +400,56 @@ public class SettingsActivity extends Activity {
         lp.leftMargin = Ui.dp(this, 16);
         row.addView(sw, lp);
         makeClickable(row);
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean on = !sw.isChecked();
-                sw.setChecked(on);
-                toggle.set(on);
-            }
+        row.setOnClickListener(v -> {
+            boolean on = !sw.isChecked();
+            sw.setChecked(on);
+            toggle.set(on);
         });
     }
 
     /** A switch row bound directly to a boolean setting. */
-    private void toggle(final String key, boolean def, String title, String summary) {
-        switchRow(title, summary, prefs.b(key, def), new Toggle() {
-            @Override
-            public void set(boolean on) {
-                prefs.put(key, on);
-            }
-        });
+    private void toggle(String key, boolean def, String title, String summary) {
+        switchRow(title, summary, prefs.b(key, def), on -> prefs.put(key, on));
     }
 
     /**
      * A row showing the current choice; tapping opens a single-choice list. {@code labels} and
      * {@code values} match by position.
      */
-    private void choice(final String key, String def, final String title, final String[] labels,
-                        final String[] values) {
+    private void choice(String key, String def, String title, String[] labels,
+                        String[] values) {
         String cur = prefs.s(key, def);
         int idx = 0;
         for (int i = 0; i < values.length; i++) {
             if (values[i].equals(cur)) idx = i;
         }
-        final int current = idx;
-        row(title, labels[idx], new Runnable() {
-            @Override
-            public void run() {
-                new AlertDialog.Builder(SettingsActivity.this).setTitle(title)
-                        .setSingleChoiceItems(labels, current, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                prefs.put(key, values[which]);
-                                dialog.dismiss();
-                                build();
-                            }
-                        }).setNegativeButton(android.R.string.cancel, null).show();
-            }
+        int current = idx;
+        row(title, labels[idx], () -> {
+            new AlertDialog.Builder(this).setTitle(title)
+                    .setSingleChoiceItems(labels, current, (dialog, which) -> {
+                        prefs.put(key, values[which]);
+                        dialog.dismiss();
+                        build();
+                    }).setNegativeButton(android.R.string.cancel, null).show();
         });
     }
 
     /** Like {@link #choice}, for whole-number settings. */
-    private void intChoice(final String key, int def, final String title, final String[] labels,
-                           final int[] values) {
+    private void intChoice(String key, int def, String title, String[] labels,
+                           int[] values) {
         int cur = prefs.i(key, def);
         int idx = 0;
         for (int i = 0; i < values.length; i++) {
             if (values[i] == cur) idx = i;
         }
-        final int current = idx;
-        row(title, labels[idx], new Runnable() {
-            @Override
-            public void run() {
-                new AlertDialog.Builder(SettingsActivity.this).setTitle(title)
-                        .setSingleChoiceItems(labels, current, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                prefs.put(key, values[which]);
-                                dialog.dismiss();
-                                build();
-                            }
-                        }).setNegativeButton(android.R.string.cancel, null).show();
-            }
+        int current = idx;
+        row(title, labels[idx], () -> {
+            new AlertDialog.Builder(this).setTitle(title)
+                    .setSingleChoiceItems(labels, current, (dialog, which) -> {
+                        prefs.put(key, values[which]);
+                        dialog.dismiss();
+                        build();
+                    }).setNegativeButton(android.R.string.cancel, null).show();
         });
     }
 
@@ -564,37 +458,31 @@ public class SettingsActivity extends Activity {
      * drawing missing icons.
      */
     private void iconPackRow() {
-        final Map<String, String> packs = IconPack.installed(this);
+        Map<String, String> packs = IconPack.installed(this);
         String cur = prefs.s(Prefs.ICON_PACK, "");
         String label = cur.length() == 0 ? "None"
                 : ArcticonsPack.ID.equals(cur) ? ArcticonsPack.LABEL
                 : (packs.containsKey(cur) ? packs.get(cur) : "Not installed");
-        row("Icon pack", label, new Runnable() {
-            @Override
-            public void run() {
-                final ArrayList<String> values = new ArrayList<>();
-                ArrayList<String> labels = new ArrayList<>();
-                values.add("");
-                labels.add("None");
-                values.add(ArcticonsPack.ID);
-                labels.add(ArcticonsPack.LABEL + " \u2014 line icons");
-                for (Map.Entry<String, String> e : packs.entrySet()) {
-                    values.add(e.getKey());
-                    labels.add(e.getValue());
-                }
-                int current = Math.max(0, values.indexOf(prefs.s(Prefs.ICON_PACK, "")));
-                new AlertDialog.Builder(SettingsActivity.this).setTitle("Icon pack")
-                        .setSingleChoiceItems(labels.toArray(new String[0]), current,
-                                new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        prefs.put(Prefs.ICON_PACK, values.get(which));
-                                        dialog.dismiss();
-                                        build();
-                                    }
-                                })
-                        .setNegativeButton(android.R.string.cancel, null).show();
+        row("Icon pack", label, () -> {
+            ArrayList<String> values = new ArrayList<>();
+            ArrayList<String> labels = new ArrayList<>();
+            values.add("");
+            labels.add("None");
+            values.add(ArcticonsPack.ID);
+            labels.add(ArcticonsPack.LABEL + " \u2014 line icons");
+            for (Map.Entry<String, String> e : packs.entrySet()) {
+                values.add(e.getKey());
+                labels.add(e.getValue());
             }
+            int current = Math.max(0, values.indexOf(prefs.s(Prefs.ICON_PACK, "")));
+            new AlertDialog.Builder(this).setTitle("Icon pack")
+                    .setSingleChoiceItems(labels.toArray(new String[0]), current,
+                            (dialog, which) -> {
+                                prefs.put(Prefs.ICON_PACK, values.get(which));
+                                dialog.dismiss();
+                                build();
+                            })
+                    .setNegativeButton(android.R.string.cancel, null).show();
         });
         if (ArcticonsPack.ID.equals(cur)) {
             toggle(Prefs.ARC_GENERATE, true, "Draw missing icons",
@@ -634,13 +522,10 @@ public class SettingsActivity extends Activity {
             status = "Nothing received yet. Weather apps send it on their next background update "
                     + "\u2014 tap for how to turn it on";
         }
-        row("Weather from your weather app", status, new Runnable() {
-            @Override
-            public void run() {
-                new AlertDialog.Builder(SettingsActivity.this).setTitle("Weather")
-                        .setMessage(WEATHER_HELP)
-                        .setPositiveButton(android.R.string.ok, null).show();
-            }
+        row("Weather from your weather app", status, () -> {
+            new AlertDialog.Builder(this).setTitle("Weather")
+                    .setMessage(WEATHER_HELP)
+                    .setPositiveButton(android.R.string.ok, null).show();
         });
         toggle(Prefs.SHOW_WEATHER, true, "Show weather", "The temperature and conditions, beside the clock");
         // Until a unit is picked, the row shows the region's.
@@ -659,29 +544,23 @@ public class SettingsActivity extends Activity {
         long checked = prefs.sp.getLong(Prefs.UPDATE_CHECKED, 0);
         String status = checked == 0 ? "Asks GitHub for the newest release"
                 : "Last checked " + ago(checked, System.currentTimeMillis());
-        row("Check for updates", status, new Runnable() {
-            @Override
-            public void run() {
-                Toast.makeText(SettingsActivity.this, "Checking\u2026", Toast.LENGTH_SHORT).show();
-                Updates.check(app, new Updates.Result() {
-                    @Override
-                    public void done(Updates.Release latest, String error) {
-                        // Gone, or replaced after a rotation: a dialog here would crash.
-                        if (isFinishing() || isDestroyed()) return;
-                        build(); // refreshes "Last checked"
-                        String current = Updates.appVersion(app);
-                        if (latest != null && Updates.newer(latest.version, current)) {
-                            Updates.show(SettingsActivity.this, latest, false);
-                        } else {
-                            String message = error != null ? error
-                                    : "You have the latest version (" + current + ").";
-                            new AlertDialog.Builder(SettingsActivity.this).setTitle("Updates")
-                                    .setMessage(message)
-                                    .setPositiveButton(android.R.string.ok, null).show();
-                        }
-                    }
-                });
-            }
+        row("Check for updates", status, () -> {
+            Toast.makeText(this, "Checking\u2026", Toast.LENGTH_SHORT).show();
+            Updates.check(app, (latest, error) -> {
+                // Gone, or replaced after a rotation: a dialog here would crash.
+                if (isFinishing() || isDestroyed()) return;
+                build(); // refreshes "Last checked"
+                String current = Updates.appVersion(app);
+                if (latest != null && Updates.newer(latest.version, current)) {
+                    Updates.show(this, latest, false);
+                } else {
+                    String message = error != null ? error
+                            : "You have the latest version (" + current + ").";
+                    new AlertDialog.Builder(this).setTitle("Updates")
+                            .setMessage(message)
+                            .setPositiveButton(android.R.string.ok, null).show();
+                }
+            });
         });
         toggle(Prefs.UPDATE_POPUP, true, "Update popup",
                 "Check once a day and show what's new when an update is out. When off, Waterfall only "
@@ -708,34 +587,28 @@ public class SettingsActivity extends Activity {
         AppEntry cur = app.apps.find(prefs.s(Prefs.WEATHER_APP, ""));
         row("Weather app", "Tapping the weather opens the app it comes from. "
                 + (cur != null ? "When that isn\u2019t known: " + cur.label
-                : "When that isn\u2019t known, the weather app you have installed"), new Runnable() {
-            @Override
-            public void run() {
-                final ArrayList<AppEntry> choices = new ArrayList<>();
-                for (String pkg : Weather.KNOWN_APPS) {
-                    AppEntry e = app.apps.findByPackage(pkg);
-                    if (e != null && !choices.contains(e)) choices.add(e);
-                }
-                int likely = choices.size();
-                for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
-                String[] labels = new String[choices.size() + 1];
-                labels[0] = "Automatic";
-                int checked = 0;
-                String key = prefs.s(Prefs.WEATHER_APP, "");
-                for (int i = 0; i < choices.size(); i++) {
-                    labels[i + 1] = choices.get(i).label + (i < likely ? "  \u00b7 weather app" : "");
-                    if (choices.get(i).key.equals(key)) checked = i + 1;
-                }
-                new AlertDialog.Builder(SettingsActivity.this).setTitle("Weather app")
-                        .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface d, int which) {
-                                prefs.put(Prefs.WEATHER_APP, which == 0 ? "" : choices.get(which - 1).key);
-                                d.dismiss();
-                                build();
-                            }
-                        }).setNegativeButton(android.R.string.cancel, null).show();
+                : "When that isn\u2019t known, the weather app you have installed"), () -> {
+            ArrayList<AppEntry> choices = new ArrayList<>();
+            for (String pkg : Weather.KNOWN_APPS) {
+                AppEntry e = app.apps.findByPackage(pkg);
+                if (e != null && !choices.contains(e)) choices.add(e);
             }
+            int likely = choices.size();
+            for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
+            String[] labels = new String[choices.size() + 1];
+            labels[0] = "Automatic";
+            int checked = 0;
+            String key = prefs.s(Prefs.WEATHER_APP, "");
+            for (int i = 0; i < choices.size(); i++) {
+                labels[i + 1] = choices.get(i).label + (i < likely ? "  \u00b7 weather app" : "");
+                if (choices.get(i).key.equals(key)) checked = i + 1;
+            }
+            new AlertDialog.Builder(this).setTitle("Weather app")
+                    .setSingleChoiceItems(labels, checked, (d, which) -> {
+                        prefs.put(Prefs.WEATHER_APP, which == 0 ? "" : choices.get(which - 1).key);
+                        d.dismiss();
+                        build();
+                    }).setNegativeButton(android.R.string.cancel, null).show();
         });
     }
 
@@ -743,68 +616,56 @@ public class SettingsActivity extends Activity {
     private void clockAppRow() {
         AppEntry cur = app.apps.find(prefs.s(Prefs.CLOCK_APP, ""));
         row("Clock app", cur != null ? cur.label + " \u2014 opened by tapping the clock or alarm"
-                : "Automatic \u2014 asks the first time if several clock apps are installed", new Runnable() {
-            @Override
-            public void run() {
-                final ArrayList<AppEntry> choices = new ArrayList<>();
-                for (String pkg : HeaderWidget.clockPackages(SettingsActivity.this)) {
-                    AppEntry e = app.apps.findByPackage(pkg);
-                    if (e != null && !choices.contains(e)) choices.add(e);
-                }
-                int likely = choices.size();
-                for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
-                String[] labels = new String[choices.size() + 1];
-                labels[0] = "Automatic";
-                int checked = 0;
-                String key = prefs.s(Prefs.CLOCK_APP, "");
-                for (int i = 0; i < choices.size(); i++) {
-                    labels[i + 1] = choices.get(i).label + (i < likely ? "  \u00b7 clock app" : "");
-                    if (choices.get(i).key.equals(key)) checked = i + 1;
-                }
-                new AlertDialog.Builder(SettingsActivity.this).setTitle("Clock app")
-                        .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface d, int which) {
-                                prefs.put(Prefs.CLOCK_APP, which == 0 ? "" : choices.get(which - 1).key);
-                                d.dismiss();
-                                build();
-                            }
-                        }).setNegativeButton(android.R.string.cancel, null).show();
+                : "Automatic \u2014 asks the first time if several clock apps are installed", () -> {
+            ArrayList<AppEntry> choices = new ArrayList<>();
+            for (String pkg : HeaderWidget.clockPackages(this)) {
+                AppEntry e = app.apps.findByPackage(pkg);
+                if (e != null && !choices.contains(e)) choices.add(e);
             }
+            int likely = choices.size();
+            for (AppEntry e : app.apps.visible()) if (!choices.contains(e)) choices.add(e);
+            String[] labels = new String[choices.size() + 1];
+            labels[0] = "Automatic";
+            int checked = 0;
+            String key = prefs.s(Prefs.CLOCK_APP, "");
+            for (int i = 0; i < choices.size(); i++) {
+                labels[i + 1] = choices.get(i).label + (i < likely ? "  \u00b7 clock app" : "");
+                if (choices.get(i).key.equals(key)) checked = i + 1;
+            }
+            new AlertDialog.Builder(this).setTitle("Clock app")
+                    .setSingleChoiceItems(labels, checked, (d, which) -> {
+                        prefs.put(Prefs.CLOCK_APP, which == 0 ? "" : choices.get(which - 1).key);
+                        d.dismiss();
+                        build();
+                    }).setNegativeButton(android.R.string.cancel, null).show();
         });
     }
 
     /** A checklist of every app for choosing which are hidden. */
     private void pickHidden() {
-        final List<AppEntry> all = app.apps.all();
+        List<AppEntry> all = app.apps.all();
         if (all.isEmpty()) {
             Ui.toast(this, "Apps are still loading");
             return;
         }
         String[] labels = new String[all.size()];
-        final boolean[] checked = new boolean[all.size()];
+        boolean[] checked = new boolean[all.size()];
         for (int i = 0; i < labels.length; i++) {
             labels[i] = all.get(i).label;
             checked[i] = prefs.hidden.contains(all.get(i).key);
         }
         new AlertDialog.Builder(this).setTitle("Hidden apps")
-                .setMultiChoiceItems(labels, checked, new DialogInterface.OnMultiChoiceClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which, boolean isChecked) {
-                        checked[which] = isChecked;
-                    }
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
+                    checked[which] = isChecked;
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        prefs.hidden.clear();
-                        for (int i = 0; i < checked.length; i++) {
-                            if (checked[i]) prefs.hidden.add(all.get(i).key);
-                        }
-                        prefs.saveHidden();
-                        build();
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    prefs.hidden.clear();
+                    for (int i = 0; i < checked.length; i++) {
+                        if (checked[i]) prefs.hidden.add(all.get(i).key);
                     }
+                    prefs.saveHidden();
+                    build();
                 }).show();
     }
 
@@ -813,73 +674,55 @@ public class SettingsActivity extends Activity {
     /** Writes a backup to the chosen folder now, even if nothing changed. */
     private void backupNow() {
         Ui.toast(this, "Backing up\u2026");
-        app.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                final String err = AutoBackup.run(SettingsActivity.this, prefs, true);
-                app.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        Ui.toast(SettingsActivity.this, err == null ? "Backup saved" : err);
-                        if (!isFinishing()) build();
-                    }
-                });
-            }
+        app.io.execute(() -> {
+            String err = AutoBackup.run(this, prefs, true);
+            app.main.post(() -> {
+                Ui.toast(this, err == null ? "Backup saved" : err);
+                if (!isFinishing()) build();
+            });
         });
     }
 
     /** Lists the backups in the chosen folder, newest first. */
     private void restoreFromFolder() {
-        app.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                final List<AutoBackup.Entry> list = AutoBackup.list(SettingsActivity.this, AutoBackup.folder(prefs));
-                app.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (isFinishing()) return;
-                        if (list.isEmpty()) {
-                            Ui.toast(SettingsActivity.this, "No Waterfall backups in that folder yet");
-                            return;
-                        }
-                        String[] names = new String[list.size()];
-                        for (int i = 0; i < names.length; i++) {
-                            names[i] = AutoBackup.prettyName(list.get(i).name) + (i == 0 ? "  (newest)" : "");
-                        }
-                        new AlertDialog.Builder(SettingsActivity.this).setTitle("Restore which backup?")
-                                .setItems(names, new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        confirmRestore(list.get(which));
-                                    }
-                                }).setNegativeButton(android.R.string.cancel, null).show();
-                    }
-                });
-            }
+        app.io.execute(() -> {
+            List<AutoBackup.Entry> list = AutoBackup.list(this, AutoBackup.folder(prefs));
+            app.main.post(() -> {
+                if (isFinishing()) return;
+                if (list.isEmpty()) {
+                    Ui.toast(this, "No Waterfall backups in that folder yet");
+                    return;
+                }
+                String[] names = new String[list.size()];
+                for (int i = 0; i < names.length; i++) {
+                    names[i] = AutoBackup.prettyName(list.get(i).name) + (i == 0 ? "  (newest)" : "");
+                }
+                new AlertDialog.Builder(this).setTitle("Restore which backup?")
+                        .setItems(names, (dialog, which) -> {
+                            confirmRestore(list.get(which));
+                        }).setNegativeButton(android.R.string.cancel, null).show();
+            });
         });
     }
 
     /** Asks before replacing the current settings with a backup. */
-    private void confirmRestore(final AutoBackup.Entry e) {
+    private void confirmRestore(AutoBackup.Entry e) {
         new AlertDialog.Builder(this).setTitle("Restore " + AutoBackup.prettyName(e.name) + "?")
                 .setMessage("Your current favorites, folders, hidden apps and settings will be replaced. "
                         + "Widgets and the backup folder are kept.")
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Restore", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        try {
-                            prefs.importJson(AutoBackup.read(SettingsActivity.this, e.uri));
-                            app.usage.load();
-                            app.icons.clear();
-                            app.apps.reload();
-                            AutoBackup.schedule(SettingsActivity.this, prefs);
-                            Ui.toast(SettingsActivity.this, "Settings restored");
-                        } catch (Throwable t) {
-                            Ui.toast(SettingsActivity.this, "That backup couldn\u2019t be read");
-                        }
-                        build();
+                .setPositiveButton("Restore", (dialog, which) -> {
+                    try {
+                        prefs.importJson(AutoBackup.read(this, e.uri));
+                        app.usage.load();
+                        app.icons.clear();
+                        app.apps.reload();
+                        AutoBackup.schedule(this, prefs);
+                        Ui.toast(this, "Settings restored");
+                    } catch (Throwable t) {
+                        Ui.toast(this, "That backup couldn\u2019t be read");
                     }
+                    build();
                 }).show();
     }
 

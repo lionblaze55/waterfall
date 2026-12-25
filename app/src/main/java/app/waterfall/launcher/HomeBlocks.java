@@ -5,19 +5,12 @@
 package app.waterfall.launcher;
 
 import android.appwidget.AppWidgetHostView;
-
 import android.appwidget.AppWidgetManager;
-
 import android.appwidget.AppWidgetProviderInfo;
-
 import android.content.Intent;
-
 import android.view.View;
-
 import android.view.ViewGroup;
-
 import android.widget.FrameLayout;
-
 import android.widget.LinearLayout;
 
 import java.util.ArrayList;
@@ -113,8 +106,8 @@ final class HomeBlocks {
         // missing from the saved order, and appends new widgets at the end). Built-in blocks are
         // existing HeaderWidget views moved into a fresh frame; widgets get a new host view each
         // time.
-        for (final String id : home.prefs.layout()) {
-            final WidgetFrame frame = new WidgetFrame(home);
+        for (String id : home.prefs.layout()) {
+            WidgetFrame frame = new WidgetFrame(home);
             frame.setTag(id);
             int height = ViewGroup.LayoutParams.WRAP_CONTENT;
             View inner = home.header.view(id);
@@ -123,7 +116,7 @@ final class HomeBlocks {
                 frame.addView(inner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
             } else {
-                final Prefs.Widget w = widgetFor(id);
+                Prefs.Widget w = widgetFor(id);
                 if (w == null) continue;
                 try {
                     AppWidgetProviderInfo info = home.widgetMgr.getAppWidgetInfo(w.id);
@@ -141,12 +134,7 @@ final class HomeBlocks {
                     continue;
                 }
             }
-            frame.onLongPress = new Runnable() {
-                @Override
-                public void run() {
-                    showBlockMenu(id, frame);
-                }
-            };
+            frame.onLongPress = () -> showBlockMenu(id, frame);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height);
             lp.setMargins(rowPad, 0, rowPad, 0);
             home.widgetBox.addView(frame, lp);
@@ -195,58 +183,38 @@ final class HomeBlocks {
      * Long-press menu for any home block. Built-in blocks can only be moved here: they are turned
      * on and off in settings. Widgets can also be resized or removed.
      */
-    void showBlockMenu(final String id, View anchor) {
-        final Prefs.Widget w = widgetFor(id);
+    void showBlockMenu(String id, View anchor) {
+        Prefs.Widget w = widgetFor(id);
         Sheet s = home.newSheet();
         s.title(null, w != null ? widgetName(w) : HeaderWidget.label(id));
-        s.action("Move up", new Runnable() {
-            @Override
-            public void run() {
-                if (!moveBlock(id, true)) Ui.toast(home, "Already at the top");
-            }
+        s.action("Move up", () -> {
+            if (!moveBlock(id, true)) Ui.toast(home, "Already at the top");
         });
-        s.action("Move down", new Runnable() {
-            @Override
-            public void run() {
-                if (!moveBlock(id, false)) Ui.toast(home, "Already at the bottom");
-            }
+        s.action("Move down", () -> {
+            if (!moveBlock(id, false)) Ui.toast(home, "Already at the bottom");
         });
         if (w != null) {
-            s.action("Make taller", new Runnable() {
-                @Override
-                public void run() {
-                    w.heightDp = Math.min(480, w.heightDp + 32); // 32 dp steps, up to 480 dp
-                    home.prefs.saveWidgets();
-                    rebuildBlocks();
-                }
+            s.action("Make taller", () -> {
+                w.heightDp = Math.min(480, w.heightDp + 32); // 32 dp steps, up to 480 dp
+                home.prefs.saveWidgets();
+                rebuildBlocks();
             });
-            s.action("Make shorter", new Runnable() {
-                @Override
-                public void run() {
-                    w.heightDp = Math.max(56, w.heightDp - 32); // down to 56 dp, about one row
-                    home.prefs.saveWidgets();
-                    rebuildBlocks();
-                }
+            s.action("Make shorter", () -> {
+                w.heightDp = Math.max(56, w.heightDp - 32); // down to 56 dp, about one row
+                home.prefs.saveWidgets();
+                rebuildBlocks();
             });
-            s.action("Remove widget", new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        home.widgetHost.deleteAppWidgetId(w.id);
-                    } catch (Throwable ignored) {
-                    }
-                    home.prefs.widgets.remove(w);
-                    home.prefs.saveWidgets();
-                    rebuildBlocks();
+            s.action("Remove widget", () -> {
+                try {
+                    home.widgetHost.deleteAppWidgetId(w.id);
+                } catch (Throwable ignored) {
                 }
+                home.prefs.widgets.remove(w);
+                home.prefs.saveWidgets();
+                rebuildBlocks();
             });
         } else {
-            s.action("Turn on or off in settings", new Runnable() {
-                @Override
-                public void run() {
-                    home.openSettings();
-                }
-            });
+            s.action("Turn on or off in settings", () -> home.openSettings());
         }
         s.show(anchor);
     }

@@ -5,7 +5,6 @@
 package app.waterfall.launcher;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 
@@ -101,15 +100,10 @@ final class LineArt {
         // Arcticons are sparse: keep the strongest lines.
         Integer[] order = new Integer[all.size()];
         for (int i = 0; i < order.length; i++) order[i] = i;
-        final ArrayList<float[]> fAll = all;
+        ArrayList<float[]> fAll = all;
         // Sort line indices by length, longest first, and keep the first MAX_LINES; then work out
         // the bounding box so the caller can centre the result.
-        java.util.Arrays.sort(order, new Comparator<Integer>() {
-            @Override
-            public int compare(Integer a, Integer b) {
-                return Float.compare(length(fAll.get(b)), length(fAll.get(a)));
-            }
-        });
+        java.util.Arrays.sort(order, (a, b) -> Float.compare(length(fAll.get(b)), length(fAll.get(a))));
         Result r = new Result();
         for (int k = 0; k < order.length && k < MAX_LINES; k++) {
             float[] p = all.get(order[k]);
