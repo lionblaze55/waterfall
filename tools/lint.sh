@@ -6,12 +6,21 @@
 # Android that don't have them, missing permissions, leaks. Fails if it finds an error. A warning is
 # worth reading. app/lint.xml lists the checks Waterfall turns off, and why.
 #
-# Run ./build.sh debug first. Needs the SDK's command-line tools: sdkmanager "cmdline-tools;latest"
+# Run ./build.sh debug first. The version is fixed so that a newer lint, with new opinions, can't make
+# the check fail by itself:
+LINT=24.0    # sdkmanager "cmdline-tools;24.0"
+
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
 platform=$(sed -n 's/^PLATFORM=\([0-9]*\).*/\1/p' build.sh)
+lint="$sdk/cmdline-tools/$LINT/bin/lint"
+if [ ! -f "$lint" ]; then
+    echo "Not found: $lint" >&2
+    echo "Install it with: sdkmanager \"cmdline-tools;$LINT\"" >&2
+    exit 1
+fi
 
 # Lint wants a description of the project that names every source file.
 project=build/work/lint-project.xml
@@ -27,5 +36,5 @@ project=build/work/lint-project.xml
     echo "</project>"
 } > "$project"
 
-"$sdk/cmdline-tools/latest/bin/lint" --quiet --exitcode --config app/lint.xml \
+"$lint" --quiet --exitcode --config app/lint.xml \
     --sdk-home "$sdk" --project "$project"
