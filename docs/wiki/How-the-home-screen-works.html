@@ -61,8 +61,8 @@
 <li><a href="Glossary.html">Glossary</a></li>
 </ul></nav>
 <main class="doc"><h1 id="how-the-home-screen-works">How the home screen works</h1>
-<p>The home screen is one activity, <code>HomeActivity</code>, helped by five classes that each own one part:
-<code>HomeBlocks</code>, <code>HomeMenus</code>, <code>HomeActions</code>, <code>ThumbPicker</code> and <code>FirstRun</code>. They reach back into the
+<p>The home screen is one activity, <code>HomeActivity</code>, helped by seven classes that each own one part:
+<code>AppList</code>, <code>HomeBlocks</code>, <code>HomeMenus</code>, <code>HomeActions</code>, <code>FavDrag</code>, <code>ThumbPicker</code> and <code>FirstRun</code>. They reach back into the
 activity through a <code>home</code> field. This page explains how the parts behave; <a href="Code-tour.html">Code tour</a> follows
 them through everyday actions.</p>
 <h2 id="layers">Layers</h2>
@@ -88,7 +88,7 @@ them through everyday actions.</p>
 </tr>
 <tr>
 <td>App list</td>
-<td><code>buildDrawer</code></td>
+<td><code>AppList</code></td>
 <td>Search box and a <code>ListView</code> backed by <code>DrawerAdapter</code>; hidden on the home screen</td>
 </tr>
 <tr>

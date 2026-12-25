@@ -61,34 +61,53 @@
 <li><a href="Glossary.html">Glossary</a></li>
 </ul></nav>
 <main class="doc"><h1 id="building-from-source">Building from source</h1>
-<p>Waterfall has no dependencies besides the Android framework and builds with free tools from
-Debian or Ubuntu <code>main</code>. No Gradle or Google SDK download is needed.</p>
-<pre><code class="language-sh">sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
-     libandroid-23-java android-sdk-platform-23 zip
-./build.sh                    # -&gt; build/Waterfall-&lt;version&gt;.apk
+<p>Waterfall is a standard Android project, so the usual Android tools build it. The app itself has no
+libraries; only its tests use a few.</p>
+<h2 id="with-android-studio">With Android Studio</h2>
+<ol>
+<li>Install <a href="https://developer.android.com/studio">Android Studio</a>. It brings Java and the Android SDK
+   with it.</li>
+<li><strong>File → New → Project from Version Control</strong>, and paste
+   <code>https://github.com/lionblaze55/waterfall.git</code>.</li>
+<li>Wait for the first sync to finish. It downloads the build tools, once.</li>
+<li>Plug in a phone with USB debugging on, or start an emulator, and press <strong>Run</strong>.</li>
+</ol>
+<p>Run installs a debug build. It has its own id (<code>app.waterfall.launcher.debug</code>) and its own
+settings, so it sits beside the Waterfall you use every day without touching it. In the app list
+it's called "Waterfall debug".</p>
+<h2 id="from-the-command-line">From the command line</h2>
+<p>You need Java 17 or newer and the Android SDK, with <code>ANDROID_HOME</code> pointing at it.</p>
+<pre><code class="language-sh">git clone https://github.com/lionblaze55/waterfall.git
+cd waterfall
+./gradlew assembleDebug       # -&gt; app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug        # the same, installed on the connected phone
 </code></pre>
-<p>The first build creates a signing key in <code>signing/</code>. Keep that folder safe and out of version
-control: Android only installs an update over an existing install when both are signed with the
-same key. Set <code>WATERFALL_KS_PASS</code> to use your own keystore password.</p>
-<h2 id="tests">Tests</h2>
-<pre><code class="language-sh">sudo apt install libandroid-json-java
-./build.sh &amp;&amp; tests/run.sh
+<p><code>./gradlew</code> downloads the right version of Gradle by itself.</p>
+<h2 id="tests-and-checks">Tests and checks</h2>
+<pre><code class="language-sh">tools/check.sh
 </code></pre>
-<p>The tests run on a desktop JVM and cover favorites and folders, backups and resets, the home
-layout order, search ranking and quick answers, the line-icon tracer and the Arcticons data. The
-UI has no automated tests; try changes on a phone.</p>
-<h2 id="android-studio">Android Studio</h2>
-<p><code>build.gradle</code> and <code>settings.gradle</code> are included so the project opens in Android Studio. That
-route is a convenience and isn't tested; <code>build.sh</code> is the supported build.</p>
+<p>builds the app, runs the tests and Android's own checks, and makes sure the docs and website match
+the code. It also needs <code>python3</code> and <code>python3-markdown</code>. <a href="Testing-and-debugging.html">Testing and debugging</a> explains each
+part.</p>
+<h2 id="signed-builds">Signed builds</h2>
+<p><code>./gradlew assembleRelease</code> signs the APK with <code>signing/waterfall.jks</code> if that file exists, and
+leaves it unsigned if not. The key isn't in the repository: Android only installs an update when it
+is signed with the same key as the version before it, so whoever has the key can publish an update.</p>
+<p>To make release builds of your own, create a key first:</p>
+<pre><code class="language-sh">mkdir -p signing
+keytool -genkeypair -keystore signing/waterfall.jks -alias waterfall \
+    -keyalg RSA -keysize 3072 -validity 10950
+export WATERFALL_KS_PASS=the-password-you-chose
+</code></pre>
+<h2 id="updating-the-build-tools">Updating the build tools</h2>
+<p>Two or three times a year, open the project in Android Studio and accept its offer to upgrade the
+Android Gradle Plugin (<strong>Tools → AGP Upgrade Assistant</strong>). It changes the version in
+<code>build.gradle.kts</code> and Gradle's own version. Then run <code>tools/check.sh</code>.</p>
+<p>Google Play and new Android versions sometimes ask for a newer <code>targetSdk</code> in
+<code>app/build.gradle.kts</code>. That one changes how Android treats the app, so read what the new version
+changes, raise it on its own, and test on a phone.</p>
 <h2 id="updating-the-built-in-arcticons">Updating the built-in Arcticons</h2>
-<pre><code class="language-sh">pip install svgelements
-git clone --depth 1 https://github.com/Arcticons-Team/Arcticons.git
-python3 tools/arcticons/build_assets.py Arcticons
-</code></pre>
-<p>This rewrites <code>app/src/main/assets/arcticons/</code>. Note the Arcticons commit you used in
-<code>NOTICE.md</code>.</p>
-<h2 id="finding-your-way-around-the-code">Finding your way around the code</h2>
-<p>Read <code>ARCHITECTURE.md</code> first. Every class has a doc comment saying what it is for.</p>
+<p><a href="Common-changes.html">Common changes</a> has the steps.</p>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Building-from-source.md">Edit this page on GitHub</a></p></main></div>
 
 <div class="dark">

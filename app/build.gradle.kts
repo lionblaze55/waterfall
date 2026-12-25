@@ -11,8 +11,8 @@ android {
         minSdk = 26
         targetSdk = 33
         // Changed by tools/bump_version.py when a release is started.
-        versionCode = 19
-        versionName = "1.9.1"
+        versionCode = 20
+        versionName = "1.9.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
