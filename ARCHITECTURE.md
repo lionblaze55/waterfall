@@ -152,7 +152,7 @@ been reused for another app.
 `tools/arcticons/build_assets.py` converts the upstream SVGs into `icons.bin` (format "ARC2":
 one record per icon, points stored as zigzag varint deltas in 1/16 of the 48-unit icon box) and
 `appfilter.txt.gz` (component → icon name). The build stores `icons.bin` uncompressed in the APK
-(`noCompress` in `app/build.gradle.kts`) so it can be memory-mapped. The script's header documents
+(`-0 bin` in `build.sh`) so it can be memory-mapped. The script's header documents
 the format byte by byte; `ArcticonsTest` decodes every icon to check it.
 
 ## Notifications and media
@@ -183,8 +183,8 @@ the format byte by byte; `ArcticonsTest` decodes every icon to check it.
 - `app/src/test`: JUnit tests for the logic (`Prefs`, search, quick answers, weather, updates, the
   line tracer, the Arcticons data). They run on your computer in seconds. Android itself isn't there,
   so `MemoryPrefs` stands in for the saved settings.
-- `app/src/androidTest`: `ScreensTest` opens the home screen, search, the app list and settings on
-  an emulator or phone, to catch crashes and dead screens.
+- `tools/screens.py`: opens the home screen, search, the app list and settings on an emulator or
+  phone, to catch crashes and dead screens.
 
 `tools/check.sh` runs the first kind, Android lint, and `tools/check_docs.py`, which makes sure that
 names like `HomeActions.runAction` in comments and in the wiki still exist. GitHub runs all of it on

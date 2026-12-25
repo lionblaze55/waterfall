@@ -6,7 +6,7 @@
     python3 tools/bump_version.py 1.8.0
 
 This:
-  - sets versionName and increases versionCode by one in app/build.gradle.kts
+  - sets versionName and increases versionCode by one in AndroidManifest.xml
   - adds an empty "## 1.8.0 (16)" section at the top of CHANGELOG.md
   - creates fastlane/metadata/android/en-US/changelogs/16.txt for F-Droid
 
@@ -18,6 +18,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MANIFEST = 'app/src/main/AndroidManifest.xml'
 PLACEHOLDER = 'Describe the changes in this release.'
 
 
@@ -34,15 +35,15 @@ def main():
     if len(sys.argv) != 2 or not re.fullmatch(r'\d+\.\d+\.\d+', sys.argv[1]):
         sys.exit('usage: tools/bump_version.py X.Y.Z')
     name = sys.argv[1]
-    gradle = open(os.path.join(ROOT, 'app', 'build.gradle.kts'), encoding='utf-8').read()
-    old_name = re.search(r'versionName = "([^"]+)"', gradle).group(1)
-    old_code = int(re.search(r'versionCode = (\d+)', gradle).group(1))
+    manifest = open(os.path.join(ROOT, MANIFEST), encoding='utf-8').read()
+    old_name = re.search(r'versionName="([^"]+)"', manifest).group(1)
+    old_code = int(re.search(r'versionCode="(\d+)"', manifest).group(1))
     if [int(x) for x in name.split('.')] <= [int(x) for x in old_name.split('.')]:
         sys.exit(f'{name} is not newer than the current version {old_name}')
     code = old_code + 1
 
-    edit('app/build.gradle.kts', r'versionCode = \d+', f'versionCode = {code}')
-    edit('app/build.gradle.kts', r'versionName = "[^"]+"', f'versionName = "{name}"')
+    edit(MANIFEST, r'versionCode="\d+"', f'versionCode="{code}"')
+    edit(MANIFEST, r'versionName="[^"]+"', f'versionName="{name}"')
     # The new section goes above the first existing "## " heading.
     edit('CHANGELOG.md', r'^## ', f'## {name} ({code})\n\n- {PLACEHOLDER}\n\n## ')
 

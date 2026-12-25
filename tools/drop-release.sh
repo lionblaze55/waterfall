@@ -6,7 +6,7 @@
 #
 #   tools/drop-release.sh
 #
-# 1. Runs every check and builds the APK with the release key (tools/check.sh --release).
+# 1. Runs every check (tools/check.sh --release) and builds the APK with the release key (build.sh).
 # 2. Force-pushes the APK to the apk-drop branch, with its version and the main commit it was
 #    built from.
 # 3. The "Publish APK" workflow on that branch (tools/publish-apk.yml, copied there by this
@@ -17,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/src/main/AndroidManifest.xml)
 commit=$(git rev-parse HEAD)
 if [ -n "$(git status --porcelain)" ]; then
     echo "Commit or stash your changes first, so the release matches a commit on main." >&2
@@ -33,11 +33,12 @@ if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$commit" ]; then
 fi
 
 tools/check.sh --release
+./build.sh
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/release" "$work/.github/workflows"
-cp app/build/outputs/apk/release/app-release.apk "$work/release/Waterfall-$version.apk"
+cp "build/Waterfall-$version.apk" "$work/release/"
 echo "$version" > "$work/release/version.txt"
 echo "$commit" > "$work/release/commit.txt"
 cp tools/publish-apk.yml "$work/.github/workflows/publish-apk.yml"

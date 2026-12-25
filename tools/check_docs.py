@@ -12,7 +12,7 @@ It reports:
   - a `Class.member` in a Markdown file that doesn't exist in the source
   - a [[wiki link]] or relative Markdown link to a file, or a heading in it, that doesn't exist
   - a class missing from README's "How the code is laid out" table
-  - (--release) version numbers that disagree between app/build.gradle.kts, CHANGELOG.md and the
+  - (--release) version numbers that disagree between AndroidManifest.xml, CHANGELOG.md and the
     F-Droid changelog
 
 Only Python's standard library is used.
@@ -176,9 +176,9 @@ def check_class_list():
 
 
 def check_versions():
-    gradle = open(os.path.join(ROOT, 'app', 'build.gradle.kts'), encoding='utf-8').read()
-    name = re.search(r'versionName = "([^"]+)"', gradle).group(1)
-    code = re.search(r'versionCode = (\d+)', gradle).group(1)
+    manifest = open(os.path.join(ROOT, 'app/src/main/AndroidManifest.xml'), encoding='utf-8').read()
+    name = re.search(r'versionName="([^"]+)"', manifest).group(1)
+    code = re.search(r'versionCode="(\d+)"', manifest).group(1)
     changelog = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read()
     if not re.search(r'^## ' + re.escape(name) + r' \(' + code + r'\)', changelog, re.M):
         err('CHANGELOG.md', 1, f'no "## {name} ({code})" section')

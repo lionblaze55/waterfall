@@ -5,9 +5,8 @@ libraries, about 12,500 lines in one package. You can read your way around it in
 
 ## Get set up
 
-Open the project in Android Studio and press Run: [[Building from source]] has the steps, and the
-command-line version. The debug build installs beside the Waterfall you normally use, with its own
-settings, so you can try anything.
+[[Building from source]] lists what to install. Then `./build.sh install` puts a test version on your
+phone, beside the Waterfall you normally use and with its own settings, so you can try anything.
 
 Before sending a change, run `tools/check.sh`. If it ends with "all checks passed", you're ready.
 
@@ -46,9 +45,9 @@ Before sending a change, run `tools/check.sh`. If it ends with "all checks passe
 | `app/src/main/res/` | The app icon, the themes, a few strings and the screen-lock service config |
 | `app/src/main/assets/arcticons/` | The built-in icon set, in a compact binary format |
 | `app/src/test/` | Tests for the logic, run on your computer |
-| `app/src/androidTest/` | Tests that open the screens, run on an emulator or phone |
-| `app/build.gradle.kts` | The version number, which Android versions are supported, signing, the test libraries |
-| `tools/` | Scripts: `check.sh`, `check_docs.py`, `bump_version.py`, releasing, the Arcticons converter |
+| `app/src/main/AndroidManifest.xml` | The version number, the supported Android versions, permissions, and the parts of the app Android can start |
+| `build.sh` | Builds the APK |
+| `tools/` | Scripts: `check.sh` and the checks it runs, `screens.py`, `bump_version.py`, releasing, the Arcticons converter |
 | `docs/*.html`, `docs/wiki/*.html`, `docs/fonts/` | The website and its fonts, served by GitHub Pages. Generated: don't edit by hand |
 | `site/` | The website's sources: words in `src/index.html`, looks in `src/style.css`. `build.py` puts them together and turns the wiki and changelog into pages; `site/README.md` says where to change what |
 | `docs/wiki/` | This wiki |

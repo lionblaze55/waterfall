@@ -132,11 +132,11 @@ they're in the same package.</p>
        prefs.addFavorite("B");
        assertEquals("A B C D E", favorites(prefs));
    }</code></li>
-<li>Run it with the green arrow in Android Studio, or <code>./gradlew test</code>.</li>
+<li>Run it: <code>./build.sh debug &amp;&amp; tools/test.sh FooTest</code>. Without a name, <code>tools/test.sh</code> runs them all.</li>
 </ol>
 <p>Android isn't running in these tests, so calling most of <code>android.*</code> throws an error. Keep the logic in
 methods that don't need it, as <code>Weather</code> and <code>Calculator</code> do; <code>MemoryPrefs</code> stands in for the saved
-settings. To check a whole screen, add to <code>ScreensTest</code> in <code>app/src/androidTest</code>.</p>
+settings. To check a whole screen, add a <code>check_something()</code> function to <code>tools/screens.py</code>.</p>
 <h2 id="update-the-built-in-arcticons">Update the built-in Arcticons</h2>
 <pre><code class="language-sh">pip install svgelements
 git clone --depth 1 https://github.com/Arcticons-Team/Arcticons.git /tmp/Arcticons
@@ -148,7 +148,7 @@ changelog. The icons are CC BY-SA 4.0; <code>SOURCE.txt</code> and the credits m
 <h2 id="release-a-new-version">Release a new version</h2>
 <pre><code class="language-sh">python3 tools/bump_version.py 1.8.0
 </code></pre>
-<p>This updates the version in <code>app/build.gradle.kts</code>, and adds placeholder release notes
+<p>This updates the version in <code>AndroidManifest.xml</code>, and adds placeholder release notes
 to <code>CHANGELOG.md</code> and the F-Droid changelog. Replace the placeholders, then follow <code>RELEASING.md</code>.</p>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Common-changes.md">Edit this page on GitHub</a></p></main></div>
 

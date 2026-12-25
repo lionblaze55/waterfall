@@ -20,7 +20,7 @@ encrypted backup. It is deliberately left out of git, and there is no way to rec
 python3 tools/bump_version.py 1.8.0
 ```
 
-This sets the new version in `app/build.gradle.kts` (the versionCode goes up by one), and adds empty entries to `CHANGELOG.md` and the F-Droid changelog.
+This sets the new version in `AndroidManifest.xml` (the versionCode goes up by one), and adds empty entries to `CHANGELOG.md` and the F-Droid changelog.
 
 Pick the number by what changed: the last part for fixes only (1.7.1), the middle part for new
 features (1.8.0), the first part for big changes in how the app works (2.0.0).
@@ -47,7 +47,8 @@ The screen tests that GitHub runs only show that the screens open, so try it by 
 previous release so you test the update path, not a fresh install:
 
 ```sh
-adb install -r app/build/outputs/apk/release/app-release.apk
+./build.sh
+adb install -r build/Waterfall-1.8.0.apk
 ```
 
 Smoke test (about ten minutes):
@@ -95,8 +96,8 @@ Only needed if GitHub Actions is down.
 1. On GitHub, go to **Releases → Draft a new release**, type the tag `v1.8.0` and choose to create it
    on publish, targeting `main`.
 2. Title it **Waterfall 1.8.0** and paste in the output of
-   `python3 tools/release_notes.py 1.8.0 Waterfall-1.8.0.apk`.
-3. Copy `app/build/outputs/apk/release/app-release.apk` to `Waterfall-1.8.0.apk` and attach it. Never
+   `python3 tools/release_notes.py 1.8.0 build/Waterfall-1.8.0.apk`.
+3. Attach `build/Waterfall-1.8.0.apk`. Never
    attach the test APK from the **check** workflow: it is a debug build.
 4. Publish.
 

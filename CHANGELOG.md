@@ -7,14 +7,13 @@ brackets).
 
 Nothing should look or work differently. This version is about keeping Waterfall easy to maintain.
 
-- **Standard Android project:** it now opens, runs and debugs in Android Studio, and builds with
-  Gradle and the current Android SDK. `build.sh` and its Debian packages are gone. The app still has
-  no libraries.
+- **Current Android tools:** `build.sh` now uses Google's current build tools and Android 16's SDK,
+  instead of old Debian packages and Android 6's. The app still has no libraries.
 - **Shorter code:** new Android features are called directly instead of by name, and the settings
   screen, the app list and dragging favorites have their own small files.
-- **Tests:** the logic tests are ordinary JUnit tests, and GitHub now also opens the home screen,
-  search, the app list and settings on an emulator with every change.
-- **Debug builds** install beside the real Waterfall, with their own settings.
+- **Checks:** the logic tests are ordinary JUnit tests, Android lint looks over the code, and GitHub
+  opens the home screen, search, the app list and settings on an emulator with every change.
+- **Test builds** (`./build.sh install`) install beside the real Waterfall, with their own settings.
 
 ## 1.9.1 (19): install updates in the app
 

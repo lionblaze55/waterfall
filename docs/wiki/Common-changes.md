@@ -79,11 +79,11 @@ they're in the same package.
        assertEquals("A B C D E", favorites(prefs));
    }
    ```
-3. Run it with the green arrow in Android Studio, or `./gradlew test`.
+3. Run it: `./build.sh debug && tools/test.sh FooTest`. Without a name, `tools/test.sh` runs them all.
 
 Android isn't running in these tests, so calling most of `android.*` throws an error. Keep the logic in
 methods that don't need it, as `Weather` and `Calculator` do; `MemoryPrefs` stands in for the saved
-settings. To check a whole screen, add to `ScreensTest` in `app/src/androidTest`.
+settings. To check a whole screen, add a `check_something()` function to `tools/screens.py`.
 
 ## Update the built-in Arcticons
 
@@ -103,5 +103,5 @@ changelog. The icons are CC BY-SA 4.0; `SOURCE.txt` and the credits must stay.
 python3 tools/bump_version.py 1.8.0
 ```
 
-This updates the version in `app/build.gradle.kts`, and adds placeholder release notes
+This updates the version in `AndroidManifest.xml`, and adds placeholder release notes
 to `CHANGELOG.md` and the F-Droid changelog. Replace the placeholders, then follow `RELEASING.md`.
