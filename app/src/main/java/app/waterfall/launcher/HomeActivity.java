@@ -29,24 +29,15 @@ import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.Space;
 import android.widget.TextView;
@@ -71,14 +62,10 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     GestureRoot root;
     int insetTop, insetBottom;
 
-    View scrimView;
     ScrollView homeScroll;
     LinearLayout homeCol, widgetBox, favBox;
     HeaderWidget header;
-    LinearLayout drawer;
-    EditText searchEdit;
-    ListView list;
-    DrawerAdapter adapter;
+    AppList appList;
     AlphabetView alphabet;
 
     int mode = MODE_HOME;
@@ -99,16 +86,15 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     AppWidgetHost widgetHost;
     AppWidgetManager widgetMgr;
 
-    FavRow dragRow;
-    int dragFrom, dragTo;
-    int[] dragTops, dragHeights;
-    private final ArrayList<Prefs.Fav> shownFavs = new ArrayList<>();
+    /** The favorites on screen, matching the rows in {@link #favBox} one for one. */
+    final ArrayList<Prefs.Fav> shownFavs = new ArrayList<>();
 
     // Helpers that each own one part of the home screen (see ARCHITECTURE.md).
     final HomeMenus menus = new HomeMenus(this);
     final HomeBlocks blocks = new HomeBlocks(this);
     final FirstRun firstRun = new FirstRun(this);
     final HomeActions actions = new HomeActions(this);
+    final FavDrag drag = new FavDrag(this);
     final ThumbPicker picker = new ThumbPicker(this);
 
     final BroadcastReceiver tickReceiver = new BroadcastReceiver() {
@@ -283,7 +269,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     /**
      * Builds the whole screen from scratch. Runs on start and whenever a setting that changes
      * the look has been modified (see {@link #onResume}). Three layers are stacked in
-     * {@link #root}: the home column, the app list (drawer) and the alphabet strip on top.
+     * {@link #root}: the home column, the app list ({@link AppList}) and the alphabet strip on top.
      */
     void buildUi() {
         // Settings that affect icons are pushed to the shared icon cache first, so the rows built
@@ -294,7 +280,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         app.icons.configure(look.iconPx, prefs.s(Prefs.ICON_STYLE, IconCache.STYLE_ORIGINAL),
                 prefs.s(Prefs.ICON_PACK, ""), look.text);
         if (sheet != null) dismissSheet(false);
-        dragRow = null;
+        drag.forget();
         picker.forget(); // the old list is about to be thrown away
         mode = MODE_HOME;
 
@@ -302,17 +288,17 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         root.setFocusableInTouchMode(true);
 
         // A full-screen tint costs a layer of overdraw, so it only exists when dimming is on.
-        scrimView = new View(this);
-        scrimView.setBackgroundColor(look.scrim);
         if ((look.scrim >>> 24) != 0) {
-            root.addView(scrimView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            View scrim = new View(this);
+            scrim.setBackgroundColor(look.scrim);
+            root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
-        int rowPad = Ui.dp(this, 10);
-
-        buildHomeColumn(rowPad);
-        buildDrawer(rowPad);
+        buildHomeColumn();
+        appList = new AppList(this);
+        root.addView(appList.layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
         buildAlphabet();
 
         // The window draws behind the status bar, navigation bar and keyboard (see
@@ -332,13 +318,13 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
         blocks.rebuildWidgets();
         rebuildHome();
-        refreshDrawer();
+        appList.refresh();
         refreshHeader();
         seenPrefs = prefs.version;
     }
 
     /** The home column: built-in blocks and widgets at the top, favorites near the thumb. */
-    private void buildHomeColumn(int rowPad) {
+    private void buildHomeColumn() {
         homeScroll = new ScrollView(this);
         homeScroll.setFillViewport(true);
         homeScroll.setVerticalScrollBarEnabled(false);
@@ -406,131 +392,6 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
                 ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    /** The app list layer: search box over a list (or grid) of every app, hidden until opened. */
-    private void buildDrawer(int rowPad) {
-        drawer = new LinearLayout(this);
-        drawer.setOrientation(LinearLayout.VERTICAL);
-        drawer.setVisibility(View.INVISIBLE);
-        drawer.setAlpha(0f);
-
-        LinearLayout searchBox = new LinearLayout(this);
-        searchBox.setOrientation(LinearLayout.HORIZONTAL);
-        searchBox.setGravity(Gravity.CENTER_VERTICAL);
-        searchBox.setBackground(Ui.round(Ui.withAlpha(look.text, 0.13f), Ui.dpf(this, 24)));
-        searchBox.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 4), 0);
-        ImageView mag = new ImageView(this);
-        mag.setImageDrawable(new Glyph(Glyph.SEARCH, look.sub));
-        searchBox.addView(mag, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
-        searchEdit = new EditText(this);
-        searchEdit.setBackground(null);
-        searchEdit.setHint("Search apps");
-        look.style(searchEdit, Look.SEARCH_SP, look.text, false);
-        searchEdit.setHintTextColor(look.faint);
-        searchEdit.setSingleLine(true);
-        searchEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        searchEdit.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        searchEdit.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 6), 0);
-        searchBox.addView(searchEdit, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        ImageView clear = new ImageView(this);
-        clear.setImageDrawable(new Glyph(Glyph.CLOSE, look.sub));
-        clear.setBackground(Ui.pressable(Ui.withAlpha(look.text, 0.2f), Ui.dpf(this, 20)));
-        clear.setContentDescription("Close search");
-        clear.setOnClickListener(v -> {
-            if (searchEdit.length() > 0) searchEdit.setText("");
-            else setMode(MODE_HOME, true);
-        });
-        searchBox.addView(clear, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
-        LinearLayout.LayoutParams sblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, 48));
-        sblp.setMargins(rowPad, 0, rowPad, Ui.dp(this, 4));
-        drawer.addView(searchBox, sblp);
-
-        searchEdit.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                onQueryChanged(s.toString());
-            }
-        });
-        searchEdit.setOnEditorActionListener((v, actionId, event) -> {
-            // Some keyboards send the Go key as a key-down and key-up pair: act on the down
-            // only.
-            if (event != null && event.getAction() != KeyEvent.ACTION_DOWN) return true;
-            if (adapter.searching()) openResult(adapter.firstAction(), null);
-            return true;
-        });
-        searchEdit.setOnFocusChangeListener((v, hasFocus) -> {
-            // Tapping the box while browsing the list switches to search.
-            if (hasFocus && mode == MODE_DRAWER) mode = MODE_SEARCH;
-        });
-
-        list = new ListView(this);
-        list.setDivider(null);
-        list.setDividerHeight(0);
-        list.setVerticalScrollBarEnabled(false);
-        list.setClipToPadding(false);
-        // Must be a state-aware drawable: a plain shape would stay painted wherever the list was
-        // last touched, which looked like a second, misplaced selection.
-        list.setSelector(Ui.pressable(Ui.withAlpha(look.text, 0.14f), Ui.dpf(this, 16)));
-        list.setCacheColorHint(0);
-        list.setOnTouchListener(new EdgePull(list, this));
-        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(android.widget.AbsListView view, int state) {
-                // Scrolling the results by finger puts the keyboard away so the whole list shows.
-                // The query stays; tapping the search box brings the keyboard back.
-                if (state == SCROLL_STATE_TOUCH_SCROLL && mode == MODE_SEARCH
-                        && prefs.b(Prefs.SCROLL_HIDES_KEYBOARD, true)) {
-                    hideKeyboard();
-                    searchEdit.clearFocus();
-                    root.requestFocus();
-                    mode = MODE_DRAWER;
-                }
-            }
-
-            @Override
-            public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {
-            }
-        });
-        if (look.lite) list.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        adapter = new DrawerAdapter(this, look);
-        adapter.cellHost = new DrawerAdapter.CellHost() {
-            @Override
-            public void onCellClick(Object item, View icon) {
-                openResult(item, icon);
-            }
-
-            @Override
-            public void onCellLongClick(Object item, View cell) {
-                AppEntry e = DrawerAdapter.appOf(item);
-                if (e == null) return;
-                hideKeyboard();
-                menus.showAppSheet(e, cell, null);
-            }
-        };
-        list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, view, position, id) -> {
-            openResult(adapter.getItem(position), view);
-        });
-        list.setOnItemLongClickListener((parent, view, position, id) -> {
-            AppEntry e = DrawerAdapter.appOf(adapter.getItem(position));
-            if (e == null) return false;
-            hideKeyboard();
-            menus.showAppSheet(e, view, null);
-            return true;
-        });
-        drawer.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        root.addView(drawer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-    }
-
     /** The letter strip along the screen edge, above both other layers. */
     private void buildAlphabet() {
         alphabet = new AlphabetView(this);
@@ -555,8 +416,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         // column pads by that much less so text still lines up with the layout's side margins.
         int l = look.padLeft() + left - rowPad, r = look.padRight() + right - rowPad;
         homeCol.setPadding(l, top + Ui.dp(this, 30), r, bottom + Ui.dp(this, 20));
-        drawer.setPadding(l, top + Ui.dp(this, 10), r, 0);
-        list.setPadding(0, 0, 0, bottom + Ui.dp(this, 16));
+        appList.layer.setPadding(l, top + Ui.dp(this, 10), r, 0);
+        appList.list.setPadding(0, 0, 0, bottom + Ui.dp(this, 16));
         alphabet.setInsets(top, bottom);
     }
 
@@ -576,7 +437,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
      * Recreates the favorites rows from the saved list, then refreshes their notification previews.
      */
     void rebuildHome() {
-        dragRow = null;
+        drag.forget();
         favBox.removeAllViews();
         shownFavs.clear();
         for (Prefs.Fav f : prefs.favs) {
@@ -610,16 +471,10 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         markSynced();
     }
 
-    /** Rebuilds the app list and the letters on the alphabet strip. */
-    void refreshDrawer() {
-        adapter.refresh();
-        alphabet.setLetters(adapter.letters);
-    }
-
     /** Rebuilds both favorites and the app list, after apps were installed, removed or renamed. */
     void refreshAll() {
         rebuildHome();
-        refreshDrawer();
+        appList.refresh();
     }
 
     /**
@@ -649,7 +504,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
                 row.setNotification(newest, preview, from);
             }
         }
-        if (drawer.getVisibility() == View.VISIBLE) adapter.notifyDataSetChanged();
+        if (appList.layer.getVisibility() == View.VISIBLE) appList.adapter.notifyDataSetChanged();
     }
 
     /** Media controls live in the header, under the date, like the other built-in widgets. */
@@ -709,65 +564,17 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     @Override
     public void onRowDragStart(FavRow r) {
-        dismissSheet(false);
-        int n = favBox.getChildCount();
-        int from = favBox.indexOfChild(r);
-        if (from < 0 || n != shownFavs.size()) return;
-        dragRow = r;
-        dragFrom = from;
-        dragTo = from;
-        dragTops = new int[n];
-        dragHeights = new int[n];
-        for (int i = 0; i < n; i++) {
-            View c = favBox.getChildAt(i);
-            dragTops[i] = c.getTop();
-            dragHeights[i] = c.getHeight();
-        }
-        r.setBackground(Ui.round(Ui.withAlpha(look.text, 0.18f), Ui.dpf(this, 16)));
-        if (!look.lite) {
-            r.setTranslationZ(Ui.dpf(this, 3));
-            r.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start();
-        }
+        drag.start(r);
     }
 
     @Override
     public void onRowDragMove(FavRow r, float dy) {
-        if (dragRow != r) return;
-        r.setTranslationY(dy);
-        int n = dragTops.length;
-        float center = dragTops[dragFrom] + dragHeights[dragFrom] / 2f + dy;
-        int to = dragFrom;
-        for (int j = dragFrom + 1; j < n; j++) {
-            if (center > dragTops[j] + dragHeights[j] / 2f) to = j;
-            else break;
-        }
-        if (to == dragFrom) {
-            for (int j = dragFrom - 1; j >= 0; j--) {
-                if (center < dragTops[j] + dragHeights[j] / 2f) to = j;
-                else break;
-            }
-        }
-        if (to == dragTo) return;
-        dragTo = to;
-        Ui.haptic(r, HapticFeedbackConstants.CLOCK_TICK);
-        for (int j = 0; j < n; j++) {
-            if (j == dragFrom) continue;
-            float t = 0f;
-            if (dragFrom < j && j <= to) t = -dragHeights[dragFrom];
-            else if (to <= j && j < dragFrom) t = dragHeights[dragFrom];
-            if (look.lite) favBox.getChildAt(j).setTranslationY(t);
-            else favBox.getChildAt(j).animate().translationY(t).setDuration(150).start();
-        }
+        drag.move(r, dy);
     }
 
     @Override
     public void onRowDragEnd(FavRow r) {
-        if (dragRow != r) return;
-        dragRow = null;
-        if (dragTo != dragFrom && dragFrom < shownFavs.size() && dragTo < shownFavs.size()) {
-            prefs.moveFav(shownFavs.get(dragFrom), shownFavs.get(dragTo), dragTo > dragFrom);
-        }
-        rebuildHome();
+        drag.end(r);
     }
 
     // ---- alphabet ----------------------------------------------------------------------------------
@@ -777,10 +584,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         dismissSheet(false);
         picker.reset();
         if (mode == MODE_SEARCH) {
-            hideKeyboard();
-            if (searchEdit.length() > 0) searchEdit.setText("");
-            searchEdit.clearFocus();
-            root.requestFocus();
+            appList.clearSearch();
             mode = MODE_DRAWER;
         } else if (mode != MODE_DRAWER) {
             setMode(MODE_DRAWER, true);
@@ -789,8 +593,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     @Override
     public void onScrubLetter(int index) {
-        if (index < 0 || index >= adapter.letterPos.size()) return;
-        list.setSelection(adapter.letterPos.get(index).intValue());
+        if (index < 0 || index >= appList.adapter.letterPos.size()) return;
+        appList.list.setSelection(appList.adapter.letterPos.get(index).intValue());
         Ui.haptic(alphabet, HapticFeedbackConstants.CLOCK_TICK);
     }
 
@@ -808,13 +612,13 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     @Override
     public boolean canSwipe(boolean up) {
-        if (sheet != null || dragRow != null || picker.active()) return false;
+        if (sheet != null || drag.active() || picker.active()) return false;
         if (mode == MODE_HOME) {
             String action = prefs.s(up ? Prefs.SWIPE_UP : Prefs.SWIPE_DOWN, up ? "search" : "notifications");
             if ("none".equals(action)) return false;
             return !homeScroll.canScrollVertically(up ? 1 : -1);
         }
-        return !up && !list.canScrollVertically(-1);
+        return !up && !appList.list.canScrollVertically(-1);
     }
 
     @Override
@@ -828,7 +632,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     @Override
     public boolean onTwoFingerSwipe(boolean up) {
-        if (sheet != null || dragRow != null || picker.active() || mode != MODE_HOME) return false;
+        if (sheet != null || drag.active() || picker.active() || mode != MODE_HOME) return false;
         String action = prefs.s(up ? Prefs.TWO_UP : Prefs.TWO_DOWN, up ? "none" : "quicksettings");
         if ("none".equals(action)) return false;
         actions.runAction(action, root);
@@ -841,123 +645,66 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         if (look.lite) overridePendingTransition(0, 0);
     }
 
-    /** Handles a tap on anything in the app list or search results. */
-    void openResult(Object o, View view) {
-        if (o == null) return;
-        AppEntry e = DrawerAdapter.appOf(o);
-        if (e != null) {
-            launch(e, view instanceof DrawerAdapter.Row ? ((DrawerAdapter.Row) view).icon : view);
-        } else if (o == DrawerAdapter.PRIVATE_TOGGLE) {
-            actions.togglePrivateSpace();
-        } else if (o instanceof SearchExtras.Item) {
-            SearchExtras.Item it = (SearchExtras.Item) o;
-            SearchExtras.run(this, it);
-            if (it.intent != null) setMode(MODE_HOME, false);
-        }
-    }
-
     /**
      * Switches between the home screen and the app list. In animation-free mode, or with {@code
      * animate} false, the switch is instant.
      */
     void setMode(int m, boolean animate) {
-        if (drawer == null) return;
+        if (appList == null) return;
         // Calling with the current mode only re-raises the keyboard if needed. Any pending
         // animation is cancelled first so a fast open-close-open never leaves a layer half faded.
         if (look.lite) animate = false;
         if (m == mode) {
-            if (m == MODE_SEARCH) showKeyboard();
+            if (m == MODE_SEARCH) appList.showKeyboard();
             return;
         }
         mode = m;
         homeScroll.animate().cancel();
-        drawer.animate().cancel();
+        appList.layer.animate().cancel();
         // Vertical, like the swipe that usually triggers it: opening, the home screen drifts up
         // and the app list rises into place from just below; closing reverses both.
         float shift = Ui.dpf(this, 18);
         if (m == MODE_HOME) {
-            hideKeyboard();
-            if (searchEdit.length() > 0) searchEdit.setText("");
-            searchEdit.clearFocus();
-            root.requestFocus();
+            appList.clearSearch();
             picker.setHighlight(-1);
             homeScroll.setVisibility(View.VISIBLE);
             if (animate) {
                 homeScroll.animate().alpha(1f).translationY(0f).setDuration(200).withLayer().start();
-                drawer.animate().alpha(0f).translationY(shift).setDuration(130).withLayer()
+                appList.layer.animate().alpha(0f).translationY(shift).setDuration(130).withLayer()
                         .withEndAction(() -> {
                     if (mode == MODE_HOME) {
-                        drawer.setVisibility(View.INVISIBLE);
-                        list.setSelection(0);
+                        appList.layer.setVisibility(View.INVISIBLE);
+                        appList.list.setSelection(0);
                     }
                 }).start();
             } else {
                 homeScroll.setAlpha(1f);
                 homeScroll.setTranslationY(0f);
-                drawer.setAlpha(0f);
-                drawer.setTranslationY(0f);
-                drawer.setVisibility(View.INVISIBLE);
-                list.setSelection(0);
+                appList.layer.setAlpha(0f);
+                appList.layer.setTranslationY(0f);
+                appList.layer.setVisibility(View.INVISIBLE);
+                appList.list.setSelection(0);
             }
         } else {
-            drawer.setVisibility(View.VISIBLE);
-            adapter.notifyDataSetChanged();
+            appList.layer.setVisibility(View.VISIBLE);
+            appList.adapter.notifyDataSetChanged();
             if (animate) {
                 // If the list was already partly visible (an interrupted close), it continues from
                 // where it is instead of jumping down first.
-                if (drawer.getAlpha() == 0f) drawer.setTranslationY(shift); // start just below
-                drawer.animate().alpha(1f).translationY(0f).setDuration(150).withLayer().start();
+                if (appList.layer.getAlpha() == 0f) appList.layer.setTranslationY(shift); // start just below
+                appList.layer.animate().alpha(1f).translationY(0f).setDuration(150).withLayer().start();
                 homeScroll.animate().alpha(0f).translationY(-shift).setDuration(150).withLayer()
                         .withEndAction(() -> {
                     if (mode != MODE_HOME) homeScroll.setVisibility(View.INVISIBLE);
                 }).start();
             } else {
-                drawer.setAlpha(1f);
-                drawer.setTranslationY(0f);
+                appList.layer.setAlpha(1f);
+                appList.layer.setTranslationY(0f);
                 homeScroll.setAlpha(0f);
                 homeScroll.setTranslationY(0f);
                 homeScroll.setVisibility(View.INVISIBLE);
             }
-            if (m == MODE_SEARCH) showKeyboard();
-        }
-    }
-
-    /**
-     * Focuses the search box and raises the keyboard. Delayed slightly: the keyboard ignores
-     * requests made during a layout pass.
-     */
-    void showKeyboard() {
-        searchEdit.requestFocus();
-        searchEdit.postDelayed(() -> {
-            if (mode != MODE_SEARCH) return;
-            try {
-                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                imm.showSoftInput(searchEdit, InputMethodManager.SHOW_IMPLICIT);
-            } catch (Throwable ignored) {
-            }
-        }, 80);
-    }
-
-    /** Lowers the keyboard if it is up. */
-    void hideKeyboard() {
-        try {
-            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(root.getWindowToken(), 0);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /**
-     * Updates the list for the search text, and opens the only result straight away if that setting
-     * is on.
-     */
-    void onQueryChanged(String q) {
-        adapter.setQuery(q);
-        alphabet.setLetters(adapter.letters);
-        if (adapter.searching()) list.setSelection(0);
-        if (prefs.b(Prefs.AUTO_LAUNCH, false) && q.trim().length() >= 2) {
-            AppEntry only = adapter.singleHit();
-            if (only != null) launch(only, null);
+            if (m == MODE_SEARCH) appList.showKeyboard();
         }
     }
 
@@ -1123,7 +870,4 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             else blocks.dropWidgetId(id);
         }
     }
-
-    // ---- first run -----------------------------------------------------------------------------------
-
 }
