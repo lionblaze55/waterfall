@@ -1,4 +1,3 @@
-// Convenience only: lets Android Studio open the project. The supported build is ./build.sh.
 pluginManagement {
     repositories {
         google()
@@ -13,4 +12,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Waterfall"
-include ":app"
+include(":app")

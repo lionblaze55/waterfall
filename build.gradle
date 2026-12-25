@@ -1,4 +1,0 @@
-// Convenience only and not exercised: the supported build is ./build.sh.
-plugins {
-    id "com.android.application" version "8.5.2" apply false
-}
