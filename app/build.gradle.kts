@@ -1,0 +1,68 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "app.waterfall.launcher"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "app.waterfall.launcher"
+        minSdk = 26
+        targetSdk = 33
+        // Changed by tools/bump_version.py when a release is started.
+        versionCode = 19
+        versionName = "1.9.1"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("signing/waterfall.jks")
+            storePassword = System.getenv("WATERFALL_KS_PASS") ?: "waterfall"
+            keyAlias = "waterfall"
+            keyPassword = storePassword
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Its own id, so a build from Android Studio installs beside the real Waterfall.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            // Without the key (on GitHub, or a fresh clone) the release APK is left unsigned.
+            if (rootProject.file("signing/waterfall.jks").exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        // The built-in icons are read straight from the APK (memory-mapped), so icons.bin must
+        // not be compressed. See ArcticonsPack.
+        noCompress += "bin"
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    // Leaves out the encrypted list of libraries Google Play uses; there are none to list.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+// The app has no libraries, on purpose: everything it uses is part of Android. These are only
+// for the tests and never end up in the APK.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
+}

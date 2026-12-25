@@ -3,8 +3,7 @@
   Waterfall Launcher
   SPDX-License-Identifier: GPL-3.0-or-later
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="app.waterfall.launcher">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- A launcher has to see every installed app. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
