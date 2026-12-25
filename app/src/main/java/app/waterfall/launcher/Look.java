@@ -4,6 +4,7 @@
  */
 package app.waterfall.launcher;
 
+import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
@@ -200,6 +201,7 @@ final class Look {
     }
 
     /** Asks the system whether the wallpaper is bright enough for dark text (Android 8.1+). */
+    @SuppressLint("InlinedApi") // the constant is copied into the app, so older versions have it too
     private static boolean wallpaperSupportsDarkText(Context c) {
         if (Build.VERSION.SDK_INT < 27) return false;
         try {

@@ -4,6 +4,7 @@
  */
 package app.waterfall.launcher;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -478,6 +479,7 @@ final class Prefs {
      * Returns every option to its default. Keeps what the user built: favorites, folders, hidden
      * and renamed apps, widgets, usage history, the backup folder and backup schedule.
      */
+    @SuppressLint("ApplySharedPref") // on the disk before anything else happens
     void resetSettings() {
         HashSet<String> keep = new HashSet<>(java.util.Arrays.asList(FAVS, HIDDEN, RENAMES, WIDGETS, USAGE,
                 WEATHER, WEATHER_SEEN, UPDATE_CHECKED, SETUP_DONE, PENDING_WIDGET));
@@ -544,6 +546,7 @@ final class Prefs {
      * Restores a backup made by {@link #exportJson}. Widgets and the backup folder are
      * device-specific and are left as they are.
      */
+    @SuppressLint("ApplySharedPref") // on the disk before anything else happens
     void importJson(String json) throws Exception {
         JSONObject root = new JSONObject(json);
         if (!root.has("waterfall_backup")) throw new IllegalArgumentException("Not a Waterfall backup");
