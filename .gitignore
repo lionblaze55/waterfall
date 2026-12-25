@@ -1,7 +1,12 @@
+# Made by the build
 build/
-tests/out/
-signing/
 .gradle/
+.kotlin/
+# Android Studio, and where the Android SDK is on this computer
+.idea/
+*.iml
 local.properties
+# The release key and signed builds: never in git
+signing/
 *.apk
 *.jks

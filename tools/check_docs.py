@@ -1,31 +1,19 @@
 #!/usr/bin/env python3
 # Waterfall Launcher
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Checks the things a compiler doesn't, so the code stays easy to maintain by hand.
+"""Checks that the docs still match the code. Android lint and the compiler check the code itself.
 
-Run it from anywhere:   python3 tools/lint.py            (code and docs)
-                        python3 tools/lint.py --release  (also checks version numbers line up)
+    python3 tools/check_docs.py            (what tools/check.sh runs)
+    python3 tools/check_docs.py --release  (also checks that the version numbers line up)
 
-Errors make it exit with status 1. Warnings are printed but don't fail the run.
-
-Errors:
-  - a Java file without an SPDX-License-Identifier line
-  - a class, interface or enum without a doc comment
-  - an unused import
-  - tab characters or trailing spaces
+It reports:
   - a comment pointing at a member that doesn't exist ("see HomeActions.runAction",
     {@link Prefs#version}) because the code moved or was renamed
-  - a [[wiki link]] or relative Markdown link that points at a file that doesn't exist, or at a
-    heading anchor (#like-this) that file doesn't have
-  - a `Class.member` in Markdown code that doesn't exist in the source
+  - a `Class.member` in a Markdown file that doesn't exist in the source
+  - a [[wiki link]] or relative Markdown link to a file, or a heading in it, that doesn't exist
   - a class missing from README's "How the code is laid out" table
-  - (--release) version numbers that disagree between build.sh, app/build.gradle,
-    CHANGELOG.md and the F-Droid changelog
-
-Warnings:
-  - a method of 25 or more lines with no comment at all, inside or above it
-  - lines longer than 120 characters
-  - TODO / FIXME / XXX notes (listed so they don't get forgotten)
+  - (--release) version numbers that disagree between app/build.gradle.kts, CHANGELOG.md and the
+    F-Droid changelog
 
 Only Python's standard library is used.
 """
@@ -34,23 +22,16 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-JAVA_DIRS = ['app/src/main/java', 'tests']
+JAVA_DIR = 'app/src/main/java'
 DOC_DIRS = ['.', 'docs/wiki']
-LONG_METHOD = 25
-MAX_LINE = 120
 # Written by bump_version.py into new changelog entries; a release must replace it.
 PLACEHOLDER = 'Describe the changes in this release.'
 
 errors = []
-warnings = []
 
 
 def err(path, line, msg):
     errors.append(f'{path}:{line}: {msg}')
-
-
-def warn(path, line, msg):
-    warnings.append(f'{path}:{line}: {msg}')
 
 
 def rel(p):
@@ -58,11 +39,10 @@ def rel(p):
 
 
 def java_files():
-    for d in JAVA_DIRS:
-        for base, _, files in os.walk(os.path.join(ROOT, d)):
-            for f in sorted(files):
-                if f.endswith('.java'):
-                    yield os.path.join(base, f)
+    for base, _, files in os.walk(os.path.join(ROOT, JAVA_DIR)):
+        for f in sorted(files):
+            if f.endswith('.java'):
+                yield os.path.join(base, f)
 
 
 # Strips comments and string contents so the checks below don't trip over code-like text in them.
@@ -76,83 +56,6 @@ def code_only(src):
             return s[0] * 2  # an empty literal, so the text inside can't look like code
         return '\n' * s.count('\n')  # comments vanish but line numbers stay right
     return STRIP.sub(keep_lines, src)
-
-
-TYPE_DECL = re.compile(r'^\s*(?:(?:public|private|protected|static|final|abstract)\s+)*(class|interface|enum)\s+(\w+)')
-METHOD_DECL = re.compile(
-    r'^\s*(?:(?:public|private|protected|static|final|synchronized|abstract)\s+)*'
-    r'[\w<>\[\], .?]+\s+(\w+)\s*\([^;]*\)\s*(?:throws [\w, .]+)?\s*\{\s*$')
-NOT_METHOD = ('if', 'for', 'while', 'switch', 'return', 'new', 'else', 'catch', 'synchronized', 'try')
-
-
-def has_doc_above(lines, i):
-    """True if the nearest non-annotation line above line i ends a comment."""
-    j = i - 1
-    while j >= 0 and lines[j].strip().startswith('@'):
-        j -= 1
-    if j < 0:
-        return False
-    s = lines[j].strip()
-    return s.endswith('*/') or s.startswith('//')
-
-
-def check_java(path):
-    src = open(path, encoding='utf-8').read()
-    lines = src.split('\n')
-    p = rel(path)
-
-    if 'SPDX-License-Identifier:' not in '\n'.join(lines[:15]):
-        err(p, 1, 'missing SPDX-License-Identifier in the file header')
-
-    for n, line in enumerate(lines, 1):
-        if '\t' in line:
-            err(p, n, 'tab character (use four spaces)')
-        if line != line.rstrip():
-            err(p, n, 'trailing whitespace')
-        if len(line) > MAX_LINE:
-            warn(p, n, f'line is {len(line)} characters (aim for {MAX_LINE} or fewer)')
-        m = re.search(r'\b(TODO|FIXME|XXX)\b(.*)', line)
-        if m:
-            warn(p, n, f'{m.group(1)}{m.group(2)}')
-
-    code = code_only(src)
-    clines = code.split('\n')
-
-    # Unused imports: the simple name must appear somewhere in the code outside import lines.
-    body = '\n'.join(l for l in clines if not l.strip().startswith('import '))
-    for n, line in enumerate(clines, 1):
-        m = re.match(r'\s*import\s+(?:static\s+)?([\w.]+)\s*;', line)
-        if m and not m.group(1).endswith('*'):
-            name = m.group(1).split('.')[-1]
-            if not re.search(r'\b' + re.escape(name) + r'\b', body):
-                err(p, n, f'unused import {m.group(1)}')
-
-    is_test = os.sep + 'tests' + os.sep in path
-    for i, line in enumerate(clines):
-        m = TYPE_DECL.match(line)
-        if m and not is_test and not has_doc_above(lines, i):
-            err(p, i + 1, f'{m.group(1)} {m.group(2)} has no doc comment saying what it is for')
-
-    # Long methods with no comment anywhere in or directly above them.
-    i = 0
-    while i < len(clines):
-        m = METHOD_DECL.match(clines[i])
-        if not m or clines[i].strip().split('(')[0].split()[-1] in NOT_METHOD or \
-                clines[i].strip().startswith(NOT_METHOD):
-            i += 1
-            continue
-        depth, j, code_lines = 0, i, 0
-        while j < len(clines):
-            depth += clines[j].count('{') - clines[j].count('}')
-            if clines[j].strip() not in ('', '{', '}', '};'):
-                code_lines += 1
-            j += 1
-            if depth <= 0:
-                break
-        commented = has_doc_above(lines, i) or any('//' in l or '/*' in l for l in lines[i:j])
-        if code_lines >= LONG_METHOD and not commented and not is_test:
-            warn(p, i + 1, f'{m.group(1)}() has {code_lines} lines and no comments')
-        i = j
 
 
 LINK_REF = re.compile(r'\{@link\s+(\w*)#(\w+)')
@@ -169,7 +72,7 @@ def declares(code, name):
 
 def class_codes():
     """Each main source class name mapped to its code with comments and strings removed."""
-    files = {os.path.basename(p)[:-5]: p for p in java_files() if os.sep + 'tests' + os.sep not in p}
+    files = {os.path.basename(p)[:-5]: p for p in java_files()}
     return files, {k: code_only(open(p, encoding='utf-8').read()) for k, p in files.items()}
 
 
@@ -231,8 +134,6 @@ def check_docs():
                     in_fence = not in_fence
                 if in_fence:
                     continue
-                if line.rstrip('\n') != line.rstrip('\n').rstrip():
-                    err(p, n, 'trailing whitespace')
                 # Code spans are examples or names, not links, but a `Class.member` in one must
                 # still exist: the developer pages name code that can be renamed or removed.
                 for span in CODE_SPAN.findall(line):
@@ -270,23 +171,14 @@ def check_class_list():
     line = readme.count('\n', 0, start) + 1
     for path in java_files():
         cls = os.path.basename(path)[:-5]
-        if os.sep + 'tests' + os.sep not in path and cls not in named:
+        if cls not in named:
             err('README.md', line, f'{cls} is missing from the "How the code is laid out" table')
 
 
 def check_versions():
-    build = open(os.path.join(ROOT, 'build.sh'), encoding='utf-8').read()
-    gradle = open(os.path.join(ROOT, 'app', 'build.gradle'), encoding='utf-8').read()
-    name = re.search(r'^VERSION_NAME="([^"]+)"', build, re.M)
-    code = re.search(r'^VERSION_CODE="(\d+)"', build, re.M)
-    if not name or not code:
-        err('build.sh', 1, 'VERSION_NAME / VERSION_CODE not found')
-        return
-    name, code = name.group(1), code.group(1)
-    if f'versionName "{name}"' not in gradle:
-        err('app/build.gradle', 1, f'versionName does not match build.sh ({name})')
-    if f'versionCode {code}' not in gradle:
-        err('app/build.gradle', 1, f'versionCode does not match build.sh ({code})')
+    gradle = open(os.path.join(ROOT, 'app', 'build.gradle.kts'), encoding='utf-8').read()
+    name = re.search(r'versionName = "([^"]+)"', gradle).group(1)
+    code = re.search(r'versionCode = (\d+)', gradle).group(1)
     changelog = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read()
     if not re.search(r'^## ' + re.escape(name) + r' \(' + code + r'\)', changelog, re.M):
         err('CHANGELOG.md', 1, f'no "## {name} ({code})" section')
@@ -303,46 +195,15 @@ def check_versions():
             err(rel(fl), 1, 'still has the placeholder text from bump_version.py')
 
 
-# Hand-edited sources other than Java: the website, scripts and build files. Generated or vendored
-# files (docs/index.html, fonts, icons.json, the wallpapers) are left alone.
-OTHER_SOURCES = [('site', ('.py', '.css', '.html', '.md')), ('tools', ('.py', '.sh')), ('tests', ('.sh',)),
-                 ('.', ('build.sh',))]
-
-
-def check_other_sources():
-    """Tabs, trailing spaces and long lines in the website, scripts and build files, as for Java."""
-    for d, endings in OTHER_SOURCES:
-        top = os.path.join(ROOT, d)
-        for base, dirs, files in os.walk(top):
-            if d == '.':
-                dirs[:] = []  # only the top-level files named above
-            for f in sorted(files):
-                if not f.endswith(endings) or '/src/wallpapers' in base:
-                    continue
-                path = os.path.join(base, f)
-                for n, line in enumerate(open(path, encoding='utf-8').read().split('\n'), 1):
-                    if '\t' in line:
-                        err(rel(path), n, 'tab character (use spaces)')
-                    if line != line.rstrip():
-                        err(rel(path), n, 'trailing whitespace')
-                    if len(line) > MAX_LINE and not f.endswith('.html'):  # HTML holds long sentences
-                        warn(rel(path), n, f'line is {len(line)} characters (aim for {MAX_LINE} or fewer)')
-
-
 def main():
-    for f in java_files():
-        check_java(f)
     check_references()
     check_docs()
     check_class_list()
-    check_other_sources()
     if '--release' in sys.argv:
         check_versions()
-    for w in warnings:
-        print('warning: ' + w)
     for e in errors:
-        print('error:   ' + e)
-    print(f'lint: {len(errors)} error(s), {len(warnings)} warning(s)')
+        print('error: ' + e)
+    print(f'docs: {len(errors)} error(s)')
     sys.exit(1 if errors else 0)
 
 

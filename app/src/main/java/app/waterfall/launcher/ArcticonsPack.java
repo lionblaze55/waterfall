@@ -31,6 +31,7 @@ import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -450,6 +451,6 @@ final class ArcticonsPack {
         t.setTextSize(20f * unit);
         t.setTextAlign(Paint.Align.CENTER);
         Paint.FontMetrics fm = t.getFontMetrics();
-        c.drawText(letter.toUpperCase(), size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, t);
+        c.drawText(letter.toUpperCase(Locale.getDefault()), size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, t);
     }
 }

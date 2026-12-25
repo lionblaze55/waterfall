@@ -13,6 +13,7 @@ android {
         // Changed by tools/bump_version.py when a release is started.
         versionCode = 19
         versionName = "1.9.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -49,8 +50,10 @@ android {
         noCompress += "bin"
     }
 
-    testOptions {
-        unitTests.isIncludeAndroidResources = true
+    lint {
+        // Android's own checks (gradlew lint). A warning is worth reading; an error fails the build.
+        // lint.xml lists the checks Waterfall turns off, and why.
+        lintConfig = file("lint.xml")
     }
 
     // Leaves out the encrypted list of libraries Google Play uses; there are none to list.
@@ -63,6 +66,12 @@ android {
 // The app has no libraries, on purpose: everything it uses is part of Android. These are only
 // for the tests and never end up in the APK.
 dependencies {
+    // src/test: logic, run on this computer.
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("com.vaadin.external.google:android-json:0.0.20131108.vaadin1") // Android's org.json
+
+    // src/androidTest: the screens, run on an emulator or a phone.
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

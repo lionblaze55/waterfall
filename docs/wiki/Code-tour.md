@@ -19,9 +19,9 @@ method names are real; search for them in `app/src/main/java/app/waterfall/launc
    - `Look.from` turns settings and the wallpaper into colours, sizes and fonts;
    - the icon cache is told the icon setup (`IconCache.configure`);
    - a `GestureRoot` becomes the root view, then three layers go on top of each other:
-     `buildHomeColumn` (blocks and favorites), `buildDrawer` (search box and app list),
+     `buildHomeColumn` (blocks and favorites), an `AppList` (search box and app list),
      `buildAlphabet` (the letter strip);
-   - finally `HomeBlocks.rebuildWidgets`, `rebuildHome`, `refreshDrawer` and `refreshHeader` fill
+   - finally `HomeBlocks.rebuildWidgets`, `rebuildHome`, `AppList.refresh` and `refreshHeader` fill
      them in.
 2. **`onStart`** starts listening: widgets, notifications, media, and a receiver for the clock tick,
    battery and next-alarm changes.
@@ -56,7 +56,7 @@ See [[How icons work]].
    `HomeActivity.canSwipe`, then calls `onSwipe(up)`.
 2. `onSwipe` runs the gesture's action through `HomeActions.runAction`. For "search" that is
    `setMode(MODE_SEARCH)`: the app list fades in and the keyboard comes up.
-3. Each keystroke reaches `HomeActivity.onQueryChanged`, which calls `DrawerAdapter.setQuery`.
+3. Each keystroke reaches `AppList.onQueryChanged`, which calls `DrawerAdapter.setQuery`.
    `DrawerAdapter.rebuild` builds the results: dot shortcuts (`SearchExtras.dot`) or quick answers
    (`SearchExtras.top`), then apps ranked by `rank` (`FuzzyScore` plus `Usage.boost`), settings
    pages (`SearchExtras.settings`) and a web search (`SearchExtras.web`).

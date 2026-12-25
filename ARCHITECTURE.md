@@ -6,12 +6,13 @@ together; the details are in the doc comments on each class. For building and te
 
 ## Ground rules
 
-- **Plain Java 8, no libraries.** The code uses only the Android framework, `org.json` and the
-  Java standard library. Nothing is downloaded at build time. Please keep it that way: it is what
-  lets the app build from Debian packages alone and stay reviewable by hand.
-- **Compiled against API 23, runs on API 26+.** Debian only ships the Android 6.0 platform jar,
-  so APIs newer than 23 are called through reflection, always guarded by an `SDK_INT` check
-  and a `try`/`catch`. Each such call has a comment naming the real API.
+- **Plain Java, no libraries.** The app uses only the Android framework (which includes `org.json`)
+  and the Java standard library. Please keep it that way: there is nothing to update, nothing that
+  can be abandoned, and the whole app can be read. Only the tests use libraries.
+- **Compiled against the newest Android, runs on Android 8 (API 26) and up.** Call new APIs directly,
+  inside an `if (Build.VERSION.SDK_INT >= …)`. Android lint fails the build if the check is missing.
+  Two calls still look a method up by name because Android hides it from apps:
+  `HomeActions.expandStatusBar` and `Look.colorHints`.
 - **Views are built in code.** There are no layout XML files. That makes the screens easy to
   follow in one place and keeps start-up fast.
 - **One package**, `app.waterfall.launcher`. Classes are package-private unless Android needs
@@ -39,9 +40,11 @@ together; the details are in the doc comments on each class. For building and te
        ▲          │           │           ▲            │
        │          ▼           ▼           │            ▼
  SettingsActivity   HomeActivity (the home screen)   NotifService
- WidgetPickerActivity   ├─ HomeBlocks   (header blocks and widgets)
+ WidgetPickerActivity   ├─ AppList      (search box and app list)
+                        ├─ HomeBlocks   (header blocks and widgets)
                         ├─ HomeMenus    (pop-up cards)
                         ├─ HomeActions  (what gestures do)
+                        ├─ FavDrag      (reorder favorites)
                         ├─ ThumbPicker  (pick an app from the alphabet)
                         └─ FirstRun     (welcome and default-launcher prompt)
 ```
@@ -90,14 +93,16 @@ So a new setting needs no extra wiring on the home screen: save it with `prefs.p
 ## The home screen
 
 `HomeActivity` owns the window, the two modes (home and app list), the view tree, insets,
-launching apps and the pop-up card slot. Five helper classes each own one part and reach back
+launching apps and the pop-up card slot. Seven helper classes each own one part and reach back
 through a `home` field:
 
 | Class | Owns |
 | --- | --- |
+| `AppList` | The app list layer: search box, list, keyboard, and what taps in it do |
 | `HomeBlocks` | The blocks at the top: clock, date, glance row, media and app widgets; their order; moving them; adding widgets |
 | `HomeMenus` | Pop-up cards: app menu, folders, long-press menu, rename, clock-app picker |
 | `HomeActions` | The actions gestures can run: search, app list, notifications, quick settings, lock, settings |
+| `FavDrag` | Dragging a favorite to reorder it |
 | `ThumbPicker` | Highlighting an app under the thumb after scrubbing the alphabet; edge scrolling |
 | `FirstRun` | First-launch favorites, welcome card, default-launcher and notification-access prompts |
 
@@ -106,7 +111,7 @@ The view tree, from the back:
 ```
 GestureRoot (catches swipes and double-taps on empty space)
 ├─ home column: ScrollView → HeaderWidget blocks, WidgetFrames, FavRows
-├─ drawer: search box + ListView (DrawerAdapter; list or grid rows)
+├─ AppList: search box + ListView (DrawerAdapter; list or grid rows)
 ├─ AlphabetView (edge strip; never covered by the other layers)
 └─ Sheet (at most one pop-up card, with its scrim)
 ```
@@ -147,8 +152,8 @@ been reused for another app.
 `tools/arcticons/build_assets.py` converts the upstream SVGs into `icons.bin` (format "ARC2":
 one record per icon, points stored as zigzag varint deltas in 1/16 of the 48-unit icon box) and
 `appfilter.txt.gz` (component → icon name). The build stores `icons.bin` uncompressed in the APK
-(`aapt2 link -0 bin`) so it can be memory-mapped. The script's header documents the format byte
-by byte; `tests/.../ArcticonsTest` decodes every icon to check it.
+(`noCompress` in `app/build.gradle.kts`) so it can be memory-mapped. The script's header documents
+the format byte by byte; `ArcticonsTest` decodes every icon to check it.
 
 ## Notifications and media
 
@@ -175,21 +180,22 @@ by byte; `tests/.../ArcticonsTest` decodes every icon to check it.
 
 ## Tests
 
-`tests/run.sh` compiles a few test classes against the built app classes and runs them on the
-desktop JVM with `android.jar` on the classpath. Only code that doesn't touch Android
-framework *behaviour* can be tested this way: `Prefs` (with a small fake `SharedPreferences`),
-search ranking and quick answers, the line tracer, layout order and the Arcticons decoder. UI
-changes need testing on a phone.
+- `app/src/test`: JUnit tests for the logic (`Prefs`, search, quick answers, weather, updates, the
+  line tracer, the Arcticons data). They run on your computer in seconds. Android itself isn't there,
+  so `MemoryPrefs` stands in for the saved settings.
+- `app/src/androidTest`: `ScreensTest` opens the home screen, search, the app list and settings on
+  an emulator or phone, to catch crashes and dead screens.
 
-`tools/check.sh` runs the build, the tests and `tools/lint.py`, which also checks that names like
-`HomeActions.runAction` in comments and in the wiki still exist. The wiki's developer pages go into
-more depth than this file: see the [Developer guide](docs/wiki/Developer-guide.md).
+`tools/check.sh` runs the first kind, Android lint, and `tools/check_docs.py`, which makes sure that
+names like `HomeActions.runAction` in comments and in the wiki still exist. GitHub runs all of it on
+every push, the screen tests included. See
+[Testing and debugging](docs/wiki/Testing-and-debugging.md).
 
 ## Where to start for common changes
 
 | I want to… | Look at |
 | --- | --- |
-| add a setting | `Prefs` (key), `SettingsActivity.build()` (row), then read it where it applies |
+| add a setting | `Prefs` (key), a line in `SettingsActivity`'s section (row), then read it where it applies |
 | add a gesture action | `HomeActions.ACTION_IDS` / `ACTION_LABELS` and `runAction` |
 | add a quick answer to search | `SearchExtras.top` |
 | add a web search engine | `SearchExtras.ENGINES` |

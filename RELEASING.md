@@ -20,8 +20,7 @@ encrypted backup. It is deliberately left out of git, and there is no way to rec
 python3 tools/bump_version.py 1.8.0
 ```
 
-This sets the new version in `build.sh` and `app/build.gradle` (the versionCode goes up by one), and
-adds empty entries to `CHANGELOG.md` and the F-Droid changelog.
+This sets the new version in `app/build.gradle.kts` (the versionCode goes up by one), and adds empty entries to `CHANGELOG.md` and the F-Droid changelog.
 
 Pick the number by what changed: the last part for fixes only (1.7.1), the middle part for new
 features (1.8.0), the first part for big changes in how the app works (2.0.0).
@@ -38,17 +37,17 @@ features (1.8.0), the first part for big changes in how the app works (2.0.0).
 tools/check.sh --release
 ```
 
-This builds the APK, runs the tests and the lint checks, and confirms that the version numbers and
+This builds the app, runs the tests and Android lint, and confirms that the version numbers and
 both changelogs agree. Run `python3 site/build.py` first, so the website's changelog and download
 pages have the new notes. It fails while the placeholder text from step 1 is still there.
 
 ## 4. Test on a real phone
 
-The UI has no automated tests, so try it by hand. Install over the previous release so you test the
-update path, not a fresh install:
+The screen tests that GitHub runs only show that the screens open, so try it by hand. Install over the
+previous release so you test the update path, not a fresh install:
 
 ```sh
-adb install -r build/Waterfall-1.8.0.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 Smoke test (about ten minutes):
@@ -89,12 +88,6 @@ The signing key never leaves your machine, and the branch only ever holds the la
 doesn't grow. A version that already has a release is never published twice, so it's safe to run
 the script again after a failure.
 
-**Fully on GitHub, if you'd rather.** If the repository secrets `SIGNING_KEY` (the output of
-`base64 -w0 signing/waterfall.jks`) and `SIGNING_PASSWORD` are set under **Settings → Secrets and
-variables → Actions**, the **release** workflow (`.github/workflows/release.yml`) builds, signs and
-publishes by itself as soon as the version bump reaches `main`, and there's no need to run the
-script. Without the secrets it skips quietly.
-
 ## 6. Publishing by hand
 
 Only needed if GitHub Actions is down.
@@ -102,9 +95,9 @@ Only needed if GitHub Actions is down.
 1. On GitHub, go to **Releases → Draft a new release**, type the tag `v1.8.0` and choose to create it
    on publish, targeting `main`.
 2. Title it **Waterfall 1.8.0** and paste in the output of
-   `python3 tools/release_notes.py 1.8.0 build/Waterfall-1.8.0.apk`.
-3. Attach `build/Waterfall-1.8.0.apk`, the one you built and signed with the release key. Never
-   attach the test APK from the **check** workflow: it is signed with a throwaway key.
+   `python3 tools/release_notes.py 1.8.0 Waterfall-1.8.0.apk`.
+3. Copy `app/build/outputs/apk/release/app-release.apk` to `Waterfall-1.8.0.apk` and attach it. Never
+   attach the test APK from the **check** workflow: it is a debug build.
 4. Publish.
 
 ## 7. Afterwards
@@ -120,5 +113,5 @@ Only needed if GitHub Actions is down.
   (1.8.1) as soon as you can. People who already updated can only move forward, because Android
   won't install a lower versionCode over a higher one.
 - **Wrong APK attached:** edit the release, delete the asset and upload the right one.
-- **The tag points at the wrong commit:** delete the release and the tag on GitHub, then run the
-  release workflow again from the Actions tab (or publish by hand, step 6).
+- **The tag points at the wrong commit:** delete the release and the tag on GitHub, then run
+  `tools/drop-release.sh` again (or publish by hand, step 6).

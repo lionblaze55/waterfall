@@ -1,7 +1,7 @@
 # How the home screen works
 
-The home screen is one activity, `HomeActivity`, helped by five classes that each own one part:
-`HomeBlocks`, `HomeMenus`, `HomeActions`, `ThumbPicker` and `FirstRun`. They reach back into the
+The home screen is one activity, `HomeActivity`, helped by seven classes that each own one part:
+`AppList`, `HomeBlocks`, `HomeMenus`, `HomeActions`, `FavDrag`, `ThumbPicker` and `FirstRun`. They reach back into the
 activity through a `home` field. This page explains how the parts behave; [[Code tour]] follows
 them through everyday actions.
 
@@ -13,7 +13,7 @@ them through everyday actions.
 | --- | --- | --- |
 | Wallpaper dim | `buildUi` | A tint view, only added when dimming is on (it costs a layer of drawing) |
 | Home column | `buildHomeColumn` | A `ScrollView` with the blocks and widgets at the top and the favorites below |
-| App list | `buildDrawer` | Search box and a `ListView` backed by `DrawerAdapter`; hidden on the home screen |
+| App list | `AppList` | Search box and a `ListView` backed by `DrawerAdapter`; hidden on the home screen |
 | Alphabet strip | `buildAlphabet` | `AlphabetView`, 124 dp wide along one edge, above everything |
 | Pop-up card | `Sheet` | Added on top while a menu is open, with a scrim behind it; only one at a time |
 

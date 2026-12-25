@@ -3,68 +3,69 @@
 ## One command
 
 ```sh
-tools/check.sh            # build, tests, lint, website up to date
+tools/check.sh            # build, tests, Android lint, docs and website up to date
 tools/check.sh --release  # also checks versions and release notes
 ```
 
-GitHub runs the same command on every push and pull request (`.github/workflows/check.yml`) and
-keeps the test APK for seven days.
+GitHub runs the same command on every push and pull request (`.github/workflows/check.yml`), plus
+the screen tests on an emulator, and keeps the test APK for seven days. If a run fails, its
+**Summary** page has the reports to download.
 
 ## Tests
 
-`tests/run.sh` compiles the classes in `tests/app/waterfall/launcher/` against the built app and runs
-them on a desktop JVM. It needs `./build.sh` to have run first. Each test prints one line per check
-(`ok` or `FAIL`) and exits non-zero on failure.
+There are two kinds. In Android Studio, the green arrow beside any test runs it.
+
+**Logic tests**, in `app/src/test`, run on your computer in a few seconds:
+
+```sh
+./gradlew test
+```
 
 | Test | Covers |
 | --- | --- |
-| `PrefsTest` | Favorites and folders: adding, moving, folders, saving and reloading |
-| `SearchTest` | Fuzzy matching and ranking, the calculator, timers, phone numbers |
-| `LineArtTest` | Tracing generated line icons |
-| `LayoutTest` | Block order on the home screen, including repairing damaged layouts |
-| `ArcticonsTest` | Reading `icons.bin` and the appfilter |
+| `PrefsTest` | Favorites and folders, and saving settings to a file and back |
+| `AutoBackupTest` | Which changes are worth a new backup |
+| `LayoutTest` | Block order on the home screen, and what a reset keeps |
+| `SearchTest`, `UsageTest` | Matching and ranking apps |
+| `CalculatorTest` | Sums, timers and phone numbers |
+| `WeatherTest` | Reading each weather app's messages; units, labels and icons |
+| `UpdatesTest` | Comparing versions and reading GitHub's answer |
+| `LineArtTest`, `ArcticonsTest`, `IconCacheTest` | Traced icons, the built-in icon file, the cache size |
 
-These cover the logic that is easiest to break without noticing. Everything that needs a running
-Android (views, gestures, notifications, widgets) is checked by hand on a phone; `RELEASING.md` has
-the list.
+**Screen tests**, `ScreensTest` in `app/src/androidTest`, open the home screen, search, the app list
+and settings on a connected phone or emulator, and press things:
 
-## Speed
+```sh
+./gradlew connectedDebugAndroidTest
+```
 
-`tests/bench.sh` times search on every keystroke over 600 app names, the matcher's worst cases,
-quick answers and line tracing. It isn't part of the check, because timings vary between machines;
-run it before and after changing search or icon code. A slow phone is roughly 5 to 20 times slower
-than a desktop, so a keystroke should stay well under a millisecond there (about 0.06 ms today).
+They catch crashes and screens that don't open. How things look and feel, notifications, media and
+widgets are still checked by hand on a phone; `RELEASING.md` has the list.
 
 ## Lint
 
-`tools/lint.py` checks the things a compiler doesn't:
+Android lint looks for mistakes in the code: a feature used on a version of Android that doesn't
+have it, a missing permission, a leak. An error fails the check and says what to do. The full report
+is `app/build/reports/lint-results-debug.html`. `app/lint.xml` lists the few checks Waterfall turns
+off, each with its reason.
 
-- **Errors:** missing licence headers; classes without a doc comment; unused imports; tabs and
-  trailing spaces; broken `[[wiki links]]` and relative Markdown links; comments that mention a
-  `Class.member` or `{@link}` that no longer exists. With `--release`, versions that don't match
-  and release notes that are missing, too long or still the placeholder.
-- **Warnings:** long methods without a single comment, lines over 120 characters, `TODO`/`FIXME`.
-- **Website and scripts:** tabs, trailing spaces and long lines in `site/`, `tools/`, `tests/*.sh`
-  and `build.sh` are checked the same way, so they stay as easy to edit as the app code.
-
-Warnings don't fail the check, but are worth a look when touching that code.
+`tools/check_docs.py` does the same for the documentation: links to pages that don't exist, comments
+and wiki pages that name a `Class.member` that has been renamed, classes missing from the README's
+table, and, with `--release`, version numbers and release notes that don't line up.
 
 ## Debug builds
 
-```sh
-DEBUG=1 ./build.sh
-```
-
-makes `Waterfall-<version>-debug.apk`, marked debuggable. It's signed with the same key, so it
-installs over a normal build and keeps your setup. With it you can read Waterfall's private files:
+**Run** in Android Studio, or `./gradlew installDebug`, installs the debug build. It is a separate app
+(`app.waterfall.launcher.debug`), so it doesn't share the settings of the Waterfall you use. You can
+set breakpoints in it, and read its private files:
 
 ```sh
-adb shell run-as app.waterfall.launcher ls files cache shared_prefs
-adb shell run-as app.waterfall.launcher cat shared_prefs/waterfall.xml
+adb shell run-as app.waterfall.launcher.debug ls files cache shared_prefs
+adb shell run-as app.waterfall.launcher.debug cat shared_prefs/waterfall.xml
 ```
 
 `waterfall.xml` holds every setting and the favorites (see [[How data is stored]]). Don't publish
-debug builds.
+debug builds: they are slower, and anyone with a cable can read their files.
 
 ## Crashes
 
@@ -79,6 +80,8 @@ When a crash happens on someone else's phone, ask them to export a backup (it ha
 not their app list) and say what they were doing.
 
 ## Useful adb commands
+
+These name the real app; for the debug build, use `app.waterfall.launcher.debug`.
 
 | Command | Does |
 | --- | --- |
@@ -102,9 +105,7 @@ not their app list) and say what they were doing.
   mode too, and keep work out of `onDraw` and `getView`, which run for every frame and every row.
 - **Recycled rows:** the app list reuses rows while scrolling. Anything finished later (an icon) must
   check that the row still shows the same app; see `IconCache.bind`.
-- **Android versions:** the app runs on Android 8 (API 26) and newer, but compiles against the
-  API 23 platform, the only one Debian packages. Anything newer than API 23 is reached through
-  reflection or a hard-coded constant, and anything newer than API 26 must also be guarded with a
-  `Build.VERSION.SDK_INT` check.
-- **`icons.bin` must stay uncompressed** in the APK (`aapt2 -0 bin` in `build.sh`), or the built-in
-  icons fail to load.
+- **Android versions:** the app runs on Android 8 (API 26) and newer. Anything newer than that goes
+  inside `if (Build.VERSION.SDK_INT >= …)`; lint fails the build if you forget.
+- **`icons.bin` must stay uncompressed** in the APK (`noCompress` in `app/build.gradle.kts`), or the
+  built-in icons fail to load.
