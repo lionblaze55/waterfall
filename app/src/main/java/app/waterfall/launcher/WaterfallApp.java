@@ -4,6 +4,7 @@
  */
 package app.waterfall.launcher;
 
+import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.Application;
@@ -164,6 +165,7 @@ public class WaterfallApp extends Application {
      * home screen is scheduled to open half a second later (Android also reopens the home app by
      * itself when it stops).
      */
+    @SuppressLint("ApplySharedPref") // has to finish before Waterfall stops
     void restart() {
         try {
             prefs.sp.edit().commit(); // waits for earlier saves to reach the disk

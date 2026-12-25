@@ -4,6 +4,7 @@
  */
 package app.waterfall.launcher;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.provider.Settings;
 import android.view.View;
@@ -91,6 +92,7 @@ final class HomeActions {
      * "expandSettingsPanel"). Android has no public way to do this, so it is called by
      * reflection. Harmless if a phone lacks it.
      */
+    @SuppressLint("WrongConstant") // "statusbar" is as hidden as the methods
     void expandStatusBar(String method) {
         try {
             Object sbm = home.getSystemService("statusbar");

@@ -11,6 +11,18 @@
     <!-- The home screen stays upright on phones, like most launchers. -->
     <issue id="DiscouragedApi" severity="ignore" />
 
+    <!-- Which side things go on is Waterfall's own "Left-handed layout" setting, not the language's. -->
+    <issue id="RtlHardcoded" severity="ignore" />
+
+    <!-- Views are only ever made in code, never from layout files. -->
+    <issue id="ViewConstructor" severity="ignore" />
+
+    <!-- These views tell taps, swipes and drags apart themselves. -->
+    <issue id="ClickableViewAccessibility" severity="ignore" />
+
+    <!-- Suggests an annotation from a library, and the app has none. -->
+    <issue id="UseRequiresApi" severity="ignore" />
+
     <!-- The app's text is still in the Java code (see "Translations" in CONTRIBUTING.md). Remove these
          two once it has moved to strings.xml. -->
     <issue id="HardcodedText" severity="ignore" />
