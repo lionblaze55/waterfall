@@ -3,8 +3,18 @@
   Waterfall Launcher
   SPDX-License-Identifier: GPL-3.0-or-later
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="app.waterfall.launcher"
+    android:versionCode="20"
+    android:versionName="1.9.2">
+
+    <!-- The version above is changed by tools/bump_version.py. Runs on Android 8 and up; targetSdk
+         is the Android version whose rules Waterfall is tested against. -->
+    <uses-sdk
+        android:minSdkVersion="26"
+        android:targetSdkVersion="33" />
 
     <!-- A launcher has to see every installed app. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />

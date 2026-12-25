@@ -61,51 +61,57 @@
 <li><a href="Glossary.html">Glossary</a></li>
 </ul></nav>
 <main class="doc"><h1 id="building-from-source">Building from source</h1>
-<p>Waterfall is a standard Android project, so the usual Android tools build it. The app itself has no
-libraries; only its tests use a few.</p>
-<h2 id="with-android-studio">With Android Studio</h2>
-<ol>
-<li>Install <a href="https://developer.android.com/studio">Android Studio</a>. It brings Java and the Android SDK
-   with it.</li>
-<li><strong>File → New → Project from Version Control</strong>, and paste
-   <code>https://github.com/lionblaze55/waterfall.git</code>.</li>
-<li>Wait for the first sync to finish. It downloads the build tools, once.</li>
-<li>Plug in a phone with USB debugging on, or start an emulator, and press <strong>Run</strong>.</li>
-</ol>
-<p>Run installs a debug build. It has its own id (<code>app.waterfall.launcher.debug</code>) and its own
-settings, so it sits beside the Waterfall you use every day without touching it. In the app list
-it's called "Waterfall debug".</p>
-<h2 id="from-the-command-line">From the command line</h2>
-<p>You need Java 17 or newer and the Android SDK, with <code>ANDROID_HOME</code> pointing at it.</p>
+<p><code>build.sh</code> turns the source into an APK in about ten seconds. It is one page of shell: Java compiles
+the code, and the Android SDK's own tools do the rest. There is nothing to download while building.</p>
+<h2 id="what-to-install">What to install</h2>
+<p>On Debian or Ubuntu:</p>
+<pre><code class="language-sh">sudo apt install openjdk-17-jdk-headless zip          # to build
+sudo apt install junit4 libandroid-json-java python3-markdown   # for tools/check.sh
+</code></pre>
+<p>You also need parts of the Android SDK. If you have Android Studio, it's in <code>~/Android/Sdk</code>, and the
+parts are under <strong>Tools → SDK Manager</strong>. Without it, download
+<a href="https://developer.android.com/studio#command-line-tools-only">Google's command-line tools</a>, unzip
+them to <code>~/Android/Sdk/cmdline-tools/latest</code>, and run:</p>
+<pre><code class="language-sh">~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager \
+    &quot;platforms;android-36&quot; &quot;build-tools;36.0.0&quot; &quot;platform-tools&quot;
+</code></pre>
+<p>If your SDK is somewhere else, set <code>ANDROID_HOME</code> to it.</p>
+<p>On a Mac or another Linux, <code>build.sh</code> works the same with any Java 17 or newer. <code>tools/test.sh</code> looks
+for the test libraries in <code>/usr/share/java</code>; set <code>TEST_JARS</code> if yours are elsewhere.</p>
+<h2 id="building">Building</h2>
 <pre><code class="language-sh">git clone https://github.com/lionblaze55/waterfall.git
 cd waterfall
-./gradlew assembleDebug       # -&gt; app/build/outputs/apk/debug/app-debug.apk
-./gradlew installDebug        # the same, installed on the connected phone
+./build.sh debug      # -&gt; build/Waterfall-&lt;version&gt;-debug.apk
+./build.sh install    # the same, installed on the connected phone
 </code></pre>
-<p><code>./gradlew</code> downloads the right version of Gradle by itself.</p>
+<p>This is a test version called "Waterfall debug". It has its own id (<code>app.waterfall.launcher.debug</code>)
+and its own settings, so it sits beside the Waterfall you use every day without touching it.</p>
+<p>You can write the code in any editor.</p>
 <h2 id="tests-and-checks">Tests and checks</h2>
 <pre><code class="language-sh">tools/check.sh
 </code></pre>
-<p>builds the app, runs the tests and Android's own checks, and makes sure the docs and website match
-the code. It also needs <code>python3</code> and <code>python3-markdown</code>. <a href="Testing-and-debugging.html">Testing and debugging</a> explains each
-part.</p>
+<p>builds the app, runs the tests and Android lint, and makes sure the docs and website match the code.
+<a href="Testing-and-debugging.html">Testing and debugging</a> explains each part.</p>
 <h2 id="signed-builds">Signed builds</h2>
-<p><code>./gradlew assembleRelease</code> signs the APK with <code>signing/waterfall.jks</code> if that file exists, and
-leaves it unsigned if not. The key isn't in the repository: Android only installs an update when it
-is signed with the same key as the version before it, so whoever has the key can publish an update.</p>
+<p><code>./build.sh</code> on its own makes the release APK, signed with <code>signing/waterfall.jks</code>. That key isn't in
+the repository: Android only installs an update when it is signed with the same key as the version
+before it, so whoever has the key can publish an update. Without the key, the APK is left unsigned.</p>
 <p>To make release builds of your own, create a key first:</p>
 <pre><code class="language-sh">mkdir -p signing
 keytool -genkeypair -keystore signing/waterfall.jks -alias waterfall \
     -keyalg RSA -keysize 3072 -validity 10950
 export WATERFALL_KS_PASS=the-password-you-chose
 </code></pre>
-<h2 id="updating-the-build-tools">Updating the build tools</h2>
-<p>Two or three times a year, open the project in Android Studio and accept its offer to upgrade the
-Android Gradle Plugin (<strong>Tools → AGP Upgrade Assistant</strong>). It changes the version in
-<code>build.gradle.kts</code> and Gradle's own version. Then run <code>tools/check.sh</code>.</p>
-<p>Google Play and new Android versions sometimes ask for a newer <code>targetSdk</code> in
-<code>app/build.gradle.kts</code>. That one changes how Android treats the app, so read what the new version
-changes, raise it on its own, and test on a phone.</p>
+<h2 id="moving-to-a-newer-android">Moving to a newer Android</h2>
+<p>The build keeps working with the versions named at the top of <code>build.sh</code>, so there is no need to
+update them until Waterfall wants something from a newer Android. When it does:</p>
+<ol>
+<li>Install the new parts with <code>sdkmanager</code>, and change <code>PLATFORM</code> and <code>BUILD_TOOLS</code> in <code>build.sh</code>,
+   and the same two names in <code>.github/workflows/check.yml</code>.</li>
+<li>Run <code>tools/check.sh</code>.</li>
+</ol>
+<p><code>targetSdkVersion</code> in <code>AndroidManifest.xml</code> is a separate step. It changes how Android treats the app,
+so read what the new version changes, raise it on its own, and test on a phone.</p>
 <h2 id="updating-the-built-in-arcticons">Updating the built-in Arcticons</h2>
 <p><a href="Common-changes.html">Common changes</a> has the steps.</p>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Building-from-source.md">Edit this page on GitHub</a></p></main></div>

@@ -66,12 +66,12 @@
 tools/check.sh --release  # also checks versions and release notes
 </code></pre>
 <p>GitHub runs the same command on every push and pull request (<code>.github/workflows/check.yml</code>), plus
-the screen tests on an emulator, and keeps the test APK for seven days. If a run fails, its
-<strong>Summary</strong> page has the reports to download.</p>
+<code>tools/screens.py</code> on an emulator, and keeps the test APK for seven days.</p>
 <h2 id="tests">Tests</h2>
-<p>There are two kinds. In Android Studio, the green arrow beside any test runs it.</p>
 <p><strong>Logic tests</strong>, in <code>app/src/test</code>, run on your computer in a few seconds:</p>
-<pre><code class="language-sh">./gradlew test
+<pre><code class="language-sh">./build.sh debug            # the tests use the code this compiles
+tools/test.sh               # all of them
+tools/test.sh PrefsTest     # just one
 </code></pre>
 <div class="table"><table>
 <thead>
@@ -115,27 +115,29 @@ the screen tests on an emulator, and keeps the test APK for seven days. If a run
 </tr>
 </tbody>
 </table></div>
-<p><strong>Screen tests</strong>, <code>ScreensTest</code> in <code>app/src/androidTest</code>, open the home screen, search, the app list
-and settings on a connected phone or emulator, and press things:</p>
-<pre><code class="language-sh">./gradlew connectedDebugAndroidTest
+<p><strong>Screen checks</strong>, in <code>tools/screens.py</code>, install the test version on a connected phone or emulator,
+open the home screen, search, the app list and settings, and press things:</p>
+<pre><code class="language-sh">tools/screens.py              # all of them, a few minutes
+tools/screens.py settings     # just one
 </code></pre>
 <p>They catch crashes and screens that don't open. How things look and feel, notifications, media and
 widgets are still checked by hand on a phone; <code>RELEASING.md</code> has the list.</p>
 <h2 id="lint">Lint</h2>
 <p>Android lint looks for mistakes in the code: a feature used on a version of Android that doesn't
-have it, a missing permission, a leak. An error fails the check and says what to do. The full report
-is <code>app/build/reports/lint-results-debug.html</code>. <code>app/lint.xml</code> lists the few checks Waterfall turns
-off, each with its reason.</p>
+have it, a missing permission, a leak. <code>tools/lint.sh</code> runs it. An error fails the check and says what
+to do. <code>app/lint.xml</code> lists the few checks Waterfall turns off, each with its reason.</p>
 <p><code>tools/check_docs.py</code> does the same for the documentation: links to pages that don't exist, comments
 and wiki pages that name a <code>Class.member</code> that has been renamed, classes missing from the README's
 table, and, with <code>--release</code>, version numbers and release notes that don't line up.</p>
 <h2 id="debug-builds">Debug builds</h2>
-<p><strong>Run</strong> in Android Studio, or <code>./gradlew installDebug</code>, installs the debug build. It is a separate app
-(<code>app.waterfall.launcher.debug</code>), so it doesn't share the settings of the Waterfall you use. You can
-set breakpoints in it, and read its private files:</p>
+<p><code>./build.sh install</code> builds a debug version and installs it on the connected phone. It is a separate app
+(<code>app.waterfall.launcher.debug</code>, called "Waterfall debug"), so it doesn't share the settings of the
+Waterfall you use. You can read its private files:</p>
 <pre><code class="language-sh">adb shell run-as app.waterfall.launcher.debug ls files cache shared_prefs
 adb shell run-as app.waterfall.launcher.debug cat shared_prefs/waterfall.xml
 </code></pre>
+<p>To step through the code, open Android Studio, choose <strong>File → Profile or Debug APK</strong>, and pick
+<code>build/Waterfall-&lt;version&gt;-debug.apk</code>.</p>
 <p><code>waterfall.xml</code> holds every setting and the favorites (see <a href="How-data-is-stored.html">How data is stored</a>). Don't publish
 debug builds: they are slower, and anyone with a cable can read their files.</p>
 <h2 id="crashes">Crashes</h2>
@@ -199,7 +201,7 @@ not their app list) and say what they were doing.</p>
   check that the row still shows the same app; see <code>IconCache.bind</code>.</li>
 <li><strong>Android versions:</strong> the app runs on Android 8 (API 26) and newer. Anything newer than that goes
   inside <code>if (Build.VERSION.SDK_INT &gt;= …)</code>; lint fails the build if you forget.</li>
-<li><strong><code>icons.bin</code> must stay uncompressed</strong> in the APK (<code>noCompress</code> in <code>app/build.gradle.kts</code>), or the
+<li><strong><code>icons.bin</code> must stay uncompressed</strong> in the APK (<code>-0 bin</code> in <code>build.sh</code>), or the
   built-in icons fail to load.</li>
 </ul>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Testing-and-debugging.md">Edit this page on GitHub</a></p></main></div>

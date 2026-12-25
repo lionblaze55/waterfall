@@ -112,17 +112,16 @@ from your own weather app, which shares it with Waterfall on the phone.
 
 ## Building it yourself
 
-Waterfall is a standard Android project with no libraries. Open the folder in
-[Android Studio](https://developer.android.com/studio) and press Run, or from a terminal:
+Waterfall has no libraries, and one short script builds it. You need Java 17 and the Android SDK;
+[Building from source](docs/wiki/Building-from-source.md) lists the exact parts.
 
 ```sh
-./gradlew installDebug   # builds a test version and installs it on the connected phone
-tools/check.sh           # build, tests, Android lint, docs and website, in one go
+./build.sh install   # builds a test version and installs it on the connected phone
+tools/check.sh       # build, tests, Android lint, docs and website, in one go
 ```
 
 The test version installs beside the real Waterfall and has its own settings.
-[Building from source](docs/wiki/Building-from-source.md) has the details, the
-[Developer guide](docs/wiki/Developer-guide.md) explains how the code works, and
+The [Developer guide](docs/wiki/Developer-guide.md) explains how the code works, and
 [RELEASING.md](RELEASING.md) lists the steps for a release.
 
 ## How the code is laid out

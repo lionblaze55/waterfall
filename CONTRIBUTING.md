@@ -26,7 +26,7 @@ when they:
 
 ## Getting started
 
-1. Open the project in Android Studio and press Run, as described in
+1. Install the tools and run `./build.sh install`, as described in
    [Building from source](docs/wiki/Building-from-source.md).
 2. Read [ARCHITECTURE.md](ARCHITECTURE.md) and the
    [Developer guide](docs/wiki/Developer-guide.md). Together with the other developer pages of the

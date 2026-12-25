@@ -22,9 +22,9 @@ public class ArcticonsTest {
 
     @Before
     public void open() throws Exception {
-        // Gradle runs tests from the app folder.
+        // tools/test.sh runs the tests from the top folder of the project.
         pack = ArcticonsPack.fromBuffer(ByteBuffer.wrap(
-                Files.readAllBytes(Paths.get("src/main/assets/arcticons/icons.bin"))));
+                Files.readAllBytes(Paths.get("app/src/main/assets/arcticons/icons.bin"))));
         assertNotNull("not an icons.bin file", pack);
     }
 

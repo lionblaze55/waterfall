@@ -8,17 +8,16 @@ tools/check.sh --release  # also checks versions and release notes
 ```
 
 GitHub runs the same command on every push and pull request (`.github/workflows/check.yml`), plus
-the screen tests on an emulator, and keeps the test APK for seven days. If a run fails, its
-**Summary** page has the reports to download.
+`tools/screens.py` on an emulator, and keeps the test APK for seven days.
 
 ## Tests
-
-There are two kinds. In Android Studio, the green arrow beside any test runs it.
 
 **Logic tests**, in `app/src/test`, run on your computer in a few seconds:
 
 ```sh
-./gradlew test
+./build.sh debug            # the tests use the code this compiles
+tools/test.sh               # all of them
+tools/test.sh PrefsTest     # just one
 ```
 
 | Test | Covers |
@@ -32,11 +31,12 @@ There are two kinds. In Android Studio, the green arrow beside any test runs it.
 | `UpdatesTest` | Comparing versions and reading GitHub's answer |
 | `LineArtTest`, `ArcticonsTest`, `IconCacheTest` | Traced icons, the built-in icon file, the cache size |
 
-**Screen tests**, `ScreensTest` in `app/src/androidTest`, open the home screen, search, the app list
-and settings on a connected phone or emulator, and press things:
+**Screen checks**, in `tools/screens.py`, install the test version on a connected phone or emulator,
+open the home screen, search, the app list and settings, and press things:
 
 ```sh
-./gradlew connectedDebugAndroidTest
+tools/screens.py              # all of them, a few minutes
+tools/screens.py settings     # just one
 ```
 
 They catch crashes and screens that don't open. How things look and feel, notifications, media and
@@ -45,9 +45,8 @@ widgets are still checked by hand on a phone; `RELEASING.md` has the list.
 ## Lint
 
 Android lint looks for mistakes in the code: a feature used on a version of Android that doesn't
-have it, a missing permission, a leak. An error fails the check and says what to do. The full report
-is `app/build/reports/lint-results-debug.html`. `app/lint.xml` lists the few checks Waterfall turns
-off, each with its reason.
+have it, a missing permission, a leak. `tools/lint.sh` runs it. An error fails the check and says what
+to do. `app/lint.xml` lists the few checks Waterfall turns off, each with its reason.
 
 `tools/check_docs.py` does the same for the documentation: links to pages that don't exist, comments
 and wiki pages that name a `Class.member` that has been renamed, classes missing from the README's
@@ -55,14 +54,17 @@ table, and, with `--release`, version numbers and release notes that don't line 
 
 ## Debug builds
 
-**Run** in Android Studio, or `./gradlew installDebug`, installs the debug build. It is a separate app
-(`app.waterfall.launcher.debug`), so it doesn't share the settings of the Waterfall you use. You can
-set breakpoints in it, and read its private files:
+`./build.sh install` builds a debug version and installs it on the connected phone. It is a separate app
+(`app.waterfall.launcher.debug`, called "Waterfall debug"), so it doesn't share the settings of the
+Waterfall you use. You can read its private files:
 
 ```sh
 adb shell run-as app.waterfall.launcher.debug ls files cache shared_prefs
 adb shell run-as app.waterfall.launcher.debug cat shared_prefs/waterfall.xml
 ```
+
+To step through the code, open Android Studio, choose **File → Profile or Debug APK**, and pick
+`build/Waterfall-<version>-debug.apk`.
 
 `waterfall.xml` holds every setting and the favorites (see [[How data is stored]]). Don't publish
 debug builds: they are slower, and anyone with a cable can read their files.
@@ -107,5 +109,5 @@ These name the real app; for the debug build, use `app.waterfall.launcher.debug`
   check that the row still shows the same app; see `IconCache.bind`.
 - **Android versions:** the app runs on Android 8 (API 26) and newer. Anything newer than that goes
   inside `if (Build.VERSION.SDK_INT >= …)`; lint fails the build if you forget.
-- **`icons.bin` must stay uncompressed** in the APK (`noCompress` in `app/build.gradle.kts`), or the
+- **`icons.bin` must stay uncompressed** in the APK (`-0 bin` in `build.sh`), or the
   built-in icons fail to load.
