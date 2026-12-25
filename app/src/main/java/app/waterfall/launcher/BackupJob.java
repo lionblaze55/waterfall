@@ -10,14 +10,11 @@ import android.app.job.JobService;
 /** Runs a scheduled automatic backup off the main thread. */
 public class BackupJob extends JobService {
     @Override
-    public boolean onStartJob(final JobParameters params) {
-        final WaterfallApp app = WaterfallApp.self;
-        app.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                AutoBackup.run(app, app.prefs, false);
-                jobFinished(params, false);
-            }
+    public boolean onStartJob(JobParameters params) {
+        WaterfallApp app = WaterfallApp.self;
+        app.io.execute(() -> {
+            AutoBackup.run(app, app.prefs, false);
+            jobFinished(params, false);
         });
         return true;
     }

@@ -15,80 +15,43 @@
 package app.waterfall.launcher;
 
 import android.app.Activity;
-
 import android.app.ActivityOptions;
-
 import android.app.AlarmManager;
-
 import android.appwidget.AppWidgetHost;
-
 import android.appwidget.AppWidgetManager;
-
 import android.appwidget.AppWidgetProviderInfo;
-
 import android.content.BroadcastReceiver;
-
 import android.content.ComponentName;
-
 import android.content.Context;
-
 import android.content.Intent;
-import android.content.SharedPreferences;
-
 import android.content.IntentFilter;
-
+import android.content.SharedPreferences;
 import android.graphics.Rect;
-
 import android.os.Build;
-
 import android.os.Bundle;
-
 import android.text.Editable;
-
 import android.text.InputType;
-
 import android.text.TextWatcher;
-
 import android.view.Gravity;
-
 import android.view.HapticFeedbackConstants;
-
 import android.view.KeyEvent;
-
 import android.view.View;
-
 import android.view.ViewGroup;
-
 import android.view.Window;
-
 import android.view.WindowInsets;
-
 import android.view.WindowManager;
-
 import android.view.inputmethod.EditorInfo;
-
 import android.view.inputmethod.InputMethodManager;
-
-import android.widget.AdapterView;
-
 import android.widget.EditText;
-
 import android.widget.FrameLayout;
-
 import android.widget.ImageView;
-
 import android.widget.LinearLayout;
-
 import android.widget.ListView;
-
 import android.widget.ScrollView;
-
 import android.widget.Space;
-
 import android.widget.TextView;
 
 import java.util.ArrayList;
-
 import java.util.List;
 
 /** The home screen: favorites, the alphabet wave, the all-apps list, search and widgets. */
@@ -128,11 +91,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
      * SharedPreferences keeps its listeners only weakly.
      */
     private final SharedPreferences.OnSharedPreferenceChangeListener weatherWatcher =
-            new SharedPreferences.OnSharedPreferenceChangeListener() {
-                @Override
-                public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
-                    if (Prefs.WEATHER.equals(key) && header != null) refreshHeader();
-                }
+            (sp, key) -> {
+                if (Prefs.WEATHER.equals(key) && header != null) refreshHeader();
             };
     boolean resumed;
 
@@ -287,20 +247,13 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         w.setStatusBarColor(0);
         w.setNavigationBarColor(0);
         if (Build.VERSION.SDK_INT >= 28) {
-            try {
-                WindowManager.LayoutParams lp = w.getAttributes();
-                // LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(lp, 1);
-                w.setAttributes(lp);
-            } catch (Throwable ignored) {
-            }
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            w.setAttributes(lp);
         }
         if (Build.VERSION.SDK_INT >= 29) {
-            try {
-                Window.class.getMethod("setNavigationBarContrastEnforced", boolean.class).invoke(w, false);
-                Window.class.getMethod("setStatusBarContrastEnforced", boolean.class).invoke(w, false);
-            } catch (Throwable ignored) {
-            }
+            w.setNavigationBarContrastEnforced(false);
+            w.setStatusBarContrastEnforced(false);
         }
     }
 
@@ -311,8 +264,9 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     void applySystemBars() {
         int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-        // SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        if (!look.lightText) flags |= 0x2000 | 0x10;
+        if (!look.lightText) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
         getWindow().getDecorView().setSystemUiVisibility(flags);
     }
 
@@ -321,15 +275,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
      * versions.
      */
     static int imeBottom(WindowInsets in) {
-        if (Build.VERSION.SDK_INT < 30) return 0;
-        try {
-            Class<?> type = Class.forName("android.view.WindowInsets$Type");
-            int ime = ((Integer) type.getMethod("ime").invoke(null)).intValue();
-            Object insets = WindowInsets.class.getMethod("getInsets", int.class).invoke(in, ime);
-            return insets.getClass().getField("bottom").getInt(insets);
-        } catch (Throwable t) {
-            return 0;
-        }
+        return Build.VERSION.SDK_INT >= 30 ? in.getInsets(WindowInsets.Type.ime()).bottom : 0;
     }
 
     // ---- building the screen -------------------------------------------------------------------
@@ -372,14 +318,11 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         // The window draws behind the status bar, navigation bar and keyboard (see
         // applySystemBars), so the layers pad themselves by the system's insets. The keyboard
         // counts as bottom inset, which keeps the app list above it.
-        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-            @Override
-            public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
-                applyInsets(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
-                        in.getSystemWindowInsetRight(),
-                        Math.max(in.getSystemWindowInsetBottom(), imeBottom(in)));
-                return in;
-            }
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            applyInsets(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
+                    in.getSystemWindowInsetRight(),
+                    Math.max(in.getSystemWindowInsetBottom(), imeBottom(in)));
+            return in;
         });
         applyInsets(0, insetTop, 0, insetBottom);
         setContentView(root);
@@ -431,13 +374,10 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
                 }
             }
         });
-        homeCol.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                if (mode != MODE_HOME || sheet != null) return false;
-                menus.showHomeMenu();
-                return true;
-            }
+        homeCol.setOnLongClickListener(v -> {
+            if (mode != MODE_HOME || sheet != null) return false;
+            menus.showHomeMenu();
+            return true;
         });
 
         // Built-in blocks (clock, date, glance, media) and widgets, in the user's order.
@@ -495,12 +435,9 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         clear.setImageDrawable(new Glyph(Glyph.CLOSE, look.sub));
         clear.setBackground(Ui.pressable(Ui.withAlpha(look.text, 0.2f), Ui.dpf(this, 20)));
         clear.setContentDescription("Close search");
-        clear.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (searchEdit.length() > 0) searchEdit.setText("");
-                else setMode(MODE_HOME, true);
-            }
+        clear.setOnClickListener(v -> {
+            if (searchEdit.length() > 0) searchEdit.setText("");
+            else setMode(MODE_HOME, true);
         });
         searchBox.addView(clear, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
         LinearLayout.LayoutParams sblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -522,22 +459,16 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
                 onQueryChanged(s.toString());
             }
         });
-        searchEdit.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-            @Override
-            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-                // Some keyboards send the Go key as a key-down and key-up pair: act on the down
-                // only.
-                if (event != null && event.getAction() != KeyEvent.ACTION_DOWN) return true;
-                if (adapter.searching()) openResult(adapter.firstAction(), null);
-                return true;
-            }
+        searchEdit.setOnEditorActionListener((v, actionId, event) -> {
+            // Some keyboards send the Go key as a key-down and key-up pair: act on the down
+            // only.
+            if (event != null && event.getAction() != KeyEvent.ACTION_DOWN) return true;
+            if (adapter.searching()) openResult(adapter.firstAction(), null);
+            return true;
         });
-        searchEdit.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override
-            public void onFocusChange(View v, boolean hasFocus) {
-                // Tapping the box while browsing the list switches to search.
-                if (hasFocus && mode == MODE_DRAWER) mode = MODE_SEARCH;
-            }
+        searchEdit.setOnFocusChangeListener((v, hasFocus) -> {
+            // Tapping the box while browsing the list switches to search.
+            if (hasFocus && mode == MODE_DRAWER) mode = MODE_SEARCH;
         });
 
         list = new ListView(this);
@@ -585,21 +516,15 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             }
         };
         list.setAdapter(adapter);
-        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                openResult(adapter.getItem(position), view);
-            }
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            openResult(adapter.getItem(position), view);
         });
-        list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-            @Override
-            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                AppEntry e = DrawerAdapter.appOf(adapter.getItem(position));
-                if (e == null) return false;
-                hideKeyboard();
-                menus.showAppSheet(e, view, null);
-                return true;
-            }
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            AppEntry e = DrawerAdapter.appOf(adapter.getItem(position));
+            if (e == null) return false;
+            hideKeyboard();
+            menus.showAppSheet(e, view, null);
+            return true;
         });
         drawer.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(drawer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -912,7 +837,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     /** Opens Waterfall settings, without a transition in animation-free mode. */
     void openSettings() {
-        safeStart(new Intent(HomeActivity.this, SettingsActivity.class));
+        safeStart(new Intent(this, SettingsActivity.class));
         if (look.lite) overridePendingTransition(0, 0);
     }
 
@@ -960,13 +885,10 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             if (animate) {
                 homeScroll.animate().alpha(1f).translationY(0f).setDuration(200).withLayer().start();
                 drawer.animate().alpha(0f).translationY(shift).setDuration(130).withLayer()
-                        .withEndAction(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (mode == MODE_HOME) {
-                            drawer.setVisibility(View.INVISIBLE);
-                            list.setSelection(0);
-                        }
+                        .withEndAction(() -> {
+                    if (mode == MODE_HOME) {
+                        drawer.setVisibility(View.INVISIBLE);
+                        list.setSelection(0);
                     }
                 }).start();
             } else {
@@ -986,11 +908,8 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
                 if (drawer.getAlpha() == 0f) drawer.setTranslationY(shift); // start just below
                 drawer.animate().alpha(1f).translationY(0f).setDuration(150).withLayer().start();
                 homeScroll.animate().alpha(0f).translationY(-shift).setDuration(150).withLayer()
-                        .withEndAction(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (mode != MODE_HOME) homeScroll.setVisibility(View.INVISIBLE);
-                    }
+                        .withEndAction(() -> {
+                    if (mode != MODE_HOME) homeScroll.setVisibility(View.INVISIBLE);
                 }).start();
             } else {
                 drawer.setAlpha(1f);
@@ -1009,15 +928,12 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
      */
     void showKeyboard() {
         searchEdit.requestFocus();
-        searchEdit.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (mode != MODE_SEARCH) return;
-                try {
-                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                    imm.showSoftInput(searchEdit, InputMethodManager.SHOW_IMPLICIT);
-                } catch (Throwable ignored) {
-                }
+        searchEdit.postDelayed(() -> {
+            if (mode != MODE_SEARCH) return;
+            try {
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                imm.showSoftInput(searchEdit, InputMethodManager.SHOW_IMPLICIT);
+            } catch (Throwable ignored) {
             }
         }, 80);
     }

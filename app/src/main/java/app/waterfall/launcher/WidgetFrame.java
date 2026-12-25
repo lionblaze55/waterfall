@@ -17,13 +17,10 @@ final class WidgetFrame extends FrameLayout {
     private final int slop;
     private float x0, y0;
     private boolean fired;
-    private final Runnable check = new Runnable() {
-        @Override
-        public void run() {
-            fired = true;
-            Ui.haptic(WidgetFrame.this, HapticFeedbackConstants.LONG_PRESS);
-            if (onLongPress != null) onLongPress.run();
-        }
+    private final Runnable check = () -> {
+        fired = true;
+        Ui.haptic(this, HapticFeedbackConstants.LONG_PRESS);
+        if (onLongPress != null) onLongPress.run();
     };
 
     WidgetFrame(Context c) {

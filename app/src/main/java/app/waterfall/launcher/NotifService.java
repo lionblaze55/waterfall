@@ -27,12 +27,7 @@ public class NotifService extends NotificationListenerService {
 
     static NotifService instance;
 
-    private final Runnable reloadTask = new Runnable() {
-        @Override
-        public void run() {
-            reloadNow();
-        }
-    };
+    private final Runnable reloadTask = () -> reloadNow();
 
     static boolean isEnabled(Context c) {
         try {
@@ -60,7 +55,7 @@ public class NotifService extends NotificationListenerService {
         WaterfallApp.self.media.start();
     }
 
-    /** Overrides the API 24 callback; declared without @Override because we compile against API 23. */
+    @Override
     public void onListenerDisconnected() {
         if (instance == this) instance = null;
         WaterfallApp.self.media.stop();
@@ -164,11 +159,8 @@ public class NotifService extends NotificationListenerService {
                 } catch (Throwable ignored) {
                 }
             }
-            Comparator<NotifStore.Item> newestFirst = new Comparator<NotifStore.Item>() {
-                @Override
-                public int compare(NotifStore.Item a, NotifStore.Item b) {
-                    return a.when == b.when ? 0 : (a.when > b.when ? -1 : 1);
-                }
+            Comparator<NotifStore.Item> newestFirst = (a, b) -> {
+                return a.when == b.when ? 0 : (a.when > b.when ? -1 : 1);
             };
             for (ArrayList<NotifStore.Item> list : map.values()) Collections.sort(list, newestFirst);
         }

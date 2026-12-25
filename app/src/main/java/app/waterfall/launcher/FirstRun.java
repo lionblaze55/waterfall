@@ -5,21 +5,14 @@
 package app.waterfall.launcher;
 
 import android.app.Activity;
-
+import android.app.role.RoleManager;
 import android.content.Context;
-
 import android.content.Intent;
-
 import android.content.pm.PackageManager;
-
 import android.content.pm.ResolveInfo;
-
 import android.net.Uri;
-
 import android.os.Build;
-
 import android.provider.MediaStore;
-
 import android.provider.Settings;
 
 /** First launch and the "make Waterfall your home screen" helpers shared with settings. */
@@ -42,12 +35,7 @@ final class FirstRun {
         home.prefs.put(Prefs.SETUP_DONE, true);
         if (home.prefs.favs.isEmpty()) seedFavorites();
         home.rebuildHome();
-        home.root.post(new Runnable() {
-            @Override
-            public void run() {
-                showWelcome();
-            }
-        });
+        home.root.post(() -> showWelcome());
     }
 
     /** Starts the favorites list with the user's default phone, messages, browser and camera apps. */
@@ -89,25 +77,12 @@ final class FirstRun {
                 + "• Swipe up to search. Swipe down for notifications.\n"
                 + "• Long-press empty space for widgets, wallpaper and settings.");
         if (!isDefaultHome(home)) {
-            s.action("Make Waterfall my home screen", new Runnable() {
-                @Override
-                public void run() {
-                    requestDefaultHome(home);
-                }
-            });
+            s.action("Make Waterfall my home screen", () -> requestDefaultHome(home));
         }
         if (!NotifService.isEnabled(home)) {
-            s.action("Show notification previews…", new Runnable() {
-                @Override
-                public void run() {
-                    openNotificationAccess(home);
-                }
-            });
+            s.action("Show notification previews…", () -> openNotificationAccess(home));
         }
-        s.action("Got it", new Runnable() {
-            @Override
-            public void run() {
-            }
+        s.action("Got it", () -> {
         });
         s.show(null);
     }
@@ -126,9 +101,7 @@ final class FirstRun {
     static void requestDefaultHome(Activity a) {
         if (Build.VERSION.SDK_INT >= 29) {
             try {
-                Object rm = a.getSystemService("role");
-                Intent i = (Intent) rm.getClass().getMethod("createRequestRoleIntent", String.class)
-                        .invoke(rm, "android.app.role.HOME");
+                Intent i = a.getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_HOME);
                 a.startActivityForResult(i, HomeActivity.REQ_ROLE);
                 return;
             } catch (Throwable ignored) {

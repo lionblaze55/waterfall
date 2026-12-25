@@ -12,12 +12,11 @@ import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.LruCache;
 import android.widget.ImageView;
-
-import java.lang.reflect.Method;
 
 /** Renders app icons to bitmaps off the main thread and keeps them in memory. */
 final class IconCache {
@@ -142,27 +141,21 @@ final class IconCache {
             if (ArcticonsPack.ID.equals(packName)) {
                 loadArcticons();
             } else if (packName.length() > 0) {
-                final String name = packName;
+                String name = packName;
                 // Reading another app's appfilter.xml is slow, so it happens in the background. If
                 // the person switched packs again before it finished, the result is thrown away
                 // (the name check below).
                 packLoadingNow = true;
-                app.io.execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        final IconPack p = IconPack.load(app, name);
-                        app.main.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (name.equals(IconCache.this.packName)) {
-                                    packLoadingNow = false;
-                                    pack = p;
-                                    clear();
-                                    app.apps.notifyChanged();
-                                }
-                            }
-                        });
-                    }
+                app.io.execute(() -> {
+                    IconPack p = IconPack.load(app, name);
+                    app.main.post(() -> {
+                        if (name.equals(this.packName)) {
+                            packLoadingNow = false;
+                            pack = p;
+                            clear();
+                            app.apps.notifyChanged();
+                        }
+                    });
                 });
             }
         }
@@ -179,13 +172,8 @@ final class IconCache {
         gen++;
         cache.evictAll();
         inFlight.clear();
-        final String config = configKey();
-        app.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                disk.use(config);
-            }
-        });
+        String config = configKey();
+        app.io.execute(() -> disk.use(config));
     }
 
     /** Everything that changes how an icon looks; part of the disk cache folder name. */
@@ -206,14 +194,11 @@ final class IconCache {
     private int appVersion = -1;
 
     /** An app was installed, updated, changed or removed: its saved icons are out of date. */
-    void forgetPackage(final String pkg) {
-        final boolean isPack = pkg != null && pkg.equals(packName);
-        app.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (isPack) disk.clearAll(); // the icon pack itself changed
-                else disk.forgetPackage(pkg);
-            }
+    void forgetPackage(String pkg) {
+        boolean isPack = pkg != null && pkg.equals(packName);
+        app.io.execute(() -> {
+            if (isPack) disk.clearAll(); // the icon pack itself changed
+            else disk.forgetPackage(pkg);
         });
     }
 
@@ -227,35 +212,29 @@ final class IconCache {
     /** Loads the built-in pack, or rescans it when new apps were installed. Main thread. */
     void loadArcticons() {
         if (!ArcticonsPack.ID.equals(packName) || arcLoading) return;
-        final ArcticonsPack current = arc;
-        final java.util.ArrayList<AppEntry> apps = new java.util.ArrayList<>(app.apps.all());
+        ArcticonsPack current = arc;
+        java.util.ArrayList<AppEntry> apps = new java.util.ArrayList<>(app.apps.all());
         // Already loaded and every installed app already looked up: nothing to do. Otherwise either
         // load the pack for the first time or rescan its mapping for newly installed apps (the icon
         // data itself is already mapped).
         if (current != null && !current.needsScan(apps)) return;
         arcLoading = true;
-        app.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                final ArcticonsPack p;
-                if (current != null) {
-                    current.scan(app, apps);
-                    p = current;
-                } else {
-                    p = ArcticonsPack.load(app, apps);
-                }
-                app.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        arcLoading = false;
-                        if (!ArcticonsPack.ID.equals(packName)) return;
-                        arc = p;
-                        clear();
-                        app.apps.notifyChanged();
-                        if (p != null) loadArcticons(); // apps installed while this was loading
-                    }
-                });
+        app.io.execute(() -> {
+            ArcticonsPack p;
+            if (current != null) {
+                current.scan(app, apps);
+                p = current;
+            } else {
+                p = ArcticonsPack.load(app, apps);
             }
+            app.main.post(() -> {
+                arcLoading = false;
+                if (!ArcticonsPack.ID.equals(packName)) return;
+                arc = p;
+                clear();
+                app.apps.notifyChanged();
+                if (p != null) loadArcticons(); // apps installed while this was loading
+            });
         });
     }
 
@@ -265,8 +244,8 @@ final class IconCache {
     }
 
     /** Delivers the icon on the main thread, synchronously when it is already cached. */
-    void load(final AppEntry e, final Callback cb) {
-        final String ck = keyOf(e);
+    void load(AppEntry e, Callback cb) {
+        String ck = keyOf(e);
         Bitmap hit = cache.get(ck);
         if (hit != null) {
             cb.onIcon(ck, hit);
@@ -274,21 +253,21 @@ final class IconCache {
         }
         // Capture the current setup now: the background job must draw with the settings that were
         // in force when it was asked, even if they change before it runs.
-        final int g = gen;
-        final int size = px;
-        final String st = style;
-        final int tn = tint;
-        final IconPack pk = pack;
-        final ArcticonsPack ap = arc;
-        final boolean lines = ArcticonsPack.ID.equals(packName) && ap != null;
-        final boolean genMissing = arcGenerate;
-        final boolean liteNow = lite;
+        int g = gen;
+        int size = px;
+        String st = style;
+        int tn = tint;
+        IconPack pk = pack;
+        ArcticonsPack ap = arc;
+        boolean lines = ArcticonsPack.ID.equals(packName) && ap != null;
+        boolean genMissing = arcGenerate;
+        boolean liteNow = lite;
         // While an icon pack is still loading, saved icons from last time can be shown at once,
         // but nothing new is drawn or saved until the pack is ready.
-        final boolean packLoading = ArcticonsPack.ID.equals(packName) ? ap == null && arcLoading
+        boolean packLoading = ArcticonsPack.ID.equals(packName) ? ap == null && arcLoading
                 : packName.length() > 0 && pk == null && packLoadingNow;
-        final boolean ready = !packLoading && (!ArcticonsPack.ID.equals(packName) || ap != null || !arcLoading);
-        final boolean canSave = packName.length() == 0 || (ArcticonsPack.ID.equals(packName) ? ap != null : pk != null);
+        boolean ready = !packLoading && (!ArcticonsPack.ID.equals(packName) || ap != null || !arcLoading);
+        boolean canSave = packName.length() == 0 || (ArcticonsPack.ID.equals(packName) ? ap != null : pk != null);
         // The same icon is often asked for several times at once (a favorite also visible in a
         // folder, a list scrolling back and forth). Only the first request does the work; the rest
         // wait on its list of callbacks.
@@ -300,41 +279,35 @@ final class IconCache {
         waiting = new java.util.ArrayList<>();
         waiting.add(cb);
         inFlight.put(ck, waiting);
-        final java.util.ArrayList<Callback> listeners = waiting;
+        java.util.ArrayList<Callback> listeners = waiting;
         // Calendar icons change every day, so they are never saved to disk.
-        final boolean dynamic = (pk != null && pk.isCalendar(e.cn)) || (lines && ap.isCalendar(e.cn));
-        app.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                // Background thread: disk first, then draw (only once any pack has finished
-                // loading), then save the drawn icon for next time. Results go back to the main
-                // thread, where they are cached in memory (unless a clear() happened meanwhile) and
-                // handed to every waiting callback.
-                Bitmap bmp = dynamic ? null : disk.get(ck);
-                if (bmp == null && ready) {
-                    try {
-                        bmp = lines ? renderLines(e, size, tn, ap, genMissing, liteNow)
-                                : render(e, size, st, tn, pk, liteNow);
-                    } catch (Throwable ignored) {
-                    }
-                    if (bmp != null && !dynamic && canSave) disk.put(ck, bmp);
+        boolean dynamic = (pk != null && pk.isCalendar(e.cn)) || (lines && ap.isCalendar(e.cn));
+        app.io.execute(() -> {
+            // Background thread: disk first, then draw (only once any pack has finished
+            // loading), then save the drawn icon for next time. Results go back to the main
+            // thread, where they are cached in memory (unless a clear() happened meanwhile) and
+            // handed to every waiting callback.
+            Bitmap bmp = dynamic ? null : disk.get(ck);
+            if (bmp == null && ready) {
+                try {
+                    bmp = lines ? renderLines(e, size, tn, ap, genMissing, liteNow)
+                            : render(e, size, st, tn, pk, liteNow);
+                } catch (Throwable ignored) {
                 }
-                final Bitmap out = bmp;
-                app.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (inFlight.get(ck) == listeners) inFlight.remove(ck);
-                        if (out == null) return;
-                        if (g == gen) cache.put(ck, out);
-                        for (Callback c : listeners) c.onIcon(ck, out);
-                    }
-                });
+                if (bmp != null && !dynamic && canSave) disk.put(ck, bmp);
             }
+            Bitmap out = bmp;
+            app.main.post(() -> {
+                if (inFlight.get(ck) == listeners) inFlight.remove(ck);
+                if (out == null) return;
+                if (g == gen) cache.put(ck, out);
+                for (Callback c : listeners) c.onIcon(ck, out);
+            });
         });
     }
 
     /** Binds an icon to a view, ignoring results that arrive after the view was reused. */
-    void bind(final ImageView v, final AppEntry e) {
+    void bind(ImageView v, AppEntry e) {
         // List rows are recycled while scrolling, so by the time an icon arrives the view may show
         // a different app. The tag records which icon this view wants now; late results for
         // anything else are ignored.
@@ -350,11 +323,8 @@ final class IconCache {
         // reloaded (after the cache was cleared, or a refresh), the old picture stays until the new
         // one arrives, so icons don't flicker.
         if (!key.equals(shown)) v.setImageDrawable(null);
-        load(e, new Callback() {
-            @Override
-            public void onIcon(String key, Bitmap bmp) {
-                if (key.equals(v.getTag())) v.setImageBitmap(bmp);
-            }
+        load(e, (k, bmp) -> {
+            if (k.equals(v.getTag())) v.setImageBitmap(bmp);
         });
     }
 
@@ -381,10 +351,8 @@ final class IconCache {
         if (!fromPack && !generate && STYLE_THEMED.equals(st) && Build.VERSION.SDK_INT >= 33) {
             try {
                 Drawable base = e.info.getIcon(dpi);
-                if (base != null
-                        && "android.graphics.drawable.AdaptiveIconDrawable".equals(base.getClass().getName())) {
-                    Method m = base.getClass().getMethod("getMonochrome");
-                    Drawable mono = (Drawable) m.invoke(base);
+                if (base instanceof AdaptiveIconDrawable) {
+                    Drawable mono = ((AdaptiveIconDrawable) base).getMonochrome();
                     if (mono != null) {
                         mono = mono.mutate();
                         mono.setTint(tn);

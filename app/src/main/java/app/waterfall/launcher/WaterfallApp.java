@@ -6,16 +6,16 @@ package app.waterfall.launcher;
 
 import android.app.ActivityManager;
 import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.app.Application;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
 import android.provider.Settings;
-import android.os.Looper;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,18 +43,15 @@ public class WaterfallApp extends Application {
     final ExecutorService saves = Executors.newSingleThreadExecutor(background("waterfall-save"));
 
     /** Makes threads that run at background priority and don't keep the app alive. */
-    static java.util.concurrent.ThreadFactory background(final String name) {
+    static java.util.concurrent.ThreadFactory background(String name) {
         return new java.util.concurrent.ThreadFactory() {
             private int n;
 
             @Override
-            public Thread newThread(final Runnable r) {
-                Thread t = new Thread(new Runnable() {
-                    @Override
-                    public void run() {
-                        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                        r.run();
-                    }
+            public Thread newThread(Runnable r) {
+                Thread t = new Thread(() -> {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    r.run();
                 }, name + "-" + (++n));
                 t.setDaemon(true);
                 return t;
@@ -95,12 +92,9 @@ public class WaterfallApp extends Application {
         usage = new Usage(prefs.sp, saves);
         // Schedules an automatic backup when something worth saving changes.
         prefs.sp.registerOnSharedPreferenceChangeListener(backupWatcher);
-        io.execute(new Runnable() {
-            @Override
-            public void run() {
-                AutoBackup.schedule(WaterfallApp.this, prefs);
-                SearchExtras.warmUp(WaterfallApp.this); // so the first search doesn't wait on the system
-            }
+        io.execute(() -> {
+            AutoBackup.schedule(this, prefs);
+            SearchExtras.warmUp(this); // so the first search doesn't wait on the system
         });
         try {
             registerReceiver(new BroadcastReceiver() {

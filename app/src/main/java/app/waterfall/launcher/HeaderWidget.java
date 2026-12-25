@@ -94,12 +94,7 @@ final class HeaderWidget {
         clock.setIncludeFontPadding(false);
         clock.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0); // lines up with the padded items below
         clock.setGravity(g);
-        clock.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                HeaderWidget.this.host.openClock();
-            }
-        });
+        clock.setOnClickListener(v -> host.openClock());
         tappable(clock);
 
         // The weather chip, copied from Fokus Launcher: a condition icon 1.22 times the text height,
@@ -122,12 +117,7 @@ final class HeaderWidget {
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         tlp.setMarginStart(Ui.dp(c, 4));
         weather.addView(weatherText, tlp);
-        weather.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                HeaderWidget.this.host.openWeather();
-            }
-        });
+        weather.setOnClickListener(v -> host.openWeather());
         tappable(weather);
 
         clockRow = new LinearLayout(c);
@@ -148,19 +138,11 @@ final class HeaderWidget {
         date.setFormat12Hour(pattern);
         date.setFormat24Hour(pattern);
         item(date);
-        date.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openCalendar(-1, System.currentTimeMillis());
-            }
-        });
+        date.setOnClickListener(v -> openCalendar(-1, System.currentTimeMillis()));
         dateDivider = divider();
         battery = item(new TextView(c));
-        battery.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                start(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY), "Couldn’t open battery settings");
-            }
+        battery.setOnClickListener(v -> {
+            start(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY), "Couldn’t open battery settings");
         });
         dateRow.addView(date);
         dateRow.addView(dateDivider);
@@ -168,21 +150,13 @@ final class HeaderWidget {
 
         glanceRow = row(g);
         alarm = item(new TextView(c));
-        alarm.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openAlarm();
-            }
-        });
+        alarm.setOnClickListener(v -> openAlarm());
         glanceDivider = divider();
         event = item(new TextView(c));
         event.setSingleLine(true);
         event.setEllipsize(TextUtils.TruncateAt.END);
-        event.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (eventId >= 0) openCalendar(eventId, eventBegin);
-            }
+        event.setOnClickListener(v -> {
+            if (eventId >= 0) openCalendar(eventId, eventBegin);
         });
         glanceRow.addView(alarm);
         glanceRow.addView(glanceDivider);
@@ -280,7 +254,7 @@ final class HeaderWidget {
         if (showBattery) battery.setText(batteryText());
         renderGlance();
 
-        final boolean wantEvent = prefs.b(Prefs.SHOW_EVENT, false)
+        boolean wantEvent = prefs.b(Prefs.SHOW_EVENT, false)
                 && ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED;
         if (!wantEvent) {
             eventLine = null;
@@ -291,20 +265,14 @@ final class HeaderWidget {
         long nowMs = System.currentTimeMillis();
         if (nowMs - lastEventQuery < 30000L) return; // calendar queries are slow; 30 s is fresh enough
         lastEventQuery = nowMs;
-        WaterfallApp.self.io.execute(new Runnable() {
-            @Override
-            public void run() {
-                final Object[] found = queryEvent();
-                WaterfallApp.self.main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        eventLine = (String) found[0];
-                        eventId = (Long) found[1];
-                        eventBegin = (Long) found[2];
-                        renderGlance();
-                    }
-                });
-            }
+        WaterfallApp.self.io.execute(() -> {
+            Object[] found = queryEvent();
+            WaterfallApp.self.main.post(() -> {
+                eventLine = (String) found[0];
+                eventId = (Long) found[1];
+                eventBegin = (Long) found[2];
+                renderGlance();
+            });
         });
     }
 

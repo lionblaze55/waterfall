@@ -35,12 +35,7 @@ final class Sheet {
         this.look = host.look;
         scrim = new FrameLayout(host);
         scrim.setBackgroundColor(0x40000000);
-        scrim.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dismiss(true);
-            }
-        });
+        scrim.setOnClickListener(v -> dismiss(true));
         scrim.setSoundEffectsEnabled(false);
         scroll = new ScrollView(host);
         scroll.setBackground(Ui.round(look.cardBg, Ui.dpf(host, 24)));
@@ -113,7 +108,7 @@ final class Sheet {
     }
 
     /** A tappable row. With {@code closes} true the card closes before {@code run} runs. */
-    Sheet action(CharSequence text, final Runnable run, final boolean closes) {
+    Sheet action(CharSequence text, Runnable run, boolean closes) {
         TextView tv = new TextView(host);
         tv.setText(text);
         tv.setTextSize(16f);
@@ -125,13 +120,10 @@ final class Sheet {
         tv.setMinHeight(Ui.dp(host, 46));
         tv.setPadding(Ui.dp(host, 12), 0, Ui.dp(host, 12), 0);
         tv.setBackground(Ui.pressable(look.cardPress, Ui.dpf(host, 14)));
-        tv.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (gone) return;
-                if (closes) dismiss(true);
-                run.run();
-            }
+        tv.setOnClickListener(v -> {
+            if (gone) return;
+            if (closes) dismiss(true);
+            run.run();
         });
         box.addView(tv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -142,8 +134,8 @@ final class Sheet {
      * A row with an optional icon, a title, an optional second line and an optional trailing
      * button (used for "dismiss notification"). Returns the icon view so callers can bind into it.
      */
-    ImageView row(Drawable icon, boolean iconSlot, CharSequence title, CharSequence sub, final Runnable onClick,
-                  final Runnable onLongClick, final Runnable onTrailing) {
+    ImageView row(Drawable icon, boolean iconSlot, CharSequence title, CharSequence sub, Runnable onClick,
+                  Runnable onLongClick, Runnable onTrailing) {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -186,33 +178,24 @@ final class Sheet {
             x.setImageDrawable(new Glyph(Glyph.CLOSE, look.cardSub));
             x.setBackground(Ui.pressable(look.cardPress, Ui.dpf(host, 18)));
             x.setContentDescription("Dismiss");
-            x.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (gone) return;
-                    onTrailing.run();
-                }
+            x.setOnClickListener(v -> {
+                if (gone) return;
+                onTrailing.run();
             });
             row.addView(x, new LinearLayout.LayoutParams(Ui.dp(host, 38), Ui.dp(host, 38)));
         }
         if (onClick != null) {
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (gone) return;
-                    dismiss(true);
-                    onClick.run();
-                }
+            row.setOnClickListener(v -> {
+                if (gone) return;
+                dismiss(true);
+                onClick.run();
             });
         }
         if (onLongClick != null) {
-            row.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    if (gone) return true;
-                    onLongClick.run();
-                    return true;
-                }
+            row.setOnLongClickListener(v -> {
+                if (gone) return true;
+                onLongClick.run();
+                return true;
             });
         }
         box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -293,7 +276,7 @@ final class Sheet {
         if (gone) return;
         gone = true;
         host.onSheetDismissed(this);
-        final ViewGroup parent = (ViewGroup) scrim.getParent();
+        ViewGroup parent = (ViewGroup) scrim.getParent();
         scrim.setClickable(false);
         if (parent == null) {
             if (onDismiss != null) onDismiss.run();
@@ -302,12 +285,9 @@ final class Sheet {
         if (!animated || look.lite) {
             parent.removeView(scrim);
         } else {
-            scrim.animate().alpha(0f).setDuration(120).withEndAction(new Runnable() {
-                @Override
-                public void run() {
-                    ViewGroup p = (ViewGroup) scrim.getParent();
-                    if (p != null) p.removeView(scrim);
-                }
+            scrim.animate().alpha(0f).setDuration(120).withEndAction(() -> {
+                ViewGroup p = (ViewGroup) scrim.getParent();
+                if (p != null) p.removeView(scrim);
             }).start();
         }
         if (onDismiss != null) onDismiss.run();

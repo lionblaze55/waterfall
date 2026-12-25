@@ -17,13 +17,13 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 
 import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
-import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.Charset;
@@ -294,18 +294,18 @@ final class ArcticonsPack {
     }
 
     /** Draws the pack's icon for this activity into a size x size area; false if not covered. */
-    boolean draw(final Canvas c, ComponentName cn, int size, int color) {
+    boolean draw(Canvas c, ComponentName cn, int size, int color) {
         String name = nameFor(cn);
         if (name == null) return false;
         int idx = find(name);
         if (idx < 0) return false;
         // s converts icon units (0 to 48) to pixels. Shapes are drawn one at a time, fill first,
         // then the outline on top.
-        final float s = size / UNITS;
-        final Paint stroke = strokePaint(color, s);
-        final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float s = size / UNITS;
+        Paint stroke = strokePaint(color, s);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         fill.setColor(color);
-        final Path path = new Path();
+        Path path = new Path();
         decode(idx, new Sink() {
             private boolean doStroke, doFill;
 
@@ -376,7 +376,7 @@ final class ArcticonsPack {
      */
     static void generate(Context ctx, AppEntry e, Canvas c, int size, int color, boolean lite) {
         int dpi = ctx.getResources().getDisplayMetrics().densityDpi;
-        final int TRACE = lite ? TRACE_LITE : ArcticonsPack.TRACE;
+        int TRACE = lite ? TRACE_LITE : ArcticonsPack.TRACE;
         Drawable src = null;
         int kind = LineArt.COLOR;
         boolean layer = false;
@@ -384,23 +384,13 @@ final class ArcticonsPack {
             // Pick the cleanest source to trace. The monochrome layer (the single-colour icon apps
             // supply for Android 13 themed icons) is already line-like, so it traces best; then the
             // adaptive foreground without its background plate; then the whole icon as a last
-            // resort. Classes newer than API 23 are reached by name and reflection.
+            // resort.
             Drawable base = e.info.getIcon(dpi);
-            if (base != null && "android.graphics.drawable.AdaptiveIconDrawable".equals(base.getClass().getName())) {
-                if (Build.VERSION.SDK_INT >= 33) {
-                    try {
-                        Method m = base.getClass().getMethod("getMonochrome");
-                        src = (Drawable) m.invoke(base);
-                        if (src != null) kind = LineArt.MONO;
-                    } catch (Throwable ignored) {
-                    }
-                }
-                if (src == null) {
-                    try {
-                        src = (Drawable) base.getClass().getMethod("getForeground").invoke(base);
-                    } catch (Throwable ignored) {
-                    }
-                }
+            if (base instanceof AdaptiveIconDrawable) {
+                AdaptiveIconDrawable adaptive = (AdaptiveIconDrawable) base;
+                if (Build.VERSION.SDK_INT >= 33) src = adaptive.getMonochrome();
+                if (src != null) kind = LineArt.MONO;
+                else src = adaptive.getForeground();
                 layer = src != null;
             }
             if (src == null) src = base;

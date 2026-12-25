@@ -14,7 +14,6 @@ import android.os.UserManager;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 
@@ -161,27 +160,18 @@ final class AppRepo {
         // because the background thread must not read Prefs while it may be changing.
         if (reloadQueued) return;
         reloadQueued = true;
-        app.main.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                reloadQueued = false;
-                final HashMap<String, String> renames = new HashMap<>(app.prefs.renames);
-                app.io.execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        final Object[] priv = new Object[2];
-                        final List<AppEntry> list = load(renames, priv);
-                        app.main.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                privateUser = (UserHandle) priv[0];
-                                privateLocked = priv[1] == Boolean.TRUE;
-                                publish(list);
-                            }
-                        });
-                    }
+        app.main.postDelayed(() -> {
+            reloadQueued = false;
+            HashMap<String, String> renames = new HashMap<>(app.prefs.renames);
+            app.io.execute(() -> {
+                Object[] priv = new Object[2];
+                List<AppEntry> list = load(renames, priv);
+                app.main.post(() -> {
+                    privateUser = (UserHandle) priv[0];
+                    privateLocked = priv[1] == Boolean.TRUE;
+                    publish(list);
                 });
-            }
+            });
         }, loaded ? 250 : 0);
     }
 
@@ -240,21 +230,18 @@ final class AppRepo {
      * letter go last under "#".
      */
     static void sort(List<AppEntry> list) {
-        final Collator collator = Collator.getInstance();
+        Collator collator = Collator.getInstance();
         // A Collator sorts the way people expect in their language (accents next to their base
         // letter, case ignored), unlike String.compareTo, which sorts by character code.
         collator.setStrength(Collator.SECONDARY);
-        Collections.sort(list, new Comparator<AppEntry>() {
-            @Override
-            public int compare(AppEntry a, AppEntry b) {
-                int ra = a.letter == '#' ? Character.MAX_VALUE : a.letter;
-                int rb = b.letter == '#' ? Character.MAX_VALUE : b.letter;
-                if (ra != rb) return ra < rb ? -1 : 1;
-                int c = collator.compare(a.label, b.label);
-                if (c != 0) return c;
-                if (a.serial != b.serial) return a.serial < b.serial ? -1 : 1;
-                return a.key.compareTo(b.key);
-            }
+        Collections.sort(list, (a, b) -> {
+            int ra = a.letter == '#' ? Character.MAX_VALUE : a.letter;
+            int rb = b.letter == '#' ? Character.MAX_VALUE : b.letter;
+            if (ra != rb) return ra < rb ? -1 : 1;
+            int c = collator.compare(a.label, b.label);
+            if (c != 0) return c;
+            if (a.serial != b.serial) return a.serial < b.serial ? -1 : 1;
+            return a.key.compareTo(b.key);
         });
     }
 
