@@ -33,6 +33,10 @@ jobs:
       - name: Build, test and check
         run: tools/check.sh
 
+      - name: Show what Android lint found
+        if: always()
+        run: cat app/build/reports/lint-results-debug.txt || true
+
       - name: Keep the test APK
         uses: actions/upload-artifact@v7
         with:
