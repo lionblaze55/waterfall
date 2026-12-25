@@ -19,10 +19,14 @@ them to `~/Android/Sdk/cmdline-tools/latest`, and run:
 
 ```sh
 ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager \
-    "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+    "platforms;android-36" "build-tools;36.0.0" "platform-tools" "cmdline-tools;24.0"
 ```
 
-If your SDK is somewhere else, set `ANDROID_HOME` to it.
+The last one is only for Android lint, part of `tools/check.sh`. If your SDK is somewhere else, set
+`ANDROID_HOME` to it.
+
+These versions are fixed on purpose, so the project keeps building the same way for years. Downloads
+can disappear, so if you maintain Waterfall, keep a copy of your SDK folder and your Java installer.
 
 On a Mac or another Linux, `build.sh` works the same with any Java 17 or newer. `tools/test.sh` looks
 for the test libraries in `/usr/share/java`; set `TEST_JARS` if yours are elsewhere.
@@ -70,8 +74,8 @@ export WATERFALL_KS_PASS=the-password-you-chose
 The build keeps working with the versions named at the top of `build.sh`, so there is no need to
 update them until Waterfall wants something from a newer Android. When it does:
 
-1. Install the new parts with `sdkmanager`, and change `PLATFORM` and `BUILD_TOOLS` in `build.sh`,
-   and the same two names in `.github/workflows/check.yml`.
+1. Install the new parts with `sdkmanager`. Change `PLATFORM` and `BUILD_TOOLS` in `build.sh`, `LINT`
+   in `tools/lint.sh`, and the same versions in `.github/workflows/check.yml`.
 2. Run `tools/check.sh`.
 
 `targetSdkVersion` in `AndroidManifest.xml` is a separate step. It changes how Android treats the app,

@@ -73,9 +73,12 @@ parts are under <strong>Tools → SDK Manager</strong>. Without it, download
 <a href="https://developer.android.com/studio#command-line-tools-only">Google's command-line tools</a>, unzip
 them to <code>~/Android/Sdk/cmdline-tools/latest</code>, and run:</p>
 <pre><code class="language-sh">~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager \
-    &quot;platforms;android-36&quot; &quot;build-tools;36.0.0&quot; &quot;platform-tools&quot;
+    &quot;platforms;android-36&quot; &quot;build-tools;36.0.0&quot; &quot;platform-tools&quot; &quot;cmdline-tools;24.0&quot;
 </code></pre>
-<p>If your SDK is somewhere else, set <code>ANDROID_HOME</code> to it.</p>
+<p>The last one is only for Android lint, part of <code>tools/check.sh</code>. If your SDK is somewhere else, set
+<code>ANDROID_HOME</code> to it.</p>
+<p>These versions are fixed on purpose, so the project keeps building the same way for years. Downloads
+can disappear, so if you maintain Waterfall, keep a copy of your SDK folder and your Java installer.</p>
 <p>On a Mac or another Linux, <code>build.sh</code> works the same with any Java 17 or newer. <code>tools/test.sh</code> looks
 for the test libraries in <code>/usr/share/java</code>; set <code>TEST_JARS</code> if yours are elsewhere.</p>
 <h2 id="building">Building</h2>
@@ -106,8 +109,8 @@ export WATERFALL_KS_PASS=the-password-you-chose
 <p>The build keeps working with the versions named at the top of <code>build.sh</code>, so there is no need to
 update them until Waterfall wants something from a newer Android. When it does:</p>
 <ol>
-<li>Install the new parts with <code>sdkmanager</code>, and change <code>PLATFORM</code> and <code>BUILD_TOOLS</code> in <code>build.sh</code>,
-   and the same two names in <code>.github/workflows/check.yml</code>.</li>
+<li>Install the new parts with <code>sdkmanager</code>. Change <code>PLATFORM</code> and <code>BUILD_TOOLS</code> in <code>build.sh</code>, <code>LINT</code>
+   in <code>tools/lint.sh</code>, and the same versions in <code>.github/workflows/check.yml</code>.</li>
 <li>Run <code>tools/check.sh</code>.</li>
 </ol>
 <p><code>targetSdkVersion</code> in <code>AndroidManifest.xml</code> is a separate step. It changes how Android treats the app,

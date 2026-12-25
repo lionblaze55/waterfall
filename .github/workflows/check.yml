@@ -22,7 +22,8 @@ jobs:
 
       - name: Install what the build and checks need
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.0.0" "cmdline-tools;24.0"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends junit4 libandroid-json-java python3-markdown
 
