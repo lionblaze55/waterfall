@@ -73,6 +73,7 @@ public class WidgetPickerActivity extends Activity {
     private final HashMap<ComponentName, View> live = new HashMap<>();
     private final HashMap<ComponentName, Boolean> loading = new HashMap<>();
 
+    /** Builds the screen: a search box above the list, which {@link #load} fills in. */
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);

@@ -53,15 +53,20 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     // no keyboard: reached from the alphabet or after scrolling search results) and SEARCH (the app
     // list with the search box focused and the keyboard up).
     static final int MODE_HOME = 0, MODE_DRAWER = 1, MODE_SEARCH = 2;
+    /** Which screen an answer in {@link #onActivityResult} comes from. The numbers only have to differ. */
     static final int REQ_BIND_WIDGET = 11, REQ_CONFIG_WIDGET = 12, REQ_ROLE = 13, REQ_PICK_WIDGET = 14;
+    /** Tells Android which widgets are ours. Changing it would lose everyone's widgets. */
     static final int WIDGET_HOST_ID = 0x57A7;
 
     WaterfallApp app;
     Prefs prefs;
     Look look;
     GestureRoot root;
+    /** Heights of the status bar and of the navigation bar or keyboard, in pixels. */
     int insetTop, insetBottom;
 
+    // The views of the home column, outermost first: homeScroll holds homeCol, which holds the blocks
+    // and widgets (widgetBox) and below them the favorites (favBox).
     ScrollView homeScroll;
     LinearLayout homeCol, widgetBox, favBox;
     HeaderWidget header;
@@ -69,8 +74,11 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     AlphabetView alphabet;
 
     int mode = MODE_HOME;
+    /** The open pop-up card, or null. */
     Sheet sheet;
+    /** {@link Prefs#version} when the screen was last built, to notice changed settings. */
     int seenPrefs = -1;
+    /** Whether {@link #tickReceiver} is registered. */
     boolean receiverOn;
 
     /**
@@ -81,6 +89,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
             (sp, key) -> {
                 if (Prefs.WEATHER.equals(key) && header != null) refreshHeader();
             };
+    /** True while the home screen is in front. */
     boolean resumed;
 
     AppWidgetHost widgetHost;
@@ -89,7 +98,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     /** The favorites on screen, matching the rows in {@link #favBox} one for one. */
     final ArrayList<Prefs.Fav> shownFavs = new ArrayList<>();
 
-    // Helpers that each own one part of the home screen (see ARCHITECTURE.md).
+    // Helpers that each own one part of the home screen (see the wiki's Architecture page).
     final HomeMenus menus = new HomeMenus(this);
     final HomeBlocks blocks = new HomeBlocks(this);
     final FirstRun firstRun = new FirstRun(this);
@@ -97,6 +106,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     final FavDrag drag = new FavDrag(this);
     final ThumbPicker picker = new ThumbPicker(this);
 
+    /** Updates the clock row every minute, and when the battery or next alarm changes. */
     final BroadcastReceiver tickReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -105,6 +115,10 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     };
 
     // ---- lifecycle -----------------------------------------------------------------------------
+    //
+    // Android calls these. onCreate and onDestroy: once each. onStart and onStop: the home screen
+    // becomes visible or hidden. onResume and onPause: it comes to the front or leaves it. Whatever one
+    // of a pair starts, the other must stop.
 
     @Override
     protected void onCreate(Bundle state) {
@@ -124,6 +138,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         super.onDestroy();
     }
 
+    /** Visible again: starts listening for widgets, notifications, music and the time. */
     @Override
     protected void onStart() {
         super.onStart();
@@ -148,6 +163,10 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         }
     }
 
+    /**
+     * In front again: rebuilds the screen if a setting, the wallpaper or the day changed meanwhile, and
+     * otherwise only refreshes what goes out of date.
+     */
     @Override
     protected void onResume() {
         super.onResume();
@@ -179,6 +198,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         if (resumed) seenPrefs = prefs.version;
     }
 
+    /** Hidden: stops everything {@link #onStart} started, and goes back to the plain home screen. */
     @Override
     protected void onStop() {
         super.onStop();
@@ -200,6 +220,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         setMode(MODE_HOME, false);
     }
 
+    /** The home button was pressed while Waterfall was already showing. */
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -316,7 +337,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         root.requestApplyInsets();
         root.requestFocus();
 
-        blocks.rebuildWidgets();
+        blocks.rebuildBlocks();
         rebuildHome();
         appList.refresh();
         refreshHeader();
@@ -551,7 +572,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
     @Override
     public void onRowMenu(FavRow r) {
         if (r.app != null) {
-            menus.showAppSheet(r.app, r, null);
+            menus.showAppSheet(r.app, r);
         } else if (r.fav != null) {
             menus.showFolderSheet(r.fav, r);
         }
@@ -579,6 +600,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     // ---- alphabet ----------------------------------------------------------------------------------
 
+    /** A finger landed on the letters: opens the app list, or empties the search if one was open. */
     @Override
     public void onScrubStart() {
         dismissSheet(false);
@@ -591,6 +613,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
         }
     }
 
+    /** The finger reached another letter: jumps the list to it. */
     @Override
     public void onScrubLetter(int index) {
         if (index < 0 || index >= appList.adapter.letterPos.size()) return;
@@ -610,6 +633,7 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     // ---- gestures and modes ------------------------------------------------------------------------
 
+    /** Whether a one-finger swipe would do something here. False lets the touch through, so lists scroll. */
     @Override
     public boolean canSwipe(boolean up) {
         if (sheet != null || drag.active() || picker.active()) return false;
@@ -826,10 +850,11 @@ public class HomeActivity extends Activity implements AppRepo.Listener, NotifSto
 
     // ---- widgets ---------------------------------------------------------------------------------------
 
+    /** A screen opened with startActivityForResult has closed. All of them are part of adding a widget. */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        // Adding a widget is a chain of up to three screens, each returning here: Waterfall's
+        // Adding one is a chain of up to three screens, each returning here: Waterfall's
         // picker (REQ_PICK_WIDGET), then Android's "allow Waterfall to add widgets" prompt if it
         // hasn't been allowed before (REQ_BIND_WIDGET), then the widget's own setup screen if it
         // has one (REQ_CONFIG_WIDGET). The id being added is saved in PENDING_WIDGET in case

@@ -27,13 +27,16 @@ final class AlphabetView extends View {
 
     /** Receives the strip's scrubbing events. Implemented by the home screen. */
     interface Host {
+        /** A finger landed on the strip. */
         void onScrubStart();
 
+        /** The finger is now on letter number {@code index}. */
         void onScrubLetter(int index);
 
         /** @return true while the host is in "pick an app" mode and the wave should hold still */
         boolean onScrubMove(float inward, float rawX, float rawY);
 
+        /** The finger lifted, or Android took the touch away ({@code cancelled}). */
         void onScrubEnd(boolean cancelled);
     }
 
@@ -46,9 +49,12 @@ final class AlphabetView extends View {
     private Typeface face = Typeface.DEFAULT, faceBold = Typeface.DEFAULT_BOLD; // bold = the medium weight
     private int padTop, padBottom;
 
+    /** True while a finger is on the strip. */
     private boolean active;
     private float touchY;
+    /** How far the wave is out: 0 at rest, 1 fully. */
     private float progress;
+    /** The letter under the finger, as a position in {@link #letters}, or -1. */
     private int selected = -1;
     private ValueAnimator anim;
 
@@ -68,6 +74,7 @@ final class AlphabetView extends View {
         host = h;
     }
 
+    /** Takes colours, fonts and the side of the screen from the current look. */
     void setLook(Look look) {
         mirrored = look.mirrored;
         lite = look.lite;
@@ -83,6 +90,7 @@ final class AlphabetView extends View {
         invalidate();
     }
 
+    /** The letters to show: only those some app starts with. */
     void setLetters(List<Character> list) {
         char[] n = new char[list.size()];
         for (int i = 0; i < n.length; i++) n[i] = list.get(i).charValue();
@@ -91,6 +99,7 @@ final class AlphabetView extends View {
         invalidate();
     }
 
+    /** Space to keep clear for the status bar and navigation bar, in pixels. */
     void setInsets(int top, int bottom) {
         padTop = top;
         padBottom = bottom;
@@ -132,6 +141,10 @@ final class AlphabetView extends View {
         }
     }
 
+    /**
+     * Draws each letter, moved out and enlarged by how close it is to the finger. The wave is a bell curve
+     * (a Gaussian): g is 1 at the finger and falls towards 0 further away.
+     */
     @Override
     protected void onDraw(Canvas canvas) {
         int n = letters.length;
@@ -155,6 +168,7 @@ final class AlphabetView extends View {
             int base = sel ? accent : color;
             float alpha = sel ? 1f : 0.6f + 0.4f * g;
             paint.setColor(Ui.withAlpha(base | 0xFF000000, alpha));
+            // Text is placed by its baseline; 0.36 of the size below the middle centres a capital.
             canvas.drawText(letters, i, 1, x, y + size * 0.36f, paint);
         }
     }
@@ -186,6 +200,7 @@ final class AlphabetView extends View {
         if (host != null) host.onScrubLetter(index);
     }
 
+    /** Follows a finger that starts in the edge zone, from landing to lifting. */
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         // inward: how far the finger is from the screen edge the strip sits on (left edge in

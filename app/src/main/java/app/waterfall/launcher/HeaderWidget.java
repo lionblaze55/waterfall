@@ -56,6 +56,7 @@ final class HeaderWidget {
         void openWeather();
     }
 
+    /** Ids of the built-in blocks, as saved in the home screen's order. Never rename one. */
     static final String CLOCK = "clock", DATE = "date", GLANCE = "glance", MEDIA = "media";
     static final String[] BUILT_INS = {CLOCK, DATE, GLANCE, MEDIA};
 
@@ -79,6 +80,7 @@ final class HeaderWidget {
     private String eventLine;
     private long eventId = -1, eventBegin, lastEventQuery;
 
+    /** Builds every built-in block. {@link #refresh} fills them in and shows or hides them. */
     HeaderWidget(Context c, Look look, Prefs prefs, Host host) {
         this.ctx = c;
         this.host = host;
@@ -86,6 +88,7 @@ final class HeaderWidget {
         this.prefs = prefs;
         int g = look.mirrored ? Gravity.RIGHT : Gravity.LEFT;
 
+        // ---- clock
         clock = new TextClock(c);
         clock.setFormat12Hour("h:mm");
         clock.setFormat24Hour("H:mm");
@@ -97,6 +100,7 @@ final class HeaderWidget {
         clock.setOnClickListener(v -> host.openClock());
         tappable(clock);
 
+        // ---- weather
         // The weather chip, copied from Fokus Launcher: a condition icon 1.22 times the text height,
         // 4 dp of space, then the temperature in semi-bold at the header size. It sits on the side
         // opposite the clock, with its icon starting a little below the top of the clock's digits.
@@ -120,6 +124,7 @@ final class HeaderWidget {
         weather.setOnClickListener(v -> host.openWeather());
         tappable(weather);
 
+        // ---- the row holding both
         clockRow = new LinearLayout(c);
         clockRow.setOrientation(LinearLayout.HORIZONTAL);
         // END keeps the weather on its side when the clock is switched off; RTL puts the clock on
@@ -132,6 +137,7 @@ final class HeaderWidget {
         wlp.topMargin = Math.max(0, digitTop(clock) + Ui.dp(c, 6) - Ui.dp(c, 4));
         clockRow.addView(weather, wlp);
 
+        // ---- date | battery
         dateRow = row(g);
         date = new TextClock(c);
         String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd");
@@ -148,6 +154,7 @@ final class HeaderWidget {
         dateRow.addView(dateDivider);
         dateRow.addView(battery);
 
+        // ---- next alarm | next event
         glanceRow = row(g);
         alarm = item(new TextView(c));
         alarm.setOnClickListener(v -> openAlarm());
@@ -163,6 +170,7 @@ final class HeaderWidget {
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         glanceRow.addView(event, elp);
 
+        // ---- now playing
         media = new MediaView(c, look);
     }
 

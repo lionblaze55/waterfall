@@ -33,6 +33,7 @@ final class Glyph extends Drawable {
         paint.setColor(color);
     }
 
+    /** Draws the glyph in the middle of its bounds. */
     @Override
     public void draw(Canvas c) {
         Rect b = getBounds();

@@ -285,6 +285,7 @@ final class ArcticonsPack {
         return -1;
     }
 
+    /** Orders a name in the file against {@code key}, byte by byte: negative, 0 or positive. */
     private int compare(int off, int len, byte[] key) {
         int m = Math.min(len, key.length);
         for (int i = 0; i < m; i++) {

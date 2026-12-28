@@ -27,7 +27,7 @@ import java.util.Map;
  * in {@link SettingsList}.
  *
  * <p>To add a setting: a key in {@link Prefs}, then a toggle(), choice() or intChoice() line in the
- * right section here, then read it where it applies (see ARCHITECTURE.md, "Rebuild or refresh").
+ * right section here, then read it where it applies (see "Rebuild or refresh" on the wiki's Architecture page).
  */
 public class SettingsActivity extends SettingsList {
     private static final int REQ_EXPORT = 21, REQ_IMPORT = 22, REQ_CALENDAR = 23, REQ_BACKUP_DIR = 24;
@@ -544,6 +544,7 @@ public class SettingsActivity extends SettingsList {
 
     // ---- results ---------------------------------------------------------------------------------
 
+    /** The answer to the calendar permission: without it, the event switch goes back to off. */
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         if (requestCode == REQ_CALENDAR) {
@@ -557,6 +558,7 @@ public class SettingsActivity extends SettingsList {
         }
     }
 
+    /** A file or folder was picked. */
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -576,50 +578,62 @@ public class SettingsActivity extends SettingsList {
             return;
         }
         if (requestCode == REQ_EXPORT) {
-            OutputStream out = null;
-            try {
-                out = getContentResolver().openOutputStream(uri);
-                if (out == null) throw new IllegalStateException();
-                out.write(prefs.exportJson().getBytes("UTF-8"));
-                Ui.toast(this, "Backup saved");
-            } catch (Throwable t) {
-                Ui.toast(this, "Couldn’t save the backup");
-            } finally {
-                try {
-                    if (out != null) out.close();
-                } catch (Throwable ignored) {
-                }
-            }
+            exportTo(uri);
         } else if (requestCode == REQ_IMPORT) {
-            InputStream in = null;
-            try {
-                in = getContentResolver().openInputStream(uri);
-                if (in == null) throw new IllegalStateException();
-                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    bos.write(buf, 0, n);
-                    if (bos.size() > 4 * 1024 * 1024) throw new IllegalStateException("too large");
-                }
-                // After a restore, everything derived from settings is refreshed: usage counts,
-                // every saved icon (the icon setup may have changed) and the app list (renames and
-                // hidden apps). Any failure, including a file that isn't a backup at all, ends in
-                // the same "isn't a Waterfall backup" message.
-                prefs.importJson(new String(bos.toByteArray(), "UTF-8"));
-                app.usage.load();
-                app.icons.clear();
-                app.apps.reload();
-                Ui.toast(this, "Settings restored");
-            } catch (Throwable t) {
-                Ui.toast(this, "That file isn’t a Waterfall backup");
-            } finally {
-                try {
-                    if (in != null) in.close();
-                } catch (Throwable ignored) {
-                }
-            }
+            importFrom(uri);
             build();
+        }
+    }
+
+    /** Writes every setting to the file the person chose. */
+    private void exportTo(Uri uri) {
+        OutputStream out = null;
+        try {
+            out = getContentResolver().openOutputStream(uri);
+            if (out == null) throw new IllegalStateException();
+            out.write(prefs.exportJson().getBytes("UTF-8"));
+            Ui.toast(this, "Backup saved");
+        } catch (Throwable t) {
+            Ui.toast(this, "Couldn’t save the backup");
+        } finally {
+            try {
+                if (out != null) out.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /**
+     * Restores settings from a backup file. Any failure, including a file that isn't a backup at
+     * all, ends in the same message.
+     */
+    private void importFrom(Uri uri) {
+        InputStream in = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) throw new IllegalStateException();
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                bos.write(buf, 0, n);
+                if (bos.size() > 4 * 1024 * 1024) throw new IllegalStateException("too large");
+            }
+            // After a restore, everything derived from settings is refreshed: usage counts,
+            // every saved icon (the icon setup may have changed) and the app list (renames and
+            // hidden apps).
+            prefs.importJson(new String(bos.toByteArray(), "UTF-8"));
+            app.usage.load();
+            app.icons.clear();
+            app.apps.reload();
+            Ui.toast(this, "Settings restored");
+        } catch (Throwable t) {
+            Ui.toast(this, "That file isn’t a Waterfall backup");
+        } finally {
+            try {
+                if (in != null) in.close();
+            } catch (Throwable ignored) {
+            }
         }
     }
 }

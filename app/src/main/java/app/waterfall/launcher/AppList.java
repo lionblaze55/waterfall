@@ -165,7 +165,7 @@ final class AppList {
                 AppEntry e = DrawerAdapter.appOf(item);
                 if (e == null) return;
                 hideKeyboard();
-                home.menus.showAppSheet(e, cell, null);
+                home.menus.showAppSheet(e, cell);
             }
         };
         list.setAdapter(adapter);
@@ -176,7 +176,7 @@ final class AppList {
             AppEntry e = DrawerAdapter.appOf(adapter.getItem(position));
             if (e == null) return false;
             hideKeyboard();
-            home.menus.showAppSheet(e, view, null);
+            home.menus.showAppSheet(e, view);
             return true;
         });
     }

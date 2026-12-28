@@ -39,16 +39,22 @@ final class HomeMenus {
     }
 
     /**
-     * An app's menu: up to four notifications, up to five app shortcuts, then favorite, folder,
-     * rename, hide, app info and uninstall.
+     * An app's menu, top to bottom: its newest notifications, its own shortcuts, then Waterfall's
+     * actions for it. To add an action, add an s.action("Label", () -> ...) line where it should
+     * appear.
      */
-    void showAppSheet(AppEntry e, View anchor, Prefs.Fav inFolder) {
+    void showAppSheet(AppEntry e, View anchor) {
         Sheet s = home.newSheet();
         s.title(iconDrawable(e), e.label);
+        addNotifications(s, e);
+        addShortcuts(s, e);
+        addFavoriteActions(s, e, anchor);
+        addAppActions(s, e);
+        s.show(anchor);
+    }
 
-        // The card is built top to bottom: title, the app's newest notifications (up to four; tap
-        // opens, X dismisses), the app's own shortcuts (up to five), then Waterfall's actions for
-        // it. Dividers only appear after groups that are actually there.
+    /** Up to four notifications, newest first. A tap opens one and the X dismisses it. */
+    private void addNotifications(Sheet s, AppEntry e) {
         List<NotifStore.Item> notes = home.app.notifs.get(e);
         int shown = 0;
         for (NotifStore.Item it : notes) {
@@ -62,7 +68,10 @@ final class HomeMenus {
             });
         }
         if (shown > 0) s.divider();
+    }
 
+    /** Up to five of the app's own shortcuts, such as "New message". */
+    private void addShortcuts(Sheet s, AppEntry e) {
         List<Shortcuts.Sc> shortcuts = Shortcuts.query(home, e, 5, !home.look.hideIcons);
         for (Shortcuts.Sc sc : shortcuts) {
             s.row(sc.icon, !home.look.hideIcons, sc.label, null, () -> {
@@ -72,9 +81,13 @@ final class HomeMenus {
             }, null, null);
         }
         if (!shortcuts.isEmpty()) s.divider();
+    }
 
-        // The actions depend on where the app is: not a favorite yet offers "Add to favorites"; a
-        // favorite offers moving it into a folder (or out of the one it is in) and removing it.
+    /**
+     * Adding to or removing from favorites, and folders. Which ones show depends on where the app is
+     * now: not a favorite, a favorite, or in a folder.
+     */
+    private void addFavoriteActions(Sheet s, AppEntry e, View anchor) {
         Prefs.Fav folder = home.prefs.folderOf(e.key);
         if (!home.prefs.isFavorite(e.key)) {
             s.action("Add to favorites", () -> {
@@ -96,6 +109,10 @@ final class HomeMenus {
                 home.rebuildHome();
             });
         }
+    }
+
+    /** What every app offers: rename, hide, app info, and uninstall unless it came with the phone. */
+    private void addAppActions(Sheet s, AppEntry e) {
         s.action("Rename", () -> {
             promptText("Rename app", e.label, "Leave empty to restore the original name", text -> {
                 home.app.apps.rename(e, text);
@@ -123,7 +140,6 @@ final class HomeMenus {
                 home.safeStart(i);
             });
         }
-        s.show(anchor);
     }
 
     /** Lets the user move a favorite into an existing folder or a new one. */
@@ -157,7 +173,7 @@ final class HomeMenus {
             CharSequence sub = notes.isEmpty() || !home.prefs.b(Prefs.NOTIF_PREVIEW, true) ? null : notes.get(0).line();
             ImageView iv = s.row(null, !home.look.hideIcons, e.label, sub, () -> {
                 home.launch(e, null);
-            }, () -> showAppSheet(e, anchor, f), null);
+            }, () -> showAppSheet(e, anchor), null);
             if (iv != null) {
                 home.app.icons.bind(iv, e);
                 if (iv instanceof IconView) ((IconView) iv).setDot(!notes.isEmpty(), home.look.accent);

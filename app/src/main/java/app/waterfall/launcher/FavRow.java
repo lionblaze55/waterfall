@@ -25,14 +25,17 @@ final class FavRow extends LinearLayout {
     interface Host {
         void onRowTap(FavRow r);
 
+        /** Swiped sideways or held: open its menu. */
         void onRowMenu(FavRow r);
 
         void onRowDragStart(FavRow r);
 
+        /** @param dy how far the finger is from where the drag began, in pixels, down is positive */
         void onRowDragMove(FavRow r, float dy);
 
         void onRowDragEnd(FavRow r);
 
+        /** The preview line was tapped. */
         void onRowNotification(FavRow r, NotifStore.Item item);
     }
 
@@ -56,12 +59,16 @@ final class FavRow extends LinearLayout {
     private final int slop;
     private final float openDistance;
     private int state = IDLE;
+    // Finger positions on the screen: where the touch began (rx0, ry0), where it is now (lastRx,
+    // lastRy), where it was when the menu opened (menuRx, menuRy) and when the drag began (dragY0).
     private float rx0, ry0, dragY0, lastRx, lastRy, menuRx, menuRy;
+    /** The notification in the preview line, or null. */
     private NotifStore.Item shown;
     private FolderIcon folderIcon;
 
     private final Runnable longPress = this::onLongPress;
 
+    /** An empty row: icon, then a column with the name and the notification preview. */
     FavRow(Context c, Look look, Host host) {
         super(c);
         this.look = look;
@@ -109,7 +116,7 @@ final class FavRow extends LinearLayout {
         });
         col.addView(preview, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-
+        // The left-handed layout puts the icon on the right.
         if (look.mirrored) {
             addView(col, clp);
             if (!look.hideIcons) addView(icon, ilp);
@@ -200,6 +207,7 @@ final class FavRow extends LinearLayout {
 
     // ---- touch ----------------------------------------------------------------------------
 
+    /** The state machine described above: decides whether a touch is a tap, swipe, menu or drag. */
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         float dir = look.mirrored ? -1f : 1f;

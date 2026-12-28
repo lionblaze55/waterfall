@@ -71,11 +71,6 @@ final class HomeBlocks {
         return id != null && !id.startsWith("w:");
     }
 
-    /** Rebuilds every block; kept as the name older code calls. */
-    void rebuildWidgets() {
-        rebuildBlocks();
-    }
-
     /** Lays out the built-in blocks and widgets in the saved order, each long-pressable. */
     void rebuildBlocks() {
         home.widgetBox.removeAllViews();
@@ -320,7 +315,7 @@ final class HomeBlocks {
         home.prefs.widgets.add(w);
         home.prefs.put(Prefs.PENDING_WIDGET, -1);
         home.prefs.saveWidgets();
-        rebuildWidgets();
+        rebuildBlocks();
     }
 
     /** Releases a widget id after the user backed out of binding or setup. */

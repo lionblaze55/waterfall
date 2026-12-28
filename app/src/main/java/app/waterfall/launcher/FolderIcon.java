@@ -26,6 +26,7 @@ final class FolderIcon extends Drawable {
         bg.setColor(bgColor);
     }
 
+    /** Puts an app's icon in one of the four places, 0 to 3. */
     void set(int slot, Bitmap bmp) {
         if (slot < 0 || slot >= icons.length) return;
         icons[slot] = bmp;
@@ -38,6 +39,7 @@ final class FolderIcon extends Drawable {
         float s = Math.min(b.width(), b.height());
         rect.set(b.left, b.top, b.left + s, b.top + s);
         c.drawRoundRect(rect, s * 0.26f, s * 0.26f, bg);
+        // Everything is a fraction of the tile's size, so it looks the same at any icon size.
         float pad = s * 0.14f, gap = s * 0.08f;
         float cell = (s - 2 * pad - gap) / 2f;
         for (int i = 0; i < 4; i++) {

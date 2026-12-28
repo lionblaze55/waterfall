@@ -26,6 +26,7 @@ import java.util.concurrent.Executors;
  * media and usage, plus the main-thread handler and the background thread pool.
  */
 public class WaterfallApp extends Application {
+    /** The one instance, for code with no other way to reach it. */
     static WaterfallApp self;
 
     final Handler main = new Handler(Looper.getMainLooper());
@@ -79,6 +80,7 @@ public class WaterfallApp extends Application {
                 }
             };
 
+    /** Runs once when Android starts Waterfall, before any screen. */
     @Override
     public void onCreate() {
         super.onCreate();
@@ -153,6 +155,7 @@ public class WaterfallApp extends Application {
         return liteDefault.booleanValue();
     }
 
+    /** Android is short of memory: gives some back, so Waterfall isn't stopped. */
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);

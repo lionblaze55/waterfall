@@ -43,6 +43,7 @@ final class AppRepo {
     UserHandle privateUser;
     boolean privateLocked;
 
+    /** Starts listening for app changes. {@link #reload} loads the first list. */
     AppRepo(WaterfallApp app) {
         this.app = app;
         launcher = (LauncherApps) app.getSystemService(Context.LAUNCHER_APPS_SERVICE);

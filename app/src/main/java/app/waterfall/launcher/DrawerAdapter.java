@@ -306,59 +306,80 @@ final class DrawerAdapter extends BaseAdapter {
         return t != TYPE_HEADER && t != TYPE_GRID;
     }
 
+    /**
+     * The view for one row. Rows are recycled by the ListView: {@code old} is a row of the same type
+     * that scrolled off the screen, to be refilled, or null. So every method below sets every field
+     * every time (labels, icons, dots and highlights), or a row would show leftovers.
+     */
     @Override
-    public View getView(int position, View convertView, ViewGroup parent) {
+    public View getView(int position, View old, ViewGroup parent) {
         Object o = items.get(position);
-        int type = getItemViewType(position);
-        // Rows are recycled by the ListView: convertView is an old row of the same type to refill,
-        // so every field is set every time (labels, icons, dots and highlights).
-        if (type == TYPE_GRID) {
-            GridRowView row = convertView instanceof GridRowView ? (GridRowView) convertView
-                    : new GridRowView(ctx, look, columns, this);
-            GridRow g = (GridRow) o;
-            for (int c = 0; c < columns; c++) {
-                row.cells[c].bind(g.cells[c], this);
-                row.cells[c].setHighlighted(position == highlight && c == highlightCell);
-            }
-            return row;
+        switch (getItemViewType(position)) {
+            case TYPE_GRID:
+                return gridRow(position, (GridRow) o, old);
+            case TYPE_APP:
+                return appRow(position, o, old);
+            case TYPE_EXTRA:
+                return extraRow(position, o, old);
+            default:
+                return headerRow(o, old);
         }
-        if (type == TYPE_APP) {
-            Row row = convertView instanceof Row ? (Row) convertView : new Row(ctx, look);
-            AppEntry e = appOf(o);
-            if (o instanceof Hit) {
-                row.label.setText(highlighted(e.label, ((Hit) o).matched));
-            } else {
-                row.label.setText(e.label);
-            }
-            // The icon cache fades paused work apps; this line says why.
-            row.setSub(e.paused ? "Work apps paused · tap to resume" : null);
-            if (!look.hideIcons) {
-                WaterfallApp.self.icons.bind(row.icon, e);
-                row.icon.setDot(WaterfallApp.self.notifs.has(e), look.accent);
-            }
-            row.setHighlighted(position == highlight);
-            return row;
+    }
+
+    /** A row of the grid layout. */
+    private View gridRow(int position, GridRow g, View convertView) {
+        GridRowView row = convertView instanceof GridRowView ? (GridRowView) convertView
+                : new GridRowView(ctx, look, columns, this);
+        for (int c = 0; c < columns; c++) {
+            row.cells[c].bind(g.cells[c], this);
+            row.cells[c].setHighlighted(position == highlight && c == highlightCell);
         }
-        if (type == TYPE_EXTRA) {
-            Row row = convertView instanceof Row ? (Row) convertView : new Row(ctx, look);
-            if (o == PRIVATE_TOGGLE) {
-                boolean locked = app.apps.privateLocked;
-                row.label.setText(locked ? "Unlock private space" : "Lock private space");
-                row.setSub(null);
-                if (!look.hideIcons) row.icon.setImageDrawable(new Glyph(locked ? Glyph.LOCK : Glyph.UNLOCK, look.sub));
-            } else {
-                SearchExtras.Item it = (SearchExtras.Item) o;
-                row.label.setText(it.title);
-                row.setSub(it.sub);
-                if (!look.hideIcons) row.icon.setImageDrawable(new Glyph(it.glyph, look.sub));
-            }
-            if (!look.hideIcons) {
-                row.icon.setTag(null);
-                row.icon.setDot(false, 0);
-            }
-            row.setHighlighted(position == highlight);
-            return row;
+        return row;
+    }
+
+    /** An app, in the A to Z list or as a search result with its matched letters highlighted. */
+    private View appRow(int position, Object o, View convertView) {
+        Row row = convertView instanceof Row ? (Row) convertView : new Row(ctx, look);
+        AppEntry e = appOf(o);
+        if (o instanceof Hit) {
+            row.label.setText(highlighted(e.label, ((Hit) o).matched));
+        } else {
+            row.label.setText(e.label);
         }
+        // The icon cache fades paused work apps; this line says why.
+        row.setSub(e.paused ? "Work apps paused · tap to resume" : null);
+        if (!look.hideIcons) {
+            WaterfallApp.self.icons.bind(row.icon, e);
+            row.icon.setDot(WaterfallApp.self.notifs.has(e), look.accent);
+        }
+        row.setHighlighted(position == highlight);
+        return row;
+    }
+
+    /** Anything else that can be tapped: quick answers, settings pages, web search, Private Space. */
+    private View extraRow(int position, Object o, View convertView) {
+        Row row = convertView instanceof Row ? (Row) convertView : new Row(ctx, look);
+        if (o == PRIVATE_TOGGLE) {
+            boolean locked = app.apps.privateLocked;
+            row.label.setText(locked ? "Unlock private space" : "Lock private space");
+            row.setSub(null);
+            if (!look.hideIcons) row.icon.setImageDrawable(new Glyph(locked ? Glyph.LOCK : Glyph.UNLOCK, look.sub));
+        } else {
+            SearchExtras.Item it = (SearchExtras.Item) o;
+            row.label.setText(it.title);
+            row.setSub(it.sub);
+            if (!look.hideIcons) row.icon.setImageDrawable(new Glyph(it.glyph, look.sub));
+        }
+        if (!look.hideIcons) {
+            row.icon.setTag(null);
+            row.icon.setDot(false, 0);
+        }
+        row.setHighlighted(position == highlight);
+        return row;
+    }
+
+    /** A letter or section heading. */
+    private View headerRow(Object o, View convertView) {
         TextView tv;
         if (convertView instanceof TextView) {
             tv = (TextView) convertView;

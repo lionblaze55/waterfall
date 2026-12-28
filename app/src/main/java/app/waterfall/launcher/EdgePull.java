@@ -16,6 +16,7 @@ import android.view.View;
 final class EdgePull implements View.OnTouchListener {
     private final GestureRoot.Host host;
     private final float threshold;
+    /** fired: this touch has already triggered a gesture, so it can't trigger another. */
     private boolean tracking, fired, atTop, atBottom;
     private float startY;
 
@@ -33,6 +34,7 @@ final class EdgePull implements View.OnTouchListener {
         atBottom = !v.canScrollVertically(1);
     }
 
+    /** Returns true (keeping the touch from the view) only once a pull has triggered its gesture. */
     @Override
     public boolean onTouch(View v, MotionEvent e) {
         switch (e.getActionMasked()) {
