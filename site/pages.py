@@ -32,8 +32,50 @@ def source(name):
     return re.sub(r'<!--.*?-->\s*', '', read('site', 'src', name), flags=re.S)
 
 
+def deepen(text):
+    """
+    Prepares what belongs to a list item (sub-lists and code examples under a numbered step) for
+    python3-markdown. GitHub lines it up with the item's text, 2 or 3 spaces in. python3-markdown wants
+    4, an empty line before it, and code marked by 4 more spaces instead of by ``` lines.
+    """
+    out, fence = [], None
+    item = 0  # how far in the text of the current list item starts, or 0 outside a list
+    nested = False  # whether that item has a sub-list or code
+    for line in text.split('\n'):
+        indent = len(line) - len(line.lstrip())
+        marker = re.match(r'(\d+\. |- )', line)
+        if fence is None and marker:
+            if nested:
+                out.append('')  # or the next item would join the sub-list
+            item, nested = len(marker.group(1)), False
+        elif fence is None and line and indent == 0:
+            item, nested = 0, False
+        if fence is None and (not item or not line or indent < item):
+            out.append(line)
+            # A ``` block outside a list is left alone, whatever it contains.
+            if line.startswith('```'):
+                fence = 'plain'
+        elif fence == 'plain':
+            out.append(line)
+            if line.startswith('```'):
+                fence = None
+        elif line.strip().startswith('```'):
+            out.append('')
+            nested = True
+            fence = None if fence == 'code' else 'code'
+        elif fence == 'code':
+            out.append(' ' * 8 + line[item:] if line else '')
+        else:
+            if line[item:].startswith('- ') and not nested:
+                out.append('')
+                nested = True
+            out.append(' ' * 4 + line[item:])
+    return '\n'.join(out)
+
+
 def to_html(text):
     """Markdown to HTML. Headings get ids, so links like Settings.html#backup work."""
+    text = deepen(text)
     # GitHub starts a list right under a line of text; this converter wants an empty line between.
     text = re.sub(r'^((?!\s*[-|#]|\s*\d+\. | ).+)\n(?=(- |1\. ))', r'\1\n\n', text, flags=re.M)
     out = markdown.markdown(text, extensions=['tables', 'fenced_code', 'toc', 'sane_lists'])

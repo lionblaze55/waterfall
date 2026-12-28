@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a></li>
@@ -42,23 +42,33 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
 <li><a href="How-search-works.html">How search works</a></li>
 <li><a href="How-icons-work.html" aria-current="page">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a></li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="how-icons-work">How icons work</h1>
 <p>Icons are the slowest thing a launcher draws, so Waterfall makes each one once, off the main thread,
@@ -67,44 +77,44 @@ and keeps it in two caches. This page covers <code>IconCache</code>, <code>IconD
 <h2 id="from-request-to-screen">From request to screen</h2>
 <ol>
 <li>A row calls <code>IconCache.bind(view, app)</code>. The view is tagged with the icon's key (<code>keyOf</code>: the
-   app's key, plus <code>#paused</code> for a paused work app), so a recycled row can tell a late result is
-   no longer its own.</li>
+    app's key, plus <code>#paused</code> for a paused work app), so a recycled row can tell a late result is
+    no longer its own.</li>
 <li><strong>Memory:</strong> an <code>LruCache</code> of finished bitmaps, 32 MB (about 250 to 400 icons, a whole app list),
-   but never more than an eighth of the memory Android allows Waterfall; 6 MB in animation-free
-   mode. It shrinks or empties when Android asks apps to free memory (<code>IconCache.trim</code>), so the
-   launcher stays small enough not to be killed. A hit is shown at once.</li>
+    but never more than an eighth of the memory Android allows Waterfall; 6 MB in animation-free
+    mode. It shrinks or empties when Android asks apps to free memory (<code>IconCache.trim</code>), so the
+    launcher stays small enough not to be killed. A hit is shown at once.</li>
 <li><strong>In flight:</strong> if the same icon is already being made, the new request joins its waiting list
-   instead of starting a second job.</li>
+    instead of starting a second job.</li>
 <li><strong>Disk:</strong> on the background thread, <code>IconDiskCache.get</code> looks for a saved PNG.</li>
 <li><strong>Draw:</strong> on a miss, <code>renderLines</code> (built-in Arcticons) or <code>render</code> (everything else) draws it,
-   and <code>IconDiskCache.put</code> saves it. Calendar icons change daily, so they are never saved to disk.</li>
+    and <code>IconDiskCache.put</code> saves it. Calendar icons change daily, so they are never saved to disk.</li>
 <li>Back on the main thread the bitmap goes into memory and to every waiting callback, each of which
-   checks its view's tag before setting it.
-   A view being reloaded with the same icon keeps showing the old one until then, so icons never
-   flicker when the cache is reset.</li>
+    checks its view's tag before setting it.
+    A view being reloaded with the same icon keeps showing the old one until then, so icons never
+    flicker when the cache is reset.</li>
 </ol>
 <p>Icons are drawn once at the largest size (46 dp) and scaled down for smaller settings.</p>
 <h3 id="when-cached-icons-are-thrown-away">When cached icons are thrown away</h3>
 <ul>
 <li><strong>The icon setup changes</strong> (size, style, pack, or colour for tinted styles): <code>configure</code> clears
-  the memory cache, and <code>IconDiskCache.use</code> moves to a new folder named after a hash of the setup,
-  deleting the old one. A change of setup can never show stale icons.</li>
+    the memory cache, and <code>IconDiskCache.use</code> moves to a new folder named after a hash of the setup,
+    deleting the old one. A change of setup can never show stale icons.</li>
 <li><strong>An app is installed, updated or removed:</strong> <code>forgetPackage</code> drops its saved icons; if that app
-  is the icon pack in use, every saved icon goes.</li>
+    is the icon pack in use, every saved icon goes.</li>
 <li><strong>The day changes:</strong> <code>checkDay</code>, called when the home screen comes back, triggers a rebuild so
-  calendar icons show the new date.</li>
+    calendar icons show the new date.</li>
 <li><strong>Android is short of memory:</strong> <code>IconCache.trim</code> shrinks or empties the memory cache; the disk
-  cache stays.</li>
+    cache stays.</li>
 </ul>
 <h2 id="drawing-an-ordinary-icon-render">Drawing an ordinary icon (<code>render</code>)</h2>
 <p>The first source that gives a result wins:</p>
 <ol>
 <li>the icon pack's own drawing for this app (<code>IconPack.iconFor</code>);</li>
 <li>the pack's generated version of the app's icon, if the pack has <code>iconback</code>, <code>iconmask</code> or
-   <code>scale</code> (<code>IconPack.canGenerate</code>): the app's icon shrunk by the pack's scale, cut by its mask and
-   placed on its background;</li>
+    <code>scale</code> (<code>IconPack.canGenerate</code>): the app's icon shrunk by the pack's scale, cut by its mask and
+    placed on its background;</li>
 <li>with the themed style on Android 13 or newer, the app's monochrome layer, tinted in the text
-   colour; apps without one get their own icon in grey;</li>
+    colour; apps without one get their own icon in grey;</li>
 <li>the app's icon with the system's work badge;</li>
 <li>the plain icon, then Android's default icon.</li>
 </ol>
@@ -118,7 +128,7 @@ resources in the background (from <code>res/xml</code>, <code>res/raw</code> or 
 <li><code>&lt;item component="ComponentInfo{package/activity}" drawable="name"/&gt;</code> maps apps to drawables.</li>
 <li><code>&lt;calendar component=… prefix="cal_"/&gt;</code> means "<code>cal_</code> plus the day of the month".</li>
 <li><code>&lt;iconback&gt;</code>, <code>&lt;iconmask&gt;</code>, <code>&lt;iconupon&gt;</code> and <code>&lt;scale&gt;</code> describe generated icons for apps the
-  pack doesn't cover.</li>
+    pack doesn't cover.</li>
 </ul>
 <p>If the person switches packs again before loading finishes, the result is thrown away.</p>
 <h2 id="built-in-arcticons-arcticonspack">Built-in Arcticons (<code>ArcticonsPack</code>)</h2>
@@ -127,7 +137,7 @@ the APK, converted by <code>tools/arcticons/build_assets.py</code>:</p>
 <ul>
 <li><code>assets/arcticons/icons.bin</code> holds every icon as compact vector data;</li>
 <li><code>assets/arcticons/appfilter.txt.gz</code> maps <code>package/activity</code> to an icon name, one per line; a name
-  starting with <code>@</code> is a calendar family;</li>
+    starting with <code>@</code> is a calendar family;</li>
 <li><code>assets/arcticons/SOURCE.txt</code> records the upstream commit and licence.</li>
 </ul>
 <h3 id="the-arc2-format">The ARC2 format</h3>
@@ -164,11 +174,11 @@ varint, so most take one byte.</p>
 <h3 id="why-it-costs-little-memory">Why it costs little memory</h3>
 <ul>
 <li>The file is <strong>memory-mapped</strong> straight out of the APK rather than read into the heap. This only
-  works because the build stores it uncompressed (<code>-0 bin</code> in <code>build.sh</code>); a
-  compressed asset can't be mapped. Don't remove that line.</li>
+    works because the build stores it uncompressed (<code>-0 bin</code> in <code>build.sh</code>); a
+    compressed asset can't be mapped. Don't remove that line.</li>
 <li>The name table is <strong>binary-searched</strong> on raw bytes, so nothing is decoded until a match.</li>
 <li>Only the appfilter lines for <strong>installed apps</strong> are kept: a few hundred entries instead of about
-  50,000. The first icon seen for a package doubles as its fallback for activities not listed.</li>
+    50,000. The first icon seen for a package doubles as its fallback for activities not listed.</li>
 </ul>
 <p><code>ArcticonsPack.draw</code> decodes one icon and draws it with the text colour: fills first, then strokes
 with round caps and joins, at the width stored for each shape.</p>
@@ -182,15 +192,15 @@ the same 37-unit content area real Arcticons use.</p>
 <p>Plain Java on an ARGB pixel array, so it runs in the off-device tests (<code>LineArtTest</code>). <code>trace</code>:</p>
 <ol>
 <li><strong>Segment</strong> (<code>segment</code>): pixels at least half opaque are ink. A monochrome source is one region;
-   a colour icon is split into up to four colours with k-means on hue and saturation (brightness
-   counts little, so a shaded plate stays one region while white details on it stay apart). Tiny
-   specks and anti-aliasing fringes are cleaned away with a majority filter (<code>cleanup</code>). A large plate is treated as background, but its outline is
-   kept, because it's part of the icon's identity.</li>
+    a colour icon is split into up to four colours with k-means on hue and saturation (brightness
+    counts little, so a shaded plate stays one region while white details on it stay apart). Tiny
+    specks and anti-aliasing fringes are cleaned away with a majority filter (<code>cleanup</code>). A large plate is treated as background, but its outline is
+    kept, because it's part of the icon's identity.</li>
 <li><strong>Split</strong> each colour into connected pieces with a flood fill.</li>
 <li><strong>Thin straight pieces</strong> become a single centre line (<code>barLine</code>).</li>
 <li><strong>Everything else</strong> is outlined with marching squares (<code>contours</code>), simplified with
-   Ramer–Douglas–Peucker (<code>simplify</code>), and softened with a round of Chaikin corner cutting
-   (<code>smooth</code>). Outlines shorter than about a tenth of the icon are dropped.</li>
+    Ramer–Douglas–Peucker (<code>simplify</code>), and softened with a round of Chaikin corner cutting
+    (<code>smooth</code>). Outlines shorter than about a tenth of the icon are dropped.</li>
 <li><strong>Keep the 24 longest lines</strong>: Arcticons are sparse, and a busy trace looks wrong next to them.</li>
 </ol>
 <h2 id="updating-arcticons">Updating Arcticons</h2>

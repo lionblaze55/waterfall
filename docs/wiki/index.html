@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html" aria-current="page">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a></li>
@@ -42,51 +42,80 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
 <li><a href="How-search-works.html">How search works</a></li>
 <li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a></li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="waterfall-wiki">Waterfall wiki</h1>
 <p>Waterfall is a free, open-source, one-handed Android launcher. Your favorite apps sit in one list
 within reach of your thumb, and every other app is one slide along the alphabet at the edge of the
 screen.</p>
-<p>It has no ads, no tracking and no accounts, and only goes online to check for updates. It runs on Android 8.0
-and newer and works well on older, low-end phones.</p>
-<h2 id="pages">Pages</h2>
+<p>It has no ads, no tracking and no accounts, and only goes online to check for updates. It runs on
+Android 8.0 and newer and works well on older, low-end phones.</p>
+<p>This wiki has two parts: the <a href="#user-guide">user guide</a> if you want to use Waterfall, and the
+<a href="#developer-guide">developer guide</a> if you want to change it.</p>
+<h2 id="user-guide">User guide</h2>
 <ul>
-<li><a href="Getting-started.html">Getting started</a>: install, make Waterfall your home screen, optional permissions</li>
+<li><a href="Getting-started.html">Getting started</a>: install, make Waterfall your home screen, optional permissions, updating</li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a>: favorites, folders, the alphabet, widgets, gestures</li>
 <li><a href="Search.html">Search</a>: finding apps, quick answers, web search shortcuts</li>
 <li><a href="Icons.html">Icons</a>: icon styles, icon packs and the built-in Arcticons</li>
 <li><a href="Backups.html">Backups</a>: automatic backups, export, import and moving to a new phone</li>
 <li><a href="Settings.html">Settings</a>: every option, what it does and its default</li>
-<li><a href="Troubleshooting.html">Troubleshooting</a>: common problems and questions</li>
-<li><a href="Building-from-source.html">Building from source</a></li>
-<li><a href="Privacy.html">Privacy</a></li>
 <li><a href="Features.html">Features</a>: everything Waterfall does, in one list</li>
+<li><a href="Troubleshooting.html">Troubleshooting</a>: common problems and questions</li>
+<li><a href="Privacy.html">Privacy</a>: what Waterfall reads, and why</li>
 </ul>
-<h2 id="for-developers">For developers</h2>
+<h2 id="developer-guide">Developer guide</h2>
+<p>Start with <a href="Developer-guide.html">Developer guide</a>. It says which page to read when.</p>
+<p><strong>Getting going</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a>: set up, build, and find your way around the code</li>
+<li><a href="Building-from-source.html">Building from source</a>: what to install, and how to build</li>
+<li><a href="Your-first-change.html">Your first change</a>: a small feature from start to finish</li>
+<li><a href="Android-basics.html">Android basics</a>: the ideas you need if you're new to Android</li>
+</ul>
+<p><strong>Changing things</strong></p>
+<ul>
+<li><a href="Common-changes.html">Common changes</a>: recipes for adding, changing and removing things</li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a>: the tests, and where to look when something is wrong</li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a>: how the pieces fit together, and what every file does</li>
 <li><a href="Code-tour.html">Code tour</a>: what happens in the code when you use the app</li>
-<li><a href="How-the-home-screen-works.html">How the home screen works</a>, <a href="How-search-works.html">How search works</a>, <a href="How-icons-work.html">How icons work</a>, <a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a>: adding a setting, a gesture action, a quick answer and more</li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a>, <a href="How-search-works.html">How search works</a>, <a href="How-icons-work.html">How icons work</a>,
+    <a href="How-weather-and-updates-work.html">How weather and updates work</a>, <a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Design-decisions.html">Design decisions</a>: why it's built this way</li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a>: putting out a new version</li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a>: keeping it going for years, and handing it over</li>
 </ul>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Home.md">Edit this page on GitHub</a></p></main></div>
 

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture - Waterfall wiki</title>
+<meta name="description" content="Architecture - Waterfall wiki">
+<meta property="og:title" content="Architecture - Waterfall wiki">
+<meta property="og:description" content="Architecture - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>User guide</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+<li><a href="Privacy.html">Privacy</a></li>
+</ul>
+<p><strong>Developer guide</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html" aria-current="page">Architecture</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
+</ul></nav>
+<main class="doc"><h1 id="architecture">Architecture</h1>
+<p>A map of the code: how the pieces fit together, and what every file does. The details are in the
+comments at the top of each class. <a href="Developer-guide.html">Developer guide</a> has the rules the code follows, and
+<a href="Design-decisions.html">Design decisions</a> says why it's built this way.</p>
+<p>All the code is plain Java in one package, <code>app.waterfall.launcher</code>. Classes are package-private
+unless Android needs them to be public (activities, services, receivers and the <code>Application</code>).</p>
+<p><strong>Two threads matter.</strong> Everything on the screen runs on the main thread. Slow work (other apps'
+resources, disk, calendar queries, icon drawing) runs on <code>WaterfallApp.io</code>, one or two low-priority
+background threads, and hands its result back with <code>WaterfallApp.main.post(...)</code>. Launch counts are
+saved on <code>WaterfallApp.saves</code>, one at a time and in order. Update checks and downloads get a thread of
+their own, because a bad connection could block the others.</p>
+<h2 id="the-big-picture">The big picture</h2>
+<pre><code>                         WaterfallApp (process-wide state)
+   ┌───────────┬──────────┬───────────┬──────────┬──────────────┬─────────┐
+   Prefs      AppRepo    IconCache    NotifStore  MediaWatcher   Usage
+   settings,  installed  icons in     newest      playing media  launch
+   favorites, apps in    memory,      notifs per  session        counts
+   widgets    every      disk, packs  app
+              profile
+       ▲          │           │           ▲            │
+       │          ▼           ▼           │            ▼
+ SettingsActivity   HomeActivity (the home screen)   NotifService
+ WidgetPickerActivity   ├─ AppList      (search box and app list)
+                        ├─ HomeBlocks   (header blocks and widgets)
+                        ├─ HomeMenus    (pop-up cards)
+                        ├─ HomeActions  (what gestures do)
+                        ├─ FavDrag      (reorder favorites)
+                        ├─ ThumbPicker  (pick an app from the alphabet)
+                        └─ FirstRun     (welcome and default-launcher prompt)
+</code></pre>
+<h3 id="start-up">Start-up</h3>
+<p><code>WaterfallApp.onCreate</code> builds the shared state in this order:</p>
+<ol>
+<li><code>Prefs</code>: reads settings, favorites, folders, hidden and renamed apps, widgets.</li>
+<li><code>IconCache</code>, <code>NotifStore</code>, <code>MediaWatcher</code>, <code>Usage</code>.</li>
+<li>On a background thread: schedule automatic backups and warm up the settings-page search.</li>
+<li>A receiver for wallpaper changes (text colour may need to flip).</li>
+<li><code>AppRepo.reload()</code>, and a receiver that reloads it when apps are installed or removed or a
+    profile is added, removed, locked or unlocked.</li>
+</ol>
+<p><code>HomeActivity.onCreate</code> then calls <code>buildUi()</code>, which creates the whole view tree from the
+current <code>Look</code>.</p>
+<h3 id="rebuild-or-refresh">Rebuild or refresh</h3>
+<p>Settings are applied by rebuilding, not by patching views:</p>
+<ul>
+<li>Every <code>Prefs.put(...)</code> bumps <code>Prefs.version</code>.</li>
+<li><code>HomeActivity.onResume</code> compares that version (and a freshly resolved <code>Look</code>) with what the
+    screen was built from. If anything differs, it calls <code>buildUi()</code>. If not, it only refreshes the
+    clock, notifications and media.</li>
+</ul>
+<p>So a new setting needs no extra wiring on the home screen: save it with <code>prefs.put</code>, read it in
+<code>buildUi()</code> or <code>Look.from()</code>, and it is picked up the next time the home screen shows.</p>
+<h3 id="who-tells-whom">Who tells whom</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Listener</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AppRepo</code> (apps installed or removed)</td>
+<td><code>HomeActivity.onAppsChanged</code></td>
+<td><code>refreshAll()</code>: favorites and app list rebuilt</td>
+</tr>
+<tr>
+<td><code>NotifService</code> → <code>NotifStore</code></td>
+<td><code>HomeActivity</code></td>
+<td><code>syncNotifs()</code>: previews and dots updated</td>
+</tr>
+<tr>
+<td><code>MediaWatcher</code></td>
+<td><code>HomeActivity</code></td>
+<td>media block shown, hidden or updated</td>
+</tr>
+<tr>
+<td><code>AlphabetView.Host</code></td>
+<td><code>HomeActivity</code></td>
+<td>letter jumps; <code>ThumbPicker</code> for picking</td>
+</tr>
+<tr>
+<td><code>GestureRoot.Host</code>, <code>EdgePull</code></td>
+<td><code>HomeActivity</code></td>
+<td>swipes run <code>HomeActions.runAction(...)</code></td>
+</tr>
+<tr>
+<td><code>FavRow.Host</code></td>
+<td><code>HomeActivity</code></td>
+<td>tap, swipe-to-menu, drag to reorder</td>
+</tr>
+<tr>
+<td><code>WeatherReceiver</code>, by saving a new reading</td>
+<td><code>HomeActivity</code>'s <code>weatherWatcher</code></td>
+<td>the weather beside the clock refreshed</td>
+</tr>
+<tr>
+<td>Shared-preferences listener</td>
+<td><code>WaterfallApp.backupWatcher</code></td>
+<td>schedules a backup when something worth saving changed</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>HomeActivity</code> registers for apps in <code>onCreate</code>, and for notifications and media only between
+<code>onStart</code> and <code>onStop</code>, so a hidden home screen does no work.</p>
+<h2 id="the-home-screen">The home screen</h2>
+<p><code>HomeActivity</code> owns the window, the two modes (home and app list), the view tree, insets,
+launching apps and the pop-up card slot. Seven helper classes each own one part and reach back
+through a <code>home</code> field:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Owns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AppList</code></td>
+<td>The app list layer: search box, list, keyboard, and what taps in it do</td>
+</tr>
+<tr>
+<td><code>HomeBlocks</code></td>
+<td>The blocks at the top: clock, date, glance row, media and app widgets; their order; moving them; adding widgets</td>
+</tr>
+<tr>
+<td><code>HomeMenus</code></td>
+<td>Pop-up cards: app menu, folders, long-press menu, rename, clock-app picker</td>
+</tr>
+<tr>
+<td><code>HomeActions</code></td>
+<td>The actions gestures can run: search, app list, notifications, quick settings, lock, settings</td>
+</tr>
+<tr>
+<td><code>FavDrag</code></td>
+<td>Dragging a favorite to reorder it</td>
+</tr>
+<tr>
+<td><code>ThumbPicker</code></td>
+<td>Highlighting an app under the thumb after scrubbing the alphabet; edge scrolling</td>
+</tr>
+<tr>
+<td><code>FirstRun</code></td>
+<td>First-launch favorites, welcome card, default-launcher and notification-access prompts</td>
+</tr>
+</tbody>
+</table></div>
+<p>The view tree, from the back:</p>
+<pre><code>GestureRoot (catches swipes and double-taps on empty space)
+├─ home column: ScrollView → HeaderWidget blocks, WidgetFrames, FavRows
+├─ AppList: search box + ListView (DrawerAdapter; list or grid rows)
+├─ AlphabetView (edge strip; never covered by the other layers)
+└─ Sheet (at most one pop-up card, with its scrim)
+</code></pre>
+<h2 id="apps-search-and-ranking">Apps, search and ranking</h2>
+<ul>
+<li><code>AppRepo</code> lists launchable activities for every profile (<code>LauncherApps</code>), applies renames and
+    hidden flags, and keeps a folded lower-case label on each <code>AppEntry</code> for matching.</li>
+<li><code>Profiles</code> handles work profiles and the Android 15 Private Space (adapted from Fokus).</li>
+<li><code>DrawerAdapter.setQuery</code> ranks apps: <code>FuzzyScore</code> (from KISS), a bonus for matching from the
+    first letter, and <code>Usage.boost</code>, which grows with the log of the launch count and fades over
+    about a month.</li>
+<li><code>SearchExtras</code> adds quick answers above the apps: <code>Calculator</code> results, timers, phone numbers,
+    web addresses, settings pages and the web search row with its dot shortcuts (from Fokus).</li>
+</ul>
+<h2 id="icons">Icons</h2>
+<p><code>IconCache.load(app)</code> goes through these steps, stopping at the first that has the icon:</p>
+<ol>
+<li><strong>Memory</strong>: an <code>LruCache</code> of up to 32 MB, depending on the phone, or 6 MB in animation-free mode.</li>
+<li><strong>Disk</strong>: <code>IconDiskCache</code>, finished PNGs in one folder per icon setup. The setup key
+    includes Waterfall's version, icon size, style, pack, tint, the generate-missing switch and
+    animation-free mode, so changing any of them can never show stale icons. Old folders are
+    deleted. Daily calendar icons are never saved.</li>
+<li>
+<p><strong>Draw it</strong> on a background thread, then save it to disk:</p>
+<ul>
+<li>Built-in Arcticons: <code>ArcticonsPack</code> draws the vector shapes from
+  <code>assets/arcticons/icons.bin</code>. The file is memory-mapped, not read into the heap, and only
+  mappings for installed apps are kept. If the app has no Arcticon and generation is on,
+  <code>LineArt</code> traces the app's own icon into lines in the same style.</li>
+<li>Installed icon pack: <code>IconPack</code> reads its <code>appfilter.xml</code>.</li>
+<li>Otherwise the app's own icon, optionally greyscale or themed (Android 13+).</li>
+</ul>
+</li>
+</ol>
+<p>Callers use <code>IconCache.bind(view, app)</code>, which ignores results that arrive after a list row has
+been reused for another app.</p>
+<h3 id="the-arcticons-data">The Arcticons data</h3>
+<p><code>tools/arcticons/build_assets.py</code> converts the upstream SVGs into <code>icons.bin</code> (format "ARC2":
+one record per icon, points stored as zigzag varint deltas in 1/16 of the 48-unit icon box) and
+<code>appfilter.txt.gz</code> (component → icon name). The build stores <code>icons.bin</code> uncompressed in the APK
+(<code>-0 bin</code> in <code>build.sh</code>) so it can be memory-mapped. The script's header documents
+the format byte by byte; <code>ArcticonsTest</code> decodes every icon to check it.</p>
+<h2 id="notifications-and-media">Notifications and media</h2>
+<ul>
+<li><code>NotifService</code> is the notification listener. It debounces bursts of changes for 120 ms, then
+    hands <code>NotifStore</code> a fresh map of app → newest notifications (skipping ongoing notifications
+    and group summaries that have children).</li>
+<li><code>MediaWatcher</code> watches the active media sessions (this needs the same notification access). It
+    shows the playing session, or the last one if it is merely paused. <code>MediaActions</code> finds the
+    app's own like and save buttons among its custom actions.</li>
+</ul>
+<h2 id="weather-and-updates">Weather and updates</h2>
+<ul>
+<li><code>WeatherReceiver</code> gets weather from the person's weather app, and <code>Weather</code> reads, checks and
+    formats it. Waterfall never fetches weather itself.</li>
+<li><code>Updates</code> asks GitHub for the latest release at most once a day, and <code>UpdateInstaller</code> downloads it
+    and hands it to Android's installer. This is the only use of the internet.</li>
+</ul>
+<p><a href="How-weather-and-updates-work.html">How weather and updates work</a> has the details.</p>
+<h2 id="settings-backups-and-storage">Settings, backups and storage</h2>
+<ul>
+<li><code>Prefs</code> wraps one <code>SharedPreferences</code> file. Favorites, renames and widgets are stored as JSON
+    strings. Readers tolerate wrong types and malformed data, so an old or hand-edited backup can
+    never crash the launcher.</li>
+<li><code>Prefs.exportJson</code> / <code>importJson</code> read and write a backup: every key with its type, sorted so
+    that identical settings give identical files. Widgets and the backup folder are left out of
+    restores because they only make sense on the device that made them.</li>
+<li><code>AutoBackup</code> writes backups to a folder the user picked through the Storage Access Framework
+    (so no storage permission is needed). It is scheduled through <code>JobScheduler</code> (<code>BackupJob</code>),
+    skips writing when nothing changed, and prunes to the chosen number of copies.</li>
+<li><code>Look</code> resolves settings plus wallpaper into concrete colours, fonts and sizes. It is cheap and
+    is compared on every resume.</li>
+</ul>
+<h2 id="tests">Tests</h2>
+<ul>
+<li><code>app/src/test</code>: JUnit tests for the logic (<code>Prefs</code>, search, quick answers, weather, updates, the
+    line tracer, the Arcticons data). They run on your computer in seconds. Android itself isn't there,
+    so <code>MemoryPrefs</code> stands in for the saved settings.</li>
+<li><code>tools/screens.py</code>: opens the home screen, search, the app list and settings on an emulator or
+    phone, to catch crashes and dead screens.</li>
+</ul>
+<p><code>tools/check.sh</code> runs the first kind, Android lint, and <code>tools/check_docs.py</code>, which makes sure that
+names like <code>HomeActions.runAction</code> in comments and in the wiki still exist. GitHub runs all of it on
+every push, the screen tests included. See
+<a href="Testing-and-debugging.html">Testing and debugging</a>.</p>
+<h2 id="every-file">Every file</h2>
+<p>They are all in <code>app/src/main/java/app/waterfall/launcher/</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WaterfallApp</code></td>
+<td>Shared state: settings, apps, icons, notifications, media, background threads</td>
+</tr>
+<tr>
+<td><code>HomeActivity</code></td>
+<td>The home screen: the window, the favorites, switching to the app list, opening apps</td>
+</tr>
+<tr>
+<td><code>AppList</code></td>
+<td>The app list layer: the search box, the list and the keyboard</td>
+</tr>
+<tr>
+<td><code>HomeBlocks</code></td>
+<td>The blocks and widgets at the top: their order, moving them, adding widgets</td>
+</tr>
+<tr>
+<td><code>HomeMenus</code></td>
+<td>Pop-up cards: an app's menu, folders, the long-press menu, rename, picking a clock app</td>
+</tr>
+<tr>
+<td><code>HomeActions</code></td>
+<td>What gestures do (search, notifications, lock…)</td>
+</tr>
+<tr>
+<td><code>ThumbPicker</code></td>
+<td>Picking an app with your thumb after sliding along the alphabet</td>
+</tr>
+<tr>
+<td><code>FirstRun</code></td>
+<td>The welcome card, first favorites and the "make Waterfall your launcher" prompts</td>
+</tr>
+<tr>
+<td><code>AlphabetView</code></td>
+<td>The alphabet along the edge and its wave</td>
+</tr>
+<tr>
+<td><code>FavRow</code>, <code>FavDrag</code>, <code>FolderIcon</code>, <code>IconView</code></td>
+<td>One row of the favorites list, and dragging rows to reorder them</td>
+</tr>
+<tr>
+<td><code>DrawerAdapter</code></td>
+<td>The rows of the app list and the search results, in list or grid</td>
+</tr>
+<tr>
+<td><code>WidgetPickerActivity</code>, <code>WidgetFrame</code></td>
+<td>The widget picker with live previews, and a placed widget</td>
+</tr>
+<tr>
+<td><code>FuzzyScore</code>, <code>Calculator</code>, <code>SearchExtras</code>, <code>Usage</code></td>
+<td>Search matching, quick answers, search engines, usage ranking</td>
+</tr>
+<tr>
+<td><code>Profiles</code>, <code>LockService</code>, <code>GestureRoot</code>, <code>EdgePull</code></td>
+<td>Work profile and Private Space, screen lock, gestures</td>
+</tr>
+<tr>
+<td><code>ArcticonsPack</code>, <code>LineArt</code></td>
+<td>Drawing the built-in Arcticons, and tracing icons for apps it doesn't cover</td>
+</tr>
+<tr>
+<td><code>AutoBackup</code>, <code>BackupJob</code></td>
+<td>Automatic backups to your chosen folder</td>
+</tr>
+<tr>
+<td><code>Sheet</code></td>
+<td>Pop-up cards (menus, pickers)</td>
+</tr>
+<tr>
+<td><code>HeaderWidget</code>, <code>MediaView</code>, <code>MediaActions</code></td>
+<td>The clock, date, alarm and event row, and music controls</td>
+</tr>
+<tr>
+<td><code>Weather</code>, <code>WeatherReceiver</code></td>
+<td>Weather beside the clock, received from your weather app</td>
+</tr>
+<tr>
+<td><code>Updates</code>, <code>UpdateInstaller</code></td>
+<td>Checking GitHub for a new version, the update popup, and installing the update</td>
+</tr>
+<tr>
+<td><code>AppRepo</code>, <code>AppEntry</code>, <code>IconCache</code>, <code>IconDiskCache</code>, <code>IconPack</code>, <code>Shortcuts</code></td>
+<td>Installed apps, their icons and shortcuts</td>
+</tr>
+<tr>
+<td><code>NotifService</code>, <code>NotifStore</code>, <code>MediaWatcher</code></td>
+<td>Notifications and what's playing</td>
+</tr>
+<tr>
+<td><code>Prefs</code>, <code>Look</code>, <code>Ui</code>, <code>Glyph</code></td>
+<td>Saved settings, the current look, view helpers, built-in vector icons</td>
+</tr>
+<tr>
+<td><code>SettingsActivity</code>, <code>SettingsList</code></td>
+<td>What is on the settings screen, one method per section, and how its rows look and work</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="Common-changes.html">Common changes</a> says which of these to touch for the usual changes.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Architecture.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

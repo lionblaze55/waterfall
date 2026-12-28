@@ -1,6 +1,6 @@
 **[[Home]]**
 
-**Using Waterfall**
+**User guide**
 - [[Getting started]]
 - [[Using Waterfall]]
 - [[Search]]
@@ -9,18 +9,27 @@
 - [[Settings]]
 - [[Features]]
 - [[Troubleshooting]]
-
-**About**
 - [[Privacy]]
-- [[Building from source]]
 
-**Developers**
-- [[Developer guide]]
+**Developer guide**
+- [[Start here|Developer guide]]
+- [[Building from source]]
+- [[Your first change]]
+- [[Android basics]]
+- [[Common changes]]
+- [[Testing and debugging]]
+
+**How it works**
+- [[Architecture]]
 - [[Code tour]]
 - [[How the home screen works]]
 - [[How search works]]
 - [[How icons work]]
+- [[How weather and updates work]]
 - [[How data is stored]]
-- [[Common changes]]
-- [[Testing and debugging]]
+- [[Design decisions]]
 - [[Glossary]]
+
+**Running the project**
+- [[Releasing]]
+- [[Long-term upkeep]]

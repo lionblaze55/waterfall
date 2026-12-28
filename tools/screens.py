@@ -11,7 +11,7 @@ version ("Waterfall debug") and clears its settings before each check. Your own 
 touched.
 
 It taps and swipes like a person would, then reads what is on the screen. That catches crashes and
-screens that don't open; how things look still needs eyes (RELEASING.md has the list).
+screens that don't open; how things look still needs eyes (docs/wiki/Releasing.md has the list).
 
 To add a check, write a check_something() function below. Needs adb and python3, nothing else.
 """

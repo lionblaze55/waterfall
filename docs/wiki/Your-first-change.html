@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first change - Waterfall wiki</title>
+<meta name="description" content="Your first change - Waterfall wiki">
+<meta property="og:title" content="Your first change - Waterfall wiki">
+<meta property="og:description" content="Your first change - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>User guide</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+<li><a href="Privacy.html">Privacy</a></li>
+</ul>
+<p><strong>Developer guide</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html" aria-current="page">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
+</ul></nav>
+<main class="doc"><h1 id="your-first-change">Your first change</h1>
+<p>This page adds a small feature from start to finish: typing <code>20c</code> in search will show <code>68°F</code>, and
+<code>68f</code> will show <code>20°C</code>. It takes about half an hour, and it goes through every step a real change
+needs. When you're done you can keep it or throw it away.</p>
+<p>Set up the tools first (<a href="Building-from-source.html">Building from source</a>) and check that <code>./build.sh install</code> puts "Waterfall
+debug" on your phone or emulator.</p>
+<h2 id="1-make-a-branch">1. Make a branch</h2>
+<pre><code class="language-sh">git switch -c temperatures
+</code></pre>
+<p>Your work stays separate until you decide to merge it.</p>
+<h2 id="2-find-the-right-place">2. Find the right place</h2>
+<p><a href="Common-changes.html">Common changes</a> has a recipe called "Add a quick answer". It says the detection goes in
+<code>Calculator</code> and the result row in <code>SearchExtras.top</code>. When there is no recipe, start from the table of
+files in <a href="Architecture.html">Architecture</a>, or search the code for a word you can see on the screen.</p>
+<h2 id="3-write-the-logic">3. Write the logic</h2>
+<p>Open <code>Calculator.java</code> in <code>app/src/main/java/app/waterfall/launcher/</code> and add this above the
+"timers and phone numbers" heading:</p>
+<pre><code class="language-java">// ---- temperatures ---------------------------------------------------------------------------
+
+/** A number, then c or f: &quot;20c&quot;, &quot;-4.5 F&quot;, &quot;68°f&quot;. */
+private static final Pattern TEMPERATURE = Pattern.compile(&quot;(-?\\d+(?:\\.\\d+)?)\\s*°?\\s*([cCfF])&quot;);
+
+/** &quot;20c&quot; as &quot;68°F&quot; and &quot;68f&quot; as &quot;20°C&quot;, or null if the text isn't a temperature. */
+static String convertTemperature(String query) {
+    Matcher m = TEMPERATURE.matcher(query.trim());
+    if (!m.matches()) return null;
+    double degrees = Double.parseDouble(m.group(1));
+    if (m.group(2).equalsIgnoreCase(&quot;c&quot;)) return Math.round(degrees * 9 / 5 + 32) + &quot;°F&quot;;
+    return Math.round((degrees - 32) * 5 / 9) + &quot;°C&quot;;
+}
+</code></pre>
+<p>It takes text and returns text, and uses nothing from Android. That's on purpose: it means the next
+step can test it without a phone.</p>
+<h2 id="4-test-it">4. Test it</h2>
+<p>Add this to <code>CalculatorTest.java</code> in <code>app/src/test/java/app/waterfall/launcher/</code>, before the last <code>}</code>:</p>
+<pre><code class="language-java">@Test
+public void temperatures() {
+    assertEquals(&quot;68°F&quot;, Calculator.convertTemperature(&quot;20c&quot;));
+    assertEquals(&quot;20°C&quot;, Calculator.convertTemperature(&quot;68 f&quot;));
+    assertEquals(&quot;below zero&quot;, &quot;14°F&quot;, Calculator.convertTemperature(&quot;-10C&quot;));
+    assertNull(&quot;not a temperature&quot;, Calculator.convertTemperature(&quot;cafe&quot;));
+    assertNull(&quot;no number&quot;, Calculator.convertTemperature(&quot;c&quot;));
+}
+</code></pre>
+<p>Run just that class:</p>
+<pre><code class="language-sh">./build.sh debug &amp;&amp; tools/test.sh CalculatorTest
+</code></pre>
+<p>It should end with <code>OK (5 tests)</code>. Try changing a <code>68</code> to <code>69</code> to see what a failure looks like, then
+change it back.</p>
+<h2 id="5-show-it">5. Show it</h2>
+<p>In <code>SearchExtras.java</code>, find the method <code>top</code>. Above the line that starts <code>int secs =</code>, add:</p>
+<pre><code class="language-java">String converted = Calculator.convertTemperature(t);
+if (converted != null &amp;&amp; prefs.b(Prefs.SEARCH_CALC, true)) {
+    Item it = new Item();
+    it.glyph = Glyph.EQUALS;
+    it.title = &quot;= &quot; + converted;
+    it.sub = t + &quot;  ·  tap to copy&quot;;
+    it.copy = converted;
+    it.toast = &quot;Copied &quot; + converted;
+    out.add(it);
+}
+</code></pre>
+<p><code>prefs.b(Prefs.SEARCH_CALC, true)</code> reads the "Quick answers" switch, so people who turned quick
+answers off don't get this one either.</p>
+<h2 id="6-try-it">6. Try it</h2>
+<pre><code class="language-sh">./build.sh install
+</code></pre>
+<p>Open Waterfall debug, swipe up and type <code>20c</code>. Then try what a person might do by accident: <code>20</code>,
+<code>c</code>, <code>20 cats</code>. Turn on Settings → Look → Animation-free mode and look once more.</p>
+<h2 id="7-write-it-down">7. Write it down</h2>
+<p>Two pages mention quick answers, so both need a line:</p>
+<ul>
+<li>the table in <a href="Search.html">Search</a> (<code>docs/wiki/Search.md</code>)</li>
+<li>the quick answers table in <a href="How-search-works.html">How search works</a> (<code>docs/wiki/How-search-works.md</code>)</li>
+</ul>
+<p>Then rebuild the website, which has a copy of the wiki:</p>
+<pre><code class="language-sh">python3 site/build.py
+</code></pre>
+<h2 id="8-check-everything">8. Check everything</h2>
+<pre><code class="language-sh">tools/check.sh
+</code></pre>
+<p>This builds the app, runs all the tests and Android lint, and makes sure the docs and website match
+the code. It stops at the first problem and says what it is. When it ends with "all checks passed",
+commit:</p>
+<pre><code class="language-sh">git add -A
+git commit -m &quot;Search: convert temperatures&quot;
+</code></pre>
+<p>Merge it into <code>main</code> when you're happy with it, or go back with <code>git switch main</code> and delete the
+branch with <code>git branch -D temperatures</code>.</p>
+<h2 id="what-next">What next</h2>
+<ul>
+<li><a href="Common-changes.html">Common changes</a> has recipes for settings, gestures, home screen blocks, menus and more.</li>
+<li><a href="Releasing.html">Releasing</a> has the steps for getting your change to people.</li>
+</ul>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Your-first-change.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

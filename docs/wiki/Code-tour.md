@@ -21,7 +21,7 @@ method names are real; search for them in `app/src/main/java/app/waterfall/launc
    - a `GestureRoot` becomes the root view, then three layers go on top of each other:
      `buildHomeColumn` (blocks and favorites), an `AppList` (search box and app list),
      `buildAlphabet` (the letter strip);
-   - finally `HomeBlocks.rebuildWidgets`, `rebuildHome`, `AppList.refresh` and `refreshHeader` fill
+   - finally `HomeBlocks.rebuildBlocks`, `rebuildHome`, `AppList.refresh` and `refreshHeader` fill
      them in.
 2. **`onStart`** starts listening: widgets, notifications, media, and a receiver for the clock tick,
    battery and next-alarm changes.
@@ -119,6 +119,20 @@ For a folder, tap and long-press both open `HomeMenus.showFolderSheet`.
 widget comes back to `HomeActivity.onActivityResult`, then `HomeBlocks.beginAddWidget` binds it
 (asking Android's permission if needed), `configureOrAddWidget` runs the widget's own setup screen if
 it has one, and `addWidget` saves it. `rebuildBlocks` lays it out.
+
+## Weather arrives
+
+A weather app sends its broadcast, and Android starts `WeatherReceiver` even if Waterfall isn't running.
+`Weather.parse` reads the message on the background thread, and the reading is saved. If the home screen
+is showing, its `weatherWatcher` sees the change and `refreshHeader` shows it.
+
+## A new version is out
+
+`HomeActivity.onResume` calls `Updates.checkIfDue`. Once a day it asks GitHub (`Updates.check`), and if
+the release is newer (`Updates.newer`) `Updates.show` opens the popup. **Update** goes to
+`UpdateInstaller.start`, which downloads the APK and hands it to Android.
+
+See [[How weather and updates work]].
 
 ## A backup runs
 

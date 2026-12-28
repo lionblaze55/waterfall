@@ -11,7 +11,7 @@ This:
   - creates fastlane/metadata/android/en-US/changelogs/16.txt for F-Droid
 
 Then fill in the two changelogs and run `tools/check.sh --release`, which fails until both have
-real text. RELEASING.md has the full list of release steps.
+real text. docs/wiki/Releasing.md has the full list of release steps.
 """
 import os
 import re

@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a></li>
@@ -42,23 +42,33 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html" aria-current="page">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
 <li><a href="How-search-works.html">How search works</a></li>
 <li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a></li>
-<li><a href="Testing-and-debugging.html" aria-current="page">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="testing-and-debugging">Testing and debugging</h1>
 <h2 id="one-command">One command</h2>
@@ -121,14 +131,18 @@ open the home screen, search, the app list and settings, and press things:</p>
 tools/screens.py settings     # just one
 </code></pre>
 <p>They catch crashes and screens that don't open. How things look and feel, notifications, media and
-widgets are still checked by hand on a phone; <code>RELEASING.md</code> has the list.</p>
+widgets are still checked by hand on a phone; <a href="Releasing.html">Releasing</a> has the list.</p>
+<p>A slow emulator can fail a check for no good reason. Run the one that failed again by itself before you
+look for a bug. If <code>adb logcat -d | grep "ANR in"</code> shows Waterfall next to Android's own apps, the
+emulator was too slow and Android closed it. Never run the script twice at the same time.</p>
 <h2 id="lint">Lint</h2>
 <p>Android lint looks for mistakes in the code: a feature used on a version of Android that doesn't
 have it, a missing permission, a leak. <code>tools/lint.sh</code> runs it. An error fails the check and says what
 to do. <code>app/lint.xml</code> lists the few checks Waterfall turns off, each with its reason.</p>
-<p><code>tools/check_docs.py</code> does the same for the documentation: links to pages that don't exist, comments
-and wiki pages that name a <code>Class.member</code> that has been renamed, classes missing from the README's
-table, and, with <code>--release</code>, version numbers and release notes that don't line up.</p>
+<p><code>tools/check_docs.py</code> does the same for the documentation. It finds links to pages that don't exist,
+files, classes and methods that a comment or page mentions but that are gone, classes missing from the
+table in <a href="Architecture.html">Architecture</a>, setting keys missing from <a href="How-data-is-stored.html">How data is stored</a>, and, with <code>--release</code>,
+version numbers and release notes that don't line up.</p>
 <h2 id="debug-builds">Debug builds</h2>
 <p><code>./build.sh install</code> builds a debug version and installs it on the connected phone. It is a separate app
 (<code>app.waterfall.launcher.debug</code>, called "Waterfall debug"), so it doesn't share the settings of the
@@ -140,6 +154,85 @@ adb shell run-as app.waterfall.launcher.debug cat shared_prefs/waterfall.xml
 <code>build/Waterfall-&lt;version&gt;-debug.apk</code>.</p>
 <p><code>waterfall.xml</code> holds every setting and the favorites (see <a href="How-data-is-stored.html">How data is stored</a>). Don't publish
 debug builds: they are slower, and anyone with a cable can read their files.</p>
+<h2 id="where-to-look">Where to look</h2>
+<p>Start from what you can see. <a href="Code-tour.html">Code tour</a> then follows what happens step by step.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What's wrong</th>
+<th>Look at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A setting has no effect, or only after a restart</td>
+<td>Is it saved with <code>Prefs.put</code>? Is the same key and default used where it's read? <code>HomeActivity.onResume</code> decides whether to rebuild</td>
+</tr>
+<tr>
+<td>An app is missing or listed twice</td>
+<td><code>AppRepo.load</code>; <code>Prefs.hidden</code></td>
+</tr>
+<tr>
+<td>An icon is wrong, old or missing</td>
+<td><code>IconCache.load</code>, then <code>render</code> or <code>renderLines</code>. Changing the icon style and back clears the saved ones</td>
+</tr>
+<tr>
+<td>Search finds the wrong thing first</td>
+<td><code>DrawerAdapter.rank</code>, <code>FuzzyScore</code>, <code>Usage.boost</code></td>
+</tr>
+<tr>
+<td>A quick answer appears when it shouldn't</td>
+<td><code>SearchExtras.top</code> and the matching method in <code>Calculator</code></td>
+</tr>
+<tr>
+<td>A swipe or tap does nothing, or the wrong thing</td>
+<td><code>GestureRoot</code>, then <code>HomeActivity.canSwipe</code>. On a favorite: <code>FavRow.onTouchEvent</code></td>
+</tr>
+<tr>
+<td>Sliding from the letters picks the wrong app</td>
+<td><code>ThumbPicker</code></td>
+</tr>
+<tr>
+<td>No notification previews or dots</td>
+<td><code>NotifService.reloadNow</code> decides which ones count</td>
+</tr>
+<tr>
+<td>Music controls missing or stuck</td>
+<td><code>MediaWatcher.pick</code></td>
+</tr>
+<tr>
+<td>Weather missing or old</td>
+<td><code>Weather.parse</code>; send a test message, as in <a href="How-weather-and-updates-work.html">How weather and updates work</a></td>
+</tr>
+<tr>
+<td>Text is hidden behind a bar or the keyboard</td>
+<td><code>HomeActivity.applyInsets</code></td>
+</tr>
+<tr>
+<td>A widget won't add, or comes back empty</td>
+<td><code>HomeActivity.onActivityResult</code>, <code>HomeBlocks</code></td>
+</tr>
+<tr>
+<td>Backups don't run</td>
+<td><code>AutoBackup.schedule</code> and <code>AutoBackup.run</code>; the error is stored in <code>backup_error</code> and shown in settings</td>
+</tr>
+<tr>
+<td>The update popup doesn't come</td>
+<td><code>Updates.checkIfDue</code></td>
+</tr>
+<tr>
+<td>Scrolling stutters</td>
+<td>Something slow on the main thread: look for work in <code>DrawerAdapter.getView</code> or an <code>onDraw</code></td>
+</tr>
+<tr>
+<td>It only happens on one brand of phone</td>
+<td>Phone makers change Android. Ask for a crash log, and look for a <code>catch</code> that hides the problem</td>
+</tr>
+</tbody>
+</table></div>
+<p>When reading isn't enough, add <code>android.util.Log.d("Waterfall", "got here: " + value)</code>, run
+<code>./build.sh install</code>, and watch with <code>adb logcat -s Waterfall</code>. Take the lines out again before
+committing.</p>
 <h2 id="crashes">Crashes</h2>
 <p>Waterfall writes no logs of its own. Android logs every crash with its stack trace:</p>
 <pre><code class="language-sh">adb logcat -b crash
@@ -190,19 +283,19 @@ not their app list) and say what they were doing.</p>
 <h2 id="things-that-are-easy-to-get-wrong">Things that are easy to get wrong</h2>
 <ul>
 <li><strong>Main thread:</strong> loading apps, drawing icons, reading icon packs and writing backups all run on
-  <code>WaterfallApp.io</code>. Views must only be touched on the main thread (<code>app.main.post</code>).</li>
+    <code>WaterfallApp.io</code>. Views must only be touched on the main thread (<code>app.main.post</code>).</li>
 <li><strong>Saving on the way out:</strong> <code>SharedPreferences.apply()</code> looks free, but Android waits in the
-  activity's <code>onStop</code> until the file is written and synced. Anything saved as an app is launched
-  (like <code>Usage</code>) is written with <code>commit()</code> on <code>WaterfallApp.saves</code>, which runs saves in order.</li>
+    activity's <code>onStop</code> until the file is written and synced. Anything saved as an app is launched
+    (like <code>Usage</code>) is written with <code>commit()</code> on <code>WaterfallApp.saves</code>, which runs saves in order.</li>
 <li><strong>Low-end phones:</strong> animation-free mode turns itself on for phones that report low RAM, allow
-  apps 128 MB or less, or have animations switched off. Check new animations and caches in that
-  mode too, and keep work out of <code>onDraw</code> and <code>getView</code>, which run for every frame and every row.</li>
+    apps 128 MB or less, or have animations switched off. Check new animations and caches in that
+    mode too, and keep work out of <code>onDraw</code> and <code>getView</code>, which run for every frame and every row.</li>
 <li><strong>Recycled rows:</strong> the app list reuses rows while scrolling. Anything finished later (an icon) must
-  check that the row still shows the same app; see <code>IconCache.bind</code>.</li>
+    check that the row still shows the same app; see <code>IconCache.bind</code>.</li>
 <li><strong>Android versions:</strong> the app runs on Android 8 (API 26) and newer. Anything newer than that goes
-  inside <code>if (Build.VERSION.SDK_INT &gt;= …)</code>; lint fails the build if you forget.</li>
+    inside <code>if (Build.VERSION.SDK_INT &gt;= …)</code>; lint fails the build if you forget.</li>
 <li><strong><code>icons.bin</code> must stay uncompressed</strong> in the APK (<code>-0 bin</code> in <code>build.sh</code>), or the
-  built-in icons fail to load.</li>
+    built-in icons fail to load.</li>
 </ul>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Testing-and-debugging.md">Edit this page on GitHub</a></p></main></div>
 

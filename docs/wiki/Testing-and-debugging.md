@@ -40,7 +40,11 @@ tools/screens.py settings     # just one
 ```
 
 They catch crashes and screens that don't open. How things look and feel, notifications, media and
-widgets are still checked by hand on a phone; `RELEASING.md` has the list.
+widgets are still checked by hand on a phone; [[Releasing]] has the list.
+
+A slow emulator can fail a check for no good reason. Run the one that failed again by itself before you
+look for a bug. If `adb logcat -d | grep "ANR in"` shows Waterfall next to Android's own apps, the
+emulator was too slow and Android closed it. Never run the script twice at the same time.
 
 ## Lint
 
@@ -48,9 +52,10 @@ Android lint looks for mistakes in the code: a feature used on a version of Andr
 have it, a missing permission, a leak. `tools/lint.sh` runs it. An error fails the check and says what
 to do. `app/lint.xml` lists the few checks Waterfall turns off, each with its reason.
 
-`tools/check_docs.py` does the same for the documentation: links to pages that don't exist, comments
-and wiki pages that name a `Class.member` that has been renamed, classes missing from the README's
-table, and, with `--release`, version numbers and release notes that don't line up.
+`tools/check_docs.py` does the same for the documentation. It finds links to pages that don't exist,
+files, classes and methods that a comment or page mentions but that are gone, classes missing from the
+table in [[Architecture]], setting keys missing from [[How data is stored]], and, with `--release`,
+version numbers and release notes that don't line up.
 
 ## Debug builds
 
@@ -68,6 +73,33 @@ To step through the code, open Android Studio, choose **File → Profile or Debu
 
 `waterfall.xml` holds every setting and the favorites (see [[How data is stored]]). Don't publish
 debug builds: they are slower, and anyone with a cable can read their files.
+
+## Where to look
+
+Start from what you can see. [[Code tour]] then follows what happens step by step.
+
+| What's wrong | Look at |
+| --- | --- |
+| A setting has no effect, or only after a restart | Is it saved with `Prefs.put`? Is the same key and default used where it's read? `HomeActivity.onResume` decides whether to rebuild |
+| An app is missing or listed twice | `AppRepo.load`; `Prefs.hidden` |
+| An icon is wrong, old or missing | `IconCache.load`, then `render` or `renderLines`. Changing the icon style and back clears the saved ones |
+| Search finds the wrong thing first | `DrawerAdapter.rank`, `FuzzyScore`, `Usage.boost` |
+| A quick answer appears when it shouldn't | `SearchExtras.top` and the matching method in `Calculator` |
+| A swipe or tap does nothing, or the wrong thing | `GestureRoot`, then `HomeActivity.canSwipe`. On a favorite: `FavRow.onTouchEvent` |
+| Sliding from the letters picks the wrong app | `ThumbPicker` |
+| No notification previews or dots | `NotifService.reloadNow` decides which ones count |
+| Music controls missing or stuck | `MediaWatcher.pick` |
+| Weather missing or old | `Weather.parse`; send a test message, as in [[How weather and updates work]] |
+| Text is hidden behind a bar or the keyboard | `HomeActivity.applyInsets` |
+| A widget won't add, or comes back empty | `HomeActivity.onActivityResult`, `HomeBlocks` |
+| Backups don't run | `AutoBackup.schedule` and `AutoBackup.run`; the error is stored in `backup_error` and shown in settings |
+| The update popup doesn't come | `Updates.checkIfDue` |
+| Scrolling stutters | Something slow on the main thread: look for work in `DrawerAdapter.getView` or an `onDraw` |
+| It only happens on one brand of phone | Phone makers change Android. Ask for a crash log, and look for a `catch` that hides the problem |
+
+When reading isn't enough, add `android.util.Log.d("Waterfall", "got here: " + value)`, run
+`./build.sh install`, and watch with `adb logcat -s Waterfall`. Take the lines out again before
+committing.
 
 ## Crashes
 

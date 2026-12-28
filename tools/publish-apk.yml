@@ -2,7 +2,7 @@
 # release. This file lives in tools/ on main; the script copies it onto the branch, where it runs.
 #
 # The branch holds this workflow and release/: the APK, its version and the main commit it was
-# built from. It's replaced (force-pushed) on every drop, so it never grows. See RELEASING.md.
+# built from. It's replaced (force-pushed) on every drop, so it never grows. See docs/wiki/Releasing.md.
 name: Publish APK
 
 on:

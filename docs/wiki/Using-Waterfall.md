@@ -4,7 +4,8 @@
 
 From top to bottom:
 
-- **Header blocks**: the clock, the date and battery level, a glance row with your next alarm (and
+- **Header blocks**: the clock, the weather if your weather app shares it (see
+  [[Troubleshooting]]), the date and battery level, a glance row with your next alarm (and
   optionally your next calendar event), and media controls while something is playing. Tap the
   clock or alarm to open your clock app, the date to open your calendar, the battery for battery
   settings.

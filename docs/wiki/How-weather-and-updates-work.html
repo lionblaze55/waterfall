@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How weather and updates work - Waterfall wiki</title>
+<meta name="description" content="How weather and updates work - Waterfall wiki">
+<meta property="og:title" content="How weather and updates work - Waterfall wiki">
+<meta property="og:description" content="How weather and updates work - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>User guide</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+<li><a href="Privacy.html">Privacy</a></li>
+</ul>
+<p><strong>Developer guide</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html" aria-current="page">How weather and updates work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
+</ul></nav>
+<main class="doc"><h1 id="how-weather-and-updates-work">How weather and updates work</h1>
+<p>The two parts of Waterfall that deal with the outside world. Weather comes from another app on the
+phone, and updates come from GitHub.</p>
+<h2 id="weather">Weather</h2>
+<p>Waterfall never fetches weather. Weather apps can already share theirs with
+<a href="https://gadgetbridge.org">Gadgetbridge</a>, an app for smartwatches, by sending a broadcast that any app
+may listen for. Waterfall listens for the same one.</p>
+<ol>
+<li>A weather app sends <code>Weather.ACTION</code>. <code>WeatherReceiver</code> is declared in the manifest, so this works
+    even when Waterfall isn't running.</li>
+<li>On the background thread, <code>Weather.parse</code> reads the message. It holds either <code>WeatherJson</code> (one
+    place, plain text) or <code>WeatherGz</code> (a list of places, compressed), or both. Only the first place is
+    used.</li>
+<li>The result is saved under <code>weather</code>, and "a message arrived" under <code>weather_seen</code>, so settings can
+    tell "nothing has arrived" from "it couldn't be read". They're written directly rather than with
+    <code>Prefs.put</code>, because new weather shouldn't rebuild the whole home screen.</li>
+<li><code>HomeActivity</code>'s <code>weatherWatcher</code> notices the change and refreshes the header, where
+    <code>HeaderWidget</code> shows the icon and temperature.</li>
+</ol>
+<p>What the message contains, and what Waterfall uses:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>currentTemp</code></td>
+<td>Temperature in kelvin. Outside 170 to 340 the message is ignored</td>
+</tr>
+<tr>
+<td><code>currentConditionCode</code></td>
+<td>An OpenWeatherMap code: 2xx thunderstorm, 3xx drizzle, 5xx rain, 6xx snow, 7xx fog, 800 clear, 801 and up clouds. <code>Weather.icon</code> turns it into one of the icons in <code>res/drawable</code></td>
+</tr>
+<tr>
+<td><code>currentCondition</code></td>
+<td>The same in words, for screen readers</td>
+</tr>
+<tr>
+<td><code>airQuality.aqi</code></td>
+<td>Air quality, if the app sends it</td>
+</tr>
+<tr>
+<td>everything else</td>
+<td>Ignored, including the name and position of the place</td>
+</tr>
+</tbody>
+</table></div>
+<p>A reading older than 12 hours (<code>Weather.STALE_MS</code>) shows as <code>--°</code>. Any app can send this broadcast, so
+the message is never trusted: its size is limited, odd values are dropped, and the worst a bad one can
+do is show a wrong temperature. <code>WeatherTest</code> has example messages from each weather app.</p>
+<p>Tapping the weather opens the app that sent it. Android only says which one on version 14 and newer,
+and only if that app allows it. Otherwise Waterfall opens whichever app from <code>Weather.KNOWN_APPS</code> is
+installed, and asks if there are several.</p>
+<p>To try it without a weather app, send a message yourself:</p>
+<pre><code class="language-sh">adb shell &quot;am broadcast -a nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER \
+    -p app.waterfall.launcher.debug \
+    --es WeatherJson '{\&quot;currentTemp\&quot;:290,\&quot;currentConditionCode\&quot;:800}'&quot;
+</code></pre>
+<h2 id="updates">Updates</h2>
+<p><code>Updates</code> asks GitHub for the latest release, and <code>UpdateInstaller</code> downloads and installs it.</p>
+<ol>
+<li>When the home screen comes to the front, <code>Updates.checkIfDue</code> looks at the clock. It continues only
+    if the update popup is on, the welcome card has been dealt with, the last check was a day ago or
+    more, and the last failed try was an hour ago or more.</li>
+<li><code>Updates.check</code> asks <code>Updates.LATEST</code> on a thread of its own, because a bad connection can take half
+    a minute to give up.</li>
+<li><code>Updates.parse</code> reads the version from the release's tag, the notes from its text, and the APK
+    from its attached files. <code>Updates.newer</code> compares version numbers part by part, so 1.10 is
+    newer than 1.9.</li>
+<li>If there is a newer version, <code>Updates.show</code> opens the popup, but only over the plain home screen. If
+    something else is open, it waits until the home screen is back.</li>
+<li><strong>Update</strong> starts <code>UpdateInstaller.start</code>, which writes the download straight into an Android
+    install session. Android checks that it is Waterfall, signed with the same key, and asks the person
+    to confirm.</li>
+</ol>
+<p>This depends on how releases are made: the tag must be <code>v</code> and the version, and the APK must be
+attached. <code>tools/drop-release.sh</code> does both (see <a href="Releasing.html">Releasing</a>). The popup's text is the release notes,
+which come from <code>CHANGELOG.md</code>, so write that for the people who'll read it there.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/How-weather-and-updates-work.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

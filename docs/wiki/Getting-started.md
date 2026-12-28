@@ -4,7 +4,8 @@
 
 Waterfall needs Android 8.0 or newer.
 
-1. Install the APK (from the project's release page or F-Droid).
+1. Download the APK from the [release page](https://github.com/lionblaze55/waterfall/releases/latest)
+   and open it. Android asks you to allow installing from your browser the first time.
 2. Open **Waterfall** from your app list. This opens Waterfall's settings.
 3. Tap **Home screen** at the top and choose Waterfall as your home app.
 
@@ -34,6 +35,11 @@ them:
 1. Open Android **Settings → Apps → Waterfall**.
 2. Tap the **⋮** menu in the top corner and choose **Allow restricted settings**.
 3. Go back and turn the switch on.
+
+## Updating
+
+Waterfall looks for a new version once a day and shows you what's new. Tap **Update** to install it; your
+favorites and settings stay. You can also check by hand, or turn this off, in Settings → Updates.
 
 ## Going back to your old launcher
 

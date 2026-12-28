@@ -125,7 +125,7 @@ oldest beyond `backup_keep` are deleted. They're created through the Storage Acc
 ## Resetting
 
 `Prefs.resetSettings` removes every key except `favorites`, `hidden`, `renames`, `widgets`, `usage`,
-`setup_done`, `pending_widget` and the `backup_` keys. Settings go back to their defaults; what the
+`setup_done`, `pending_widget`, `weather`, `weather_seen`, `update_checked` and the `backup_` keys. Settings go back to their defaults; what the
 person built stays.
 
 ## Adding something to store

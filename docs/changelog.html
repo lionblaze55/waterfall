@@ -38,29 +38,29 @@ brackets).</p>
 <p>This version is about keeping Waterfall easy to maintain.</p>
 <ul>
 <li><strong>Current Android tools:</strong> <code>build.sh</code> now uses Google's current build tools and Android 16's SDK,
-  instead of old Debian packages and Android 6's. The app still has no libraries.</li>
+    instead of old Debian packages and Android 6's. The app still has no libraries.</li>
 <li><strong>Shorter code:</strong> new Android features are called directly instead of by name, and the settings
-  screen, the app list and dragging favorites have their own small files.</li>
+    screen, the app list and dragging favorites have their own small files.</li>
 <li><strong>Checks:</strong> the logic tests are ordinary JUnit tests, Android lint looks over the code, and GitHub
-  opens the home screen, search, the app list and settings on an emulator with every change.</li>
+    opens the home screen, search, the app list and settings on an emulator with every change.</li>
 <li><strong>Test builds</strong> (<code>./build.sh install</code>) install beside the real Waterfall, with their own settings.</li>
 </ul>
 <h2 id="191-19-install-updates-in-the-app">1.9.1 (19): install updates in the app</h2>
 <ul>
 <li>Tapping Update now downloads the new version inside Waterfall and opens Android's installer,
-  instead of sending you to the browser. Android asks once to allow Waterfall to install apps, and
-  asks you to confirm every update.</li>
+    instead of sending you to the browser. Android asks once to allow Waterfall to install apps, and
+    asks you to confirm every update.</li>
 <li>This adds the permission to install apps. It is only used for Waterfall's own updates.</li>
 <li>The website now has the wiki, the changelog and a download page.</li>
 </ul>
 <h2 id="190-18-update-checks">1.9.0 (18): update checks</h2>
 <ul>
 <li>Waterfall can now tell you when a new version is out. Once a day it asks GitHub for the latest
-  release and, if there is one, shows what changed with a button to download it.</li>
+    release and, if there is one, shows what changed with a button to download it.</li>
 <li>"Don't show again" on that popup turns it off, and automatic checks with it. You can turn it back
-  on, or check by hand, in Settings → Updates.</li>
+    on, or check by hand, in Settings → Updates.</li>
 <li><strong>Waterfall now has the internet permission.</strong> The update check is the only thing it is used for.
-  Nothing Waterfall sees on your phone is sent anywhere.</li>
+    Nothing Waterfall sees on your phone is sent anywhere.</li>
 <li>For developers: releases are published from a signed build with <code>tools/drop-release.sh</code>.</li>
 </ul>
 <h2 id="181-17-smoother-on-slow-phones">1.8.1 (17): smoother on slow phones</h2>
@@ -68,26 +68,26 @@ brackets).</p>
 <li>Opening an app no longer makes Waterfall pause for a moment while it saves launch counts.</li>
 <li>App icons no longer flicker when Waterfall starts or reloads them.</li>
 <li>Waterfall uses less memory on phones that have little, and gives memory back when the phone
-  runs short, so it is less likely to be closed and slow to come back.</li>
+    runs short, so it is less likely to be closed and slow to come back.</li>
 <li>Scrolling the app list does a little less work for each letter heading.</li>
 <li>For developers: <code>tests/bench.sh</code> for timing search and icons, a "clear code comes first" rule,
-  and a hand-editable website source (<code>site/src/index.html</code> and <code>style.css</code>).</li>
+    and a hand-editable website source (<code>site/src/index.html</code> and <code>style.css</code>).</li>
 </ul>
 <h2 id="180-16-weather">1.8.0 (16): weather</h2>
 <ul>
 <li><strong>Weather beside the clock.</strong> The temperature and a small icon for the conditions, in the
-  style of Fokus Launcher, with a °F / °C setting (your region's unit until you pick one) and an
-  optional air quality number. Tap it to open your weather app.</li>
+    style of Fokus Launcher, with a °F / °C setting (your region's unit until you pick one) and an
+    optional air quality number. Tap it to open your weather app.</li>
 <li><strong>Still no internet permission.</strong> Waterfall doesn't fetch the weather: your own weather app
-  shares it, in the format Gadgetbridge uses. Weather Master, Breezy Weather and QuickWeather
-  work; see the wiki's Settings page for how to turn sharing on. Only the temperature,
-  condition and air quality are kept, never your location.</li>
+    shares it, in the format Gadgetbridge uses. Weather Master, Breezy Weather and QuickWeather
+    work; see the wiki's Settings page for how to turn sharing on. Only the temperature,
+    condition and air quality are kept, never your location.</li>
 <li>Settings show when weather last arrived, to help with setup.</li>
 <li><strong>Restart Waterfall</strong> in Settings → Reset, for when something seems stuck.</li>
 <li>The "Quick answers" setting no longer claims to cover phone numbers (they always show).</li>
 <li>For developers: a wiki developer guide, <code>tools/check.sh</code> (build, tests, lint, website), a
-  GitHub check on every push, <code>tools/bump_version.py</code> and <code>RELEASING.md</code>. The website now
-  serves its own fonts and is generated from <code>site/</code>.</li>
+    GitHub check on every push, <code>tools/bump_version.py</code> and <code>RELEASING.md</code>. The website now
+    serves its own fonts and is generated from <code>site/</code>.</li>
 </ul>
 <h2 id="170-15-first-public-release">1.7.0 (15): first public release</h2>
 <p>One visible change from 1.6.4: opening and closing search and the app list now moves up and
@@ -95,29 +95,29 @@ down (the home screen drifts up as the list rises from below) instead of sideway
 <p>Everything else works as before. This release prepares the project for the public:</p>
 <ul>
 <li>The home screen code is split into focused classes (<code>HomeBlocks</code>, <code>HomeMenus</code>,
-  <code>HomeActions</code>, <code>ThumbPicker</code>, <code>FirstRun</code>) instead of one very large file.</li>
+    <code>HomeActions</code>, <code>ThumbPicker</code>, <code>FirstRun</code>) instead of one very large file.</li>
 <li>Every class and every non-obvious method has a doc comment. Numbers that affect behaviour
-  (gesture distances, cache sizes, time windows) say why they have the value they do.</li>
+    (gesture distances, cache sizes, time windows) say why they have the value they do.</li>
 <li>New <code>ARCHITECTURE.md</code>, <code>CONTRIBUTING.md</code>, <code>PRIVACY.md</code>, a user wiki in <code>docs/wiki/</code>, and
-  F-Droid / fastlane store metadata.</li>
+    F-Droid / fastlane store metadata.</li>
 </ul>
 <h2 id="before-170-development-builds-10-to-164">Before 1.7.0: development builds (1.0 to 1.6.4)</h2>
 <p>Private test builds that grew the feature set now in 1.7.0:</p>
 <ul>
 <li>The single-list home screen with favorites, folders, drag to reorder and notification
-  previews; the alphabet strip with its wave and thumb picking (list and grid).</li>
+    previews; the alphabet strip with its wave and thumb picking (list and grid).</li>
 <li>Search adapted from KISS Launcher (fuzzy matching, usage ranking, calculator, timers, phone
-  numbers, web addresses, settings pages) and dot shortcuts from Fokus Launcher.</li>
+    numbers, web addresses, settings pages) and dot shortcuts from Fokus Launcher.</li>
 <li>Header blocks: clock, date, battery, next alarm and calendar event, media controls with the
-  app's own like and save buttons, and app widgets with a live-preview picker. All blocks can
-  be moved; built-in blocks are switched on and off in settings.</li>
+    app's own like and save buttons, and app widgets with a live-preview picker. All blocks can
+    be moved; built-in blocks are switched on and off in settings.</li>
 <li>Built-in Arcticons with generated line icons for apps it doesn't cover; support for
-  <code>appfilter.xml</code> icon packs, greyscale and themed icons.</li>
+    <code>appfilter.xml</code> icon packs, greyscale and themed icons.</li>
 <li>Animation-free mode and optimisations for low-end phones; icons-off mode; hidden apps.</li>
 <li>Automatic backups to a chosen folder, export and import, reset home layout and reset
-  settings.</li>
+    settings.</li>
 <li>Gestures (including two-finger swipes), screen lock, work profiles and Android 15 Private
-  Space, from Fokus Launcher.</li>
+    Space, from Fokus Launcher.</li>
 </ul></main>
 
 <div class="dark">

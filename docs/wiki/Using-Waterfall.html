@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html" aria-current="page">Using Waterfall</a></li>
@@ -42,35 +42,46 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
 <li><a href="How-search-works.html">How search works</a></li>
 <li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a></li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="using-waterfall">Using Waterfall</h1>
 <h2 id="the-home-screen">The home screen</h2>
 <p>From top to bottom:</p>
 <ul>
-<li><strong>Header blocks</strong>: the clock, the date and battery level, a glance row with your next alarm (and
-  optionally your next calendar event), and media controls while something is playing. Tap the
-  clock or alarm to open your clock app, the date to open your calendar, the battery for battery
-  settings.</li>
+<li><strong>Header blocks</strong>: the clock, the weather if your weather app shares it (see
+    <a href="Troubleshooting.html">Troubleshooting</a>), the date and battery level, a glance row with your next alarm (and
+    optionally your next calendar event), and media controls while something is playing. Tap the
+    clock or alarm to open your clock app, the date to open your calendar, the battery for battery
+    settings.</li>
 <li><strong>Widgets</strong>, if you add any.</li>
 <li><strong>Favorites</strong>: your list of apps and folders. With notification access on, each favorite shows
-  its newest notification underneath.</li>
+    its newest notification underneath.</li>
 </ul>
 <p>The <strong>alphabet strip</strong> runs down the right edge (the left edge in left-handed mode).</p>
 <h2 id="opening-apps">Opening apps</h2>
@@ -78,23 +89,23 @@
 <li><strong>Tap a favorite</strong> to open it.</li>
 <li><strong>Swipe up</strong> for search (the app list with the keyboard ready). Start typing.</li>
 <li><strong>Slide your thumb along the alphabet</strong>. The letters bulge out around your thumb so you can see
-  the one you are on, and the app list jumps to it.</li>
+    the one you are on, and the app list jumps to it.</li>
 <li><strong>Pick with your thumb</strong>: while on the alphabet, slide inward toward the middle of the screen.
-  The app under your thumb is highlighted. Move up and down to change it (the list scrolls when
-  you reach the top or bottom), and let go to open it. Slide back to the edge to cancel. This
-  works in list and grid mode.</li>
+    The app under your thumb is highlighted. Move up and down to change it (the list scrolls when
+    you reach the top or bottom), and let go to open it. Slide back to the edge to cancel. This
+    works in list and grid mode.</li>
 </ul>
 <p>Press <strong>back</strong> or <strong>home</strong> to return to the favorites from anywhere.</p>
 <h2 id="favorites-and-folders">Favorites and folders</h2>
 <ul>
 <li><strong>Add a favorite</strong>: long-press any app in the app list and choose <strong>Add to favorites</strong>.</li>
 <li><strong>Open an app's menu</strong>: swipe a favorite sideways, or long-press any app. The menu shows the
-  app's notifications, its shortcuts (such as "New message"), and options: favorite, folder,
-  rename, hide, app info and uninstall.</li>
+    app's notifications, its shortcuts (such as "New message"), and options: favorite, folder,
+    rename, hide, app info and uninstall.</li>
 <li><strong>Reorder</strong>: long-press a favorite, then drag it up or down.</li>
 <li><strong>Folders</strong>: in a favorite's menu choose <strong>Move to folder…</strong>, then an existing folder or a new
-  one. Tap a folder to see its apps. Deleting a folder puts its apps back in the list; nothing is
-  uninstalled.</li>
+    one. Tap a folder to see its apps. Deleting a folder puts its apps back in the list; nothing is
+    uninstalled.</li>
 <li><strong>Rename</strong> an app from its menu. The new name is used everywhere in Waterfall, including search.</li>
 </ul>
 <h2 id="hiding-apps">Hiding apps</h2>
@@ -105,10 +116,10 @@ search</strong>.</p>
 <h2 id="widgets">Widgets</h2>
 <ul>
 <li><strong>Add</strong>: long-press an empty part of the home screen and choose <strong>Add widget</strong>. The picker
-  shows a live preview of each widget (Android 12+; a preview image on older versions), its
-  description and size, grouped by app. Type to search.</li>
+    shows a live preview of each widget (Android 12+; a preview image on older versions), its
+    description and size, grouped by app. Type to search.</li>
 <li><strong>Change</strong>: long-press a widget for <strong>Move up</strong>, <strong>Move down</strong>, <strong>Make taller</strong>, <strong>Make
-  shorter</strong> and <strong>Remove widget</strong>.</li>
+    shorter</strong> and <strong>Remove widget</strong>.</li>
 </ul>
 <h2 id="arranging-the-top-of-the-screen">Arranging the top of the screen</h2>
 <p>Long-press the clock, date, glance row or media controls to move them up or down, so a widget can

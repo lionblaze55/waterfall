@@ -26,31 +26,9 @@ when they:
 
 ## Getting started
 
-1. Install the tools and run `./build.sh install`, as described in
-   [Building from source](docs/wiki/Building-from-source.md).
-2. Read [ARCHITECTURE.md](ARCHITECTURE.md) and the
-   [Developer guide](docs/wiki/Developer-guide.md). Together with the other developer pages of the
-   wiki they explain how the pieces fit, and [Common changes](docs/wiki/Common-changes.md) has
-   recipes for the usual additions.
-
-## Code style
-
-- Java, four-space indent, lines up to about 120 characters. Match the code around you.
-- Views are built in code, not XML.
-- APIs newer than Android 8 (API 26) go inside an `if (Build.VERSION.SDK_INT >= …)`. Android lint
-  points out any you miss.
-- Every new class gets a doc comment saying what it is for; non-obvious methods too. Numbers that
-  change behaviour get a short comment saying why.
-- Slow work (disk, other apps' resources, queries) runs on `WaterfallApp.io`, never on the main
-  thread.
-- Clear code comes first. A speed-up is worth making when it fixes something a person would
-  notice on a slow phone (a stutter, a pause, a flicker, running out of memory), and only in a
-  form the next person can follow. Prefer the simplest
-  version that fixes it, and say in a comment what it avoids and why it matters. If a speed-up
-  needs locks, flags shared between threads or a cache that must be kept in step, look for a
-  simpler one first, and leave it out if the gain is small.
-- New files start with the licence header used by the other files:
-  `SPDX-License-Identifier: GPL-3.0-or-later`.
+The [Developer guide](https://lionblaze55.github.io/waterfall/wiki/Developer-guide.html) takes you from installing the tools to making a
+first change, and has the rules the code and its comments follow. New files start with the licence
+header the other files have: `SPDX-License-Identifier: GPL-3.0-or-later`.
 
 ## Testing
 
@@ -58,7 +36,7 @@ Run `tools/check.sh` before sending a change; GitHub runs it on every pull reque
 the screen tests. If you change logic that doesn't need a running Android (preferences, search,
 backups, weather, the icon tracer), add or update a test in `app/src/test`. For UI changes, say in
 your pull request which phones and Android versions you tried it on, including animation-free mode.
-[Testing and debugging](docs/wiki/Testing-and-debugging.md) has more.
+[Testing and debugging](https://lionblaze55.github.io/waterfall/wiki/Testing-and-debugging.html) has more.
 
 ## Code from other projects
 
@@ -69,15 +47,15 @@ code.
 
 ## Translations
 
-The UI text currently lives in the Java sources. Moving it into `res/values/strings.xml` is the
-first step towards translations, and a welcome contribution.
+The UI text is still in the Java code. Moving it into `strings.xml` is the first step towards
+translations, and a welcome contribution.
+[Common changes](https://lionblaze55.github.io/waterfall/wiki/Common-changes.html#move-text-so-it-can-be-translated) shows how.
 
 ## The wiki
 
-User and developer documentation lives in `docs/wiki/` and is written for GitHub's wiki (`[[Page name]]`
-links). To publish it, copy the files into the wiki's own git repository. Please update the wiki
-page that a change affects in the same pull request. `tools/check.sh` catches wiki links to missing
-pages and `Class.member` names that no longer exist in the code.
+User and developer documentation lives in `docs/wiki/` and is shown on the website
+(`[[Page name]]` makes a link). Please update the wiki page that a change affects in the same pull
+request. `tools/check.sh` catches links to missing pages and names that no longer exist in the code.
 
 ## The website
 

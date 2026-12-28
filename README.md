@@ -113,7 +113,7 @@ from your own weather app, which shares it with Waterfall on the phone.
 ## Building it yourself
 
 Waterfall has no libraries, and one short script builds it. You need Java 17 and the Android SDK;
-[Building from source](docs/wiki/Building-from-source.md) lists the exact parts.
+[Building from source](https://lionblaze55.github.io/waterfall/wiki/Building-from-source.html) lists the exact parts.
 
 ```sh
 ./build.sh install   # builds a test version and installs it on the connected phone
@@ -121,52 +121,22 @@ tools/check.sh       # build, tests, Android lint, docs and website, in one go
 ```
 
 The test version installs beside the real Waterfall and has its own settings.
-The [Developer guide](docs/wiki/Developer-guide.md) explains how the code works, and
-[RELEASING.md](RELEASING.md) lists the steps for a release.
 
-## How the code is laid out
+## Documentation
 
-Everything is plain Java in `app/src/main/java/app/waterfall/launcher/`.
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit together.
+The [wiki](https://lionblaze55.github.io/waterfall/wiki/) has two parts:
 
-| File | What it does |
-| --- | --- |
-| `WaterfallApp` | Shared state: settings, apps, icons, notifications, media, background threads |
-| `HomeActivity` | The home screen: the window, the favorites, switching to the app list, opening apps |
-| `AppList` | The app list layer: the search box, the list and the keyboard |
-| `HomeBlocks` | The blocks and widgets at the top: their order, moving them, adding widgets |
-| `HomeMenus` | Pop-up cards: an app's menu, folders, the long-press menu, rename, picking a clock app |
-| `HomeActions` | What gestures do (search, notifications, lock…) |
-| `ThumbPicker` | Picking an app with your thumb after sliding along the alphabet |
-| `FirstRun` | The welcome card, first favorites and the "make Waterfall your launcher" prompts |
-| `AlphabetView` | The alphabet along the edge and its wave |
-| `FavRow`, `FavDrag`, `FolderIcon`, `IconView` | One row of the favorites list, and dragging rows to reorder them |
-| `DrawerAdapter` | The rows of the app list and the search results, in list or grid |
-| `WidgetPickerActivity`, `WidgetFrame` | The widget picker with live previews, and a placed widget |
-| `FuzzyScore`, `Calculator`, `SearchExtras`, `Usage` | Search matching, quick answers, search engines, usage ranking |
-| `Profiles`, `LockService`, `GestureRoot`, `EdgePull` | Work profile and Private Space, screen lock, gestures |
-| `ArcticonsPack`, `LineArt` | Drawing the built-in Arcticons, and tracing icons for apps it doesn't cover |
-| `AutoBackup`, `BackupJob` | Automatic backups to your chosen folder |
-| `Sheet` | Pop-up cards (menus, pickers) |
-| `HeaderWidget`, `MediaView`, `MediaActions` | The clock, date, alarm and event row, and music controls |
-| `Weather`, `WeatherReceiver` | Weather beside the clock, received from your weather app |
-| `Updates`, `UpdateInstaller` | Checking GitHub for a new version, the update popup, and installing the update |
-| `AppRepo`, `AppEntry`, `IconCache`, `IconDiskCache`, `IconPack`, `Shortcuts` | Installed apps, their icons and shortcuts |
-| `NotifService`, `NotifStore`, `MediaWatcher` | Notifications and what's playing |
-| `Prefs`, `Look`, `Ui`, `Glyph` | Saved settings, the current look, view helpers, built-in vector icons |
-| `SettingsActivity`, `SettingsList` | What is on the settings screen, one method per section, and how its rows look and work |
+- **[User guide](https://lionblaze55.github.io/waterfall/wiki/#user-guide):** installing, favorites, search, icons, backups, every
+  setting and troubleshooting.
+- **[Developer guide](https://lionblaze55.github.io/waterfall/wiki/Developer-guide.html):** everything you need to change Waterfall on your
+  own. It has a first change to follow along with, a map of the code, recipes for common changes, how to
+  release, and how to keep the project going for years.
 
-## More documentation
+The wiki's pages are written in `docs/wiki/`, so a change to the code and to its documentation can go
+together.
 
-- [docs/index.html](docs/index.html): the website, served by GitHub Pages from the `docs/` folder.
-  It's generated: edit the words in `site/src/index.html` or the looks in `site/src/style.css`,
-  then run `python3 site/build.py` ([site/README.md](site/README.md)).
-- [docs/wiki](docs/wiki/Home.md): the user guide (getting started, search, icons, backups, every
-  setting, troubleshooting) and the developer guide, written for the GitHub wiki
-- [ARCHITECTURE.md](ARCHITECTURE.md): how the code fits together
-- [CONTRIBUTING.md](CONTRIBUTING.md): reporting bugs and sending changes
-- [PRIVACY.md](PRIVACY.md): what Waterfall reads and why (all of it stays on your phone)
-- [CHANGELOG.md](CHANGELOG.md)
+Also in this repository: [how to contribute](CONTRIBUTING.md), the [changelog](CHANGELOG.md), the
+[privacy policy](PRIVACY.md), and [how the website is made](site/README.md).
 
 ## Contributing
 

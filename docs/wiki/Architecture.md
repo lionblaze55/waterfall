@@ -1,31 +1,17 @@
-# Waterfall architecture
+# Architecture
 
-This is a map of the code for people who want to change it. It explains how the pieces fit
-together; the details are in the doc comments on each class. For building and testing, see
-[README.md](README.md). For contributing, see [CONTRIBUTING.md](CONTRIBUTING.md).
+A map of the code: how the pieces fit together, and what every file does. The details are in the
+comments at the top of each class. [[Developer guide]] has the rules the code follows, and
+[[Design decisions]] says why it's built this way.
 
-## Ground rules
+All the code is plain Java in one package, `app.waterfall.launcher`. Classes are package-private
+unless Android needs them to be public (activities, services, receivers and the `Application`).
 
-- **Plain Java, no libraries.** The app uses only the Android framework (which includes `org.json`)
-  and the Java standard library. Please keep it that way: there is nothing to update, nothing that
-  can be abandoned, and the whole app can be read. Only the tests use libraries.
-- **Compiled against the newest Android, runs on Android 8 (API 26) and up.** Call new APIs directly,
-  inside an `if (Build.VERSION.SDK_INT >= …)`. Android lint fails the build if the check is missing.
-  Two calls still look a method up by name because Android hides it from apps:
-  `HomeActions.expandStatusBar` and `Look.colorHints`.
-- **Views are built in code.** There are no layout XML files. That makes the screens easy to
-  follow in one place and keeps start-up fast.
-- **One package**, `app.waterfall.launcher`. Classes are package-private unless Android needs
-  them to be public (activities, services, the `Application`).
-- **Two threads matter.** UI work runs on the main thread. Slow work (reading other apps'
-  resources, disk, calendar queries, icon drawing) runs on `WaterfallApp.io`, a pool of one or
-  two background-priority threads. Results come back through `WaterfallApp.main.post(...)`.
-- **Numbers.** `dp` values in view-building code are design measurements (padding, corner
-  radius, text size) and are not commented one by one. Numbers that change *behaviour*
-  (gesture distances, cache sizes, time windows, ranking weights) carry a comment that says
-  why they are what they are.
-- **Licence headers.** Every file starts with an `SPDX-License-Identifier`. Files adapted from
-  KISS or Fokus also say what they were adapted from (see [NOTICE.md](NOTICE.md)).
+**Two threads matter.** Everything on the screen runs on the main thread. Slow work (other apps'
+resources, disk, calendar queries, icon drawing) runs on `WaterfallApp.io`, one or two low-priority
+background threads, and hands its result back with `WaterfallApp.main.post(...)`. Launch counts are
+saved on `WaterfallApp.saves`, one at a time and in order. Update checks and downloads get a thread of
+their own, because a bad connection could block the others.
 
 ## The big picture
 
@@ -85,6 +71,7 @@ So a new setting needs no extra wiring on the home screen: save it with `prefs.p
 | `AlphabetView.Host` | `HomeActivity` | letter jumps; `ThumbPicker` for picking |
 | `GestureRoot.Host`, `EdgePull` | `HomeActivity` | swipes run `HomeActions.runAction(...)` |
 | `FavRow.Host` | `HomeActivity` | tap, swipe-to-menu, drag to reorder |
+| `WeatherReceiver`, by saving a new reading | `HomeActivity`'s `weatherWatcher` | the weather beside the clock refreshed |
 | Shared-preferences listener | `WaterfallApp.backupWatcher` | schedules a backup when something worth saving changed |
 
 `HomeActivity` registers for apps in `onCreate`, and for notifications and media only between
@@ -131,7 +118,7 @@ GestureRoot (catches swipes and double-taps on empty space)
 
 `IconCache.load(app)` goes through these steps, stopping at the first that has the icon:
 
-1. **Memory**: an `LruCache` of 32 MB, or 6 MB in animation-free mode.
+1. **Memory**: an `LruCache` of up to 32 MB, depending on the phone, or 6 MB in animation-free mode.
 2. **Disk**: `IconDiskCache`, finished PNGs in one folder per icon setup. The setup key
    includes Waterfall's version, icon size, style, pack, tint, the generate-missing switch and
    animation-free mode, so changing any of them can never show stale icons. Old folders are
@@ -164,6 +151,15 @@ the format byte by byte; `ArcticonsTest` decodes every icon to check it.
   shows the playing session, or the last one if it is merely paused. `MediaActions` finds the
   app's own like and save buttons among its custom actions.
 
+## Weather and updates
+
+- `WeatherReceiver` gets weather from the person's weather app, and `Weather` reads, checks and
+  formats it. Waterfall never fetches weather itself.
+- `Updates` asks GitHub for the latest release at most once a day, and `UpdateInstaller` downloads it
+  and hands it to Android's installer. This is the only use of the internet.
+
+[[How weather and updates work]] has the details.
+
 ## Settings, backups and storage
 
 - `Prefs` wraps one `SharedPreferences` file. Favorites, renames and widgets are stored as JSON
@@ -189,19 +185,37 @@ the format byte by byte; `ArcticonsTest` decodes every icon to check it.
 `tools/check.sh` runs the first kind, Android lint, and `tools/check_docs.py`, which makes sure that
 names like `HomeActions.runAction` in comments and in the wiki still exist. GitHub runs all of it on
 every push, the screen tests included. See
-[Testing and debugging](docs/wiki/Testing-and-debugging.md).
+[[Testing and debugging]].
 
-## Where to start for common changes
+## Every file
 
-| I want to… | Look at |
+They are all in `app/src/main/java/app/waterfall/launcher/`.
+
+| File | What it does |
 | --- | --- |
-| add a setting | `Prefs` (key), a line in `SettingsActivity`'s section (row), then read it where it applies |
-| add a gesture action | `HomeActions.ACTION_IDS` / `ACTION_LABELS` and `runAction` |
-| add a quick answer to search | `SearchExtras.top` |
-| add a web search engine | `SearchExtras.ENGINES` |
-| change the header | `HeaderWidget`, and `HomeBlocks` for ordering |
-| change an app's long-press menu | `HomeMenus.showAppSheet` |
-| change list rows | `DrawerAdapter` (app list), `FavRow` (favorites) |
-| change how icons are drawn | `IconCache.render`, `ArcticonsPack`, `LineArt` |
+| `WaterfallApp` | Shared state: settings, apps, icons, notifications, media, background threads |
+| `HomeActivity` | The home screen: the window, the favorites, switching to the app list, opening apps |
+| `AppList` | The app list layer: the search box, the list and the keyboard |
+| `HomeBlocks` | The blocks and widgets at the top: their order, moving them, adding widgets |
+| `HomeMenus` | Pop-up cards: an app's menu, folders, the long-press menu, rename, picking a clock app |
+| `HomeActions` | What gestures do (search, notifications, lock…) |
+| `ThumbPicker` | Picking an app with your thumb after sliding along the alphabet |
+| `FirstRun` | The welcome card, first favorites and the "make Waterfall your launcher" prompts |
+| `AlphabetView` | The alphabet along the edge and its wave |
+| `FavRow`, `FavDrag`, `FolderIcon`, `IconView` | One row of the favorites list, and dragging rows to reorder them |
+| `DrawerAdapter` | The rows of the app list and the search results, in list or grid |
+| `WidgetPickerActivity`, `WidgetFrame` | The widget picker with live previews, and a placed widget |
+| `FuzzyScore`, `Calculator`, `SearchExtras`, `Usage` | Search matching, quick answers, search engines, usage ranking |
+| `Profiles`, `LockService`, `GestureRoot`, `EdgePull` | Work profile and Private Space, screen lock, gestures |
+| `ArcticonsPack`, `LineArt` | Drawing the built-in Arcticons, and tracing icons for apps it doesn't cover |
+| `AutoBackup`, `BackupJob` | Automatic backups to your chosen folder |
+| `Sheet` | Pop-up cards (menus, pickers) |
+| `HeaderWidget`, `MediaView`, `MediaActions` | The clock, date, alarm and event row, and music controls |
+| `Weather`, `WeatherReceiver` | Weather beside the clock, received from your weather app |
+| `Updates`, `UpdateInstaller` | Checking GitHub for a new version, the update popup, and installing the update |
+| `AppRepo`, `AppEntry`, `IconCache`, `IconDiskCache`, `IconPack`, `Shortcuts` | Installed apps, their icons and shortcuts |
+| `NotifService`, `NotifStore`, `MediaWatcher` | Notifications and what's playing |
+| `Prefs`, `Look`, `Ui`, `Glyph` | Saved settings, the current look, view helpers, built-in vector icons |
+| `SettingsActivity`, `SettingsList` | What is on the settings screen, one method per section, and how its rows look and work |
 
-Step-by-step recipes for these are in [Common changes](docs/wiki/Common-changes.md).
+[[Common changes]] says which of these to touch for the usual changes.

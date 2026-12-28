@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a></li>
@@ -42,97 +42,333 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html" aria-current="page">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
 <li><a href="How-search-works.html">How search works</a></li>
 <li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html" aria-current="page">Common changes</a></li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="common-changes">Common changes</h1>
-<p>Recipes for the changes people make most often. After any of them, run <code>tools/check.sh</code> (see
-<a href="Testing-and-debugging.html">Testing and debugging</a>).</p>
+<p>Step-by-step recipes for changing, extending and removing things. If this is your first time, do
+<a href="Your-first-change.html">Your first change</a> first. The examples leave out <code>import</code> lines: the compiler names what is missing,
+and Android's reference says which package it's in. After any of them, run <code>tools/check.sh</code> (see <a href="Testing-and-debugging.html">Testing and debugging</a>).</p>
+<ul>
+<li><strong>Settings:</strong> <a href="#add-a-setting">add one</a>, <a href="#change-a-default">change a default</a>,
+    <a href="#rename-or-remove-a-setting">rename or remove one</a></li>
+<li><strong>Home screen:</strong> <a href="#add-a-home-screen-block">add a block</a>,
+    <a href="#add-a-gesture-action">add a gesture action</a>, <a href="#add-a-menu-item">add a menu item</a></li>
+<li><strong>Search:</strong> <a href="#add-a-quick-answer">add a quick answer</a>, <a href="#add-a-search-engine">add a search engine</a></li>
+<li><strong>Looks:</strong> <a href="#change-colours-sizes-or-fonts">colours, sizes and fonts</a>, <a href="#add-a-glyph">add a glyph</a>,
+    <a href="#update-the-built-in-arcticons">update the Arcticons</a></li>
+<li><strong>Bigger changes:</strong> <a href="#add-a-screen">add a screen</a>, <a href="#add-a-permission">add a permission</a>,
+    <a href="#support-another-weather-app">support another weather app</a>,
+    <a href="#move-text-so-it-can-be-translated">translation</a>, <a href="#remove-a-feature">remove a feature</a>,
+    <a href="#make-your-own-version">make your own version</a></li>
+<li><strong>Project:</strong> <a href="#add-a-test">add a test</a>, <a href="#release-a-new-version">release</a></li>
+</ul>
 <h2 id="add-a-setting">Add a setting</h2>
 <ol>
-<li><strong>Key:</strong> add a constant to <code>Prefs</code> with the other setting keys, and a trailing comment listing
-   its values if it isn't a plain switch:
-   <code>java
-   static final String SHOW_SECONDS = "show_seconds";</code></li>
-<li><strong>Row:</strong> add a line to the right section in <code>SettingsActivity</code> (<code>lookSection</code>, <code>searchSection</code>…).
-   The helpers in <code>SettingsList</code> cover most cases:
-   - <code>toggle(key, default, title, summary)</code> for a switch;
-   - <code>choice(key, default, title, labels, ids)</code> for a list of strings;
-   - <code>intChoice(key, default, title, labels, values)</code> for a list of numbers.</li>
-<li><strong>Use it:</strong> read it where it matters, with the same default:
-   <code>java
-   boolean seconds = prefs.b(Prefs.SHOW_SECONDS, false);</code>
-   If it changes how the home screen looks, read it in
-   <code>Look.from</code> (for sizes and colours) or in <code>buildUi</code> and the classes it calls. The screen rebuilds
-   by itself after a change, so no listener is needed.</li>
-<li><strong>Backups:</strong> settings are backed up automatically. If the value only makes sense on this phone,
-   add it to <code>Prefs.deviceOnly</code> (see <a href="How-data-is-stored.html">How data is stored</a>).</li>
+<li>
+<p><strong>Key:</strong> add a constant to <code>Prefs</code> with the other setting keys, and a trailing comment listing
+    its values if it isn't a plain switch:</p>
+<pre><code>static final String SHOW_SECONDS = "show_seconds";
+</code></pre>
+</li>
+<li>
+<p><strong>Row:</strong> add a line to the right section in <code>SettingsActivity</code> (<code>lookSection</code>, <code>searchSection</code>…).
+    The helpers in <code>SettingsList</code> cover most cases:</p>
+<ul>
+<li><code>toggle(key, default, title, summary)</code> for a switch;</li>
+<li><code>choice(key, default, title, labels, ids)</code> for a list of strings;</li>
+<li><code>intChoice(key, default, title, labels, values)</code> for a list of numbers.</li>
+</ul>
+</li>
+<li>
+<p><strong>Use it:</strong> read it where it matters, with the same default:</p>
+<pre><code>boolean seconds = prefs.b(Prefs.SHOW_SECONDS, false);
+</code></pre>
+<p>If it changes how the home screen looks, read it in
+<code>Look.from</code> (for sizes and colours) or in <code>buildUi</code> and the classes it calls. The screen rebuilds
+by itself after a change, so no listener is needed.</p>
+</li>
+<li>
+<p><strong>Backups:</strong> settings are backed up automatically. If the value only makes sense on this phone,
+    add it to <code>Prefs.deviceOnly</code> (see <a href="How-data-is-stored.html">How data is stored</a>).</p>
+</li>
 <li><strong>Docs:</strong> add a row to <a href="Settings.html">Settings</a> and, for a new feature, <a href="Features.html">Features</a>.</li>
 </ol>
 <p><code>Prefs.resetSettings</code> removes every setting key, so a new setting resets correctly without changes.</p>
+<h2 id="change-a-default">Change a default</h2>
+<p>A default is written where the setting is shown and where it's used, because a setting nobody has
+touched isn't stored at all. Search the code for the key (say, <code>Prefs.DIM</code>) and change the default in
+every place, then the bold value in <a href="Settings.html">Settings</a>.</p>
+<p>Everyone who never touched the setting gets the new default when they update, so mention it in the
+changelog.</p>
+<h2 id="rename-or-remove-a-setting">Rename or remove a setting</h2>
+<p><strong>Changing the words</strong> people see is safe: edit the row in <code>SettingsActivity</code>. Never change the key (the
+text in quotes in <code>Prefs</code>) just to tidy it up, because everybody's saved choice would be lost.</p>
+<p>If a key really has to change, carry the old value over in the <code>Prefs(SharedPreferences)</code> constructor,
+before <code>loadData()</code>:</p>
+<pre><code class="language-java">// 1.10 renamed &quot;alphabet&quot; to &quot;letters&quot;.
+if (sp.contains(&quot;alphabet&quot;) &amp;&amp; !sp.contains(&quot;letters&quot;)) {
+    sp.edit().putBoolean(&quot;letters&quot;, b(&quot;alphabet&quot;, true)).remove(&quot;alphabet&quot;).apply();
+}
+</code></pre>
+<p><strong>To remove a setting,</strong> delete its row, its key and every place that reads it, and decide which way
+Waterfall behaves from now on. A leftover value in someone's storage or backup does no harm.</p>
+<h2 id="add-a-home-screen-block">Add a home screen block</h2>
+<p>Blocks are the things above the favorites: clock, date, glance row, music. As an example, a line with
+the free storage:</p>
+<ol>
+<li><strong>Setting:</strong> add a key (<code>SHOW_STORAGE</code>) and a <code>toggle</code> in <code>homeScreenSection</code>, as above.</li>
+<li><strong>Id:</strong> in <code>HeaderWidget</code>, add a constant next to <code>CLOCK</code>, and add it to <code>BUILT_INS</code> where the block
+    should go by default. The id is saved in people's layouts, so never change it afterwards.</li>
+<li>
+<p><strong>View:</strong> add a field, and create it in the constructor. <code>item(...)</code> gives it the header's style:</p>
+<pre><code>storage = item(new TextView(c));
+storage.setGravity(g);
+</code></pre>
+</li>
+<li>
+<p><strong>Wire it up:</strong> return it from <code>view(id)</code>, and give it a name for its long-press menu in <code>label(id)</code>.</p>
+</li>
+<li>
+<p><strong>Fill it in:</strong> at the start of <code>refresh()</code>, which runs every minute and whenever the home screen
+    comes back:</p>
+<pre><code>boolean showStorage = prefs.b(Prefs.SHOW_STORAGE, false);
+storage.setVisibility(showStorage ? View.VISIBLE : View.GONE);
+if (showStorage) {
+    long free = Environment.getDataDirectory().getUsableSpace();
+    storage.setText(Formatter.formatShortFileSize(ctx, free) + " free");
+}
+</code></pre>
+<p>If finding the value is slow, do it on <code>WaterfallApp.io</code>, as <code>queryEvent</code> does for the calendar.</p>
+</li>
+<li>
+<p><strong>Tests:</strong> <code>LayoutTest</code> lists every built-in block, so it fails now. Add yours to its lists.</p>
+</li>
+<li><strong>Docs:</strong> <a href="Using-Waterfall.html">Using Waterfall</a>, <a href="Settings.html">Settings</a> and <a href="Features.html">Features</a>.</li>
+</ol>
+<p>Moving the block, saving its place and hiding it when it's empty all work without more code.</p>
 <h2 id="add-a-gesture-action">Add a gesture action</h2>
 <ol>
 <li>Add an id and a label at the same position in <code>HomeActions.ACTION_IDS</code> and <code>ACTION_LABELS</code>.
-   Keep <code>none</code> last.</li>
+    Keep <code>none</code> last.</li>
 <li>Add a branch to <code>HomeActions.runAction</code>. Unknown ids must keep doing nothing, because backups from
-   newer versions may contain them.</li>
+    newer versions may contain them.</li>
 <li>Every gesture row in settings picks up the new action automatically.</li>
 <li>Update the Gestures sections of <a href="Using-Waterfall.html">Using Waterfall</a> and <a href="Settings.html">Settings</a>.</li>
 </ol>
+<h2 id="add-a-menu-item">Add a menu item</h2>
+<ul>
+<li>
+<p><strong>An app's menu:</strong> add a line to <code>HomeMenus.addAppActions</code>, where it should appear. <code>e</code> is the app:</p>
+<pre><code>s.action("Copy package name", () -&gt; {
+    ClipboardManager clipboard = home.getSystemService(ClipboardManager.class);
+    clipboard.setPrimaryClip(ClipData.newPlainText("Package name", e.pkg));
+});
+</code></pre>
+</li>
+<li>
+<p><strong>The menu on empty space:</strong> <code>HomeMenus.showHomeMenu</code>.</p>
+</li>
+<li><strong>A block's or widget's menu:</strong> <code>HomeBlocks.showBlockMenu</code>.</li>
+</ul>
+<p>The card closes by itself after a tap. Use <code>home.safeStart(intent)</code> to open another app, so a phone
+that can't do it shows a message instead of crashing.</p>
 <h2 id="add-a-quick-answer">Add a quick answer</h2>
 <ol>
 <li>Write the detection as a static method that takes the query and returns <code>null</code> when it doesn't
-   apply, in <code>Calculator</code> if it's pure text handling. Pure methods can be tested on the desktop.</li>
-<li>Call it from <code>SearchExtras.top</code> in the right order (sums come before phone numbers so "12*3"
-   isn't dialled) and build a <code>SearchExtras.Item</code>:
-   - <code>glyph</code>: a <code>Glyph</code> constant;
-   - <code>title</code> and <code>sub</code>: the two lines shown;
-   - <code>intent</code>: what a tap opens;
-   - <code>copy</code> and <code>toast</code>: text a long-press copies, and the message confirming it.</li>
-<li>Decide whether "Quick answers" (<code>Prefs.SEARCH_CALC</code>) should switch it off, and keep the setting's
-   summary in <code>SettingsActivity</code> accurate.</li>
+    apply, in <code>Calculator</code> if it's pure text handling. Pure methods can be tested on the desktop.</li>
+<li>
+<p>Call it from <code>SearchExtras.top</code> in the right order (sums come before phone numbers so "12*3"
+    isn't dialled) and build a <code>SearchExtras.Item</code>:</p>
+<ul>
+<li><code>glyph</code>: a <code>Glyph</code> constant;</li>
+<li><code>title</code> and <code>sub</code>: the two lines shown;</li>
+<li><code>intent</code>: what a tap opens;</li>
+<li><code>copy</code> and <code>toast</code>: text a long-press copies, and the message confirming it.</li>
+</ul>
+</li>
+<li>
+<p>Decide whether "Quick answers" (<code>Prefs.SEARCH_CALC</code>) should switch it off, and keep the setting's
+    summary in <code>SettingsActivity</code> accurate.</p>
+</li>
 <li>Add cases to <code>CalculatorTest</code>, and update <a href="Search.html">Search</a>.</li>
 </ol>
 <h2 id="add-a-search-engine">Add a search engine</h2>
 <p>Add a row to <code>SearchExtras.ENGINES</code>: <code>{id, name, url template, shortcut letter}</code>. In the template,
 <code>%s</code> is the encoded query and <code>%l</code> the phone's language code. Keep the shortcut letter unique and the
 first entry <code>system</code>. The settings list and dot shortcuts pick it up. Update <a href="Search.html">Search</a>.</p>
+<h2 id="change-colours-sizes-or-fonts">Change colours, sizes or fonts</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>To change</th>
+<th>Look at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text colours, wallpaper dim, card colours, side margins</td>
+<td><code>Look.from</code></td>
+</tr>
+<tr>
+<td>The sizes of the clock, header, captions and search box</td>
+<td>The <code>_SP</code> constants in <code>Look</code></td>
+</tr>
+<tr>
+<td>The choice of accent colours and fonts</td>
+<td><code>ACCENT_VALUES</code> and <code>FONT_VALUES</code> in <code>Look</code>, each with its <code>_LABELS</code></td>
+</tr>
+<tr>
+<td>How a favorite looks</td>
+<td>The constructor of <code>FavRow</code></td>
+</tr>
+<tr>
+<td>How rows in the app list and grid look</td>
+<td><code>Row</code> and <code>Cell</code>, in <code>DrawerAdapter</code></td>
+</tr>
+<tr>
+<td>The letters and their wave</td>
+<td>The constructor of <code>AlphabetView</code></td>
+</tr>
+<tr>
+<td>Pop-up cards</td>
+<td><code>Sheet</code></td>
+</tr>
+<tr>
+<td>The settings screen</td>
+<td><code>SettingsList</code>, and the <code>Settings</code> theme in <code>res/values/styles.xml</code> (<code>values-night</code> for dark)</td>
+</tr>
+<tr>
+<td>The app icon</td>
+<td><code>res/mipmap-anydpi</code> and the drawables it names</td>
+</tr>
+</tbody>
+</table></div>
+<p>Try every change with light and dark text, large text, icons off, and the left-handed layout.</p>
 <h2 id="add-a-glyph">Add a glyph</h2>
 <ol>
 <li>Add a constant to <code>Glyph</code> after the last one.</li>
 <li>Draw it in <code>Glyph.draw</code>, in a new <code>case</code>, using <code>cx</code>, <code>cy</code> (the centre) and <code>s</code> (the size), so
-   it scales: <code>s * 0.25f</code> is a quarter of the icon.</li>
+    it scales: <code>s * 0.25f</code> is a quarter of the icon.</li>
 <li>Each draw starts with <code>paint</code> set to fill. For an outline, set its style to stroke and its
-   width as a fraction of <code>s</code>.</li>
+    width as a fraction of <code>s</code>.</li>
+</ol>
+<h2 id="add-a-screen">Add a screen</h2>
+<p>A screen made of rows, like the settings, is a small class that extends <code>SettingsList</code>:</p>
+<pre><code class="language-java">/** A few tips, opened from settings. */
+public class HelpActivity extends SettingsList {
+    @Override
+    void addSections() {
+        section(&quot;Tips&quot;);
+        row(&quot;Folders&quot;, &quot;Long-press a favorite and choose Move to folder&quot;, null);
+    }
+}
+</code></pre>
+<p>Android only opens screens it knows about, so add it to <code>AndroidManifest.xml</code>, inside <code>&lt;application&gt;</code>:</p>
+<pre><code class="language-xml">&lt;activity
+    android:name=&quot;.HelpActivity&quot;
+    android:theme=&quot;@style/Settings&quot; /&gt;
+</code></pre>
+<p>Open it with <code>startActivity(new Intent(this, HelpActivity.class))</code>. Then add the class to the table in
+<a href="Architecture.html">Architecture</a>; <code>tools/check.sh</code> reminds you.</p>
+<h2 id="add-a-permission">Add a permission</h2>
+<p>Think twice: every permission is something people have to trust you with. If it's needed:</p>
+<ol>
+<li>Add <code>&lt;uses-permission …/&gt;</code> to <code>AndroidManifest.xml</code>, with a comment saying what it's for.</li>
+<li>If Android asks the person about it, request it only when they turn the feature on.
+    <code>homeScreenSection</code> and <code>onRequestPermissionsResult</code> in <code>SettingsActivity</code> do this for the calendar.</li>
+<li>The feature must do nothing, quietly, when the answer is no.</li>
+<li>Explain it in the README's table, <code>PRIVACY.md</code> and <a href="Privacy.html">Privacy</a>.</li>
+</ol>
+<h2 id="support-another-weather-app">Support another weather app</h2>
+<p>If it can send weather to Gadgetbridge, it already works. To make it easier to set up:</p>
+<ol>
+<li>Add its package name to <code>Weather.KNOWN_APPS</code>, so tapping the weather can open it.</li>
+<li>Say how to turn on sharing in <code>SettingsActivity.WEATHER_HELP</code>, and in <a href="Settings.html">Settings</a> and
+    <a href="Troubleshooting.html">Troubleshooting</a>.</li>
+<li>If its messages are different, add one to <code>WeatherTest</code> and make <code>Weather.parse</code> read it.</li>
+</ol>
+<h2 id="move-text-so-it-can-be-translated">Move text so it can be translated</h2>
+<p>One piece of text at a time is fine:</p>
+<ol>
+<li>
+<p>Add it to <code>app/src/main/res/values/strings.xml</code>:</p>
+<pre><code>&lt;string name="search_hint"&gt;Search apps&lt;/string&gt;
+</code></pre>
+</li>
+<li>
+<p>Use it in the code. Views and activities take <code>R.string.search_hint</code> directly, or use
+    <code>getString(R.string.search_hint)</code>. Text with something in it uses a placeholder:
+    <code>getString(R.string.folder_of, name)</code> with <code>Take out of “%1$s”</code>.</p>
+</li>
+<li>A translation is a copy of that file in another folder, such as <code>res/values-de/strings.xml</code>.</li>
+</ol>
+<p>When all of it has moved, remove the last two checks from <code>app/lint.xml</code>, so lint catches new text in
+the code.</p>
+<h2 id="remove-a-feature">Remove a feature</h2>
+<ol>
+<li>Find its class in <a href="Architecture.html">Architecture</a> and delete it. The compiler now lists every place that used it.</li>
+<li>Delete its settings, as in "Rename or remove a setting".</li>
+<li>Search the project for its name: <code>AndroidManifest.xml</code> (a permission it alone needed), <code>res/</code>, the
+    tests, the wiki, the README and the website (<code>site/src/index.html</code>).</li>
+<li>Run <code>tools/check.sh</code>. It finds comments and pages that still mention what you deleted.</li>
+<li>Say so in the changelog. Someone will have liked it.</li>
+</ol>
+<h2 id="make-your-own-version">Make your own version</h2>
+<p>The licence (GPL-3.0) lets you publish a changed Waterfall, as long as you share its source under the
+same licence and keep the credits. It has to be a separate app, because only the owner of the signing
+key can update this one:</p>
+<ol>
+<li><strong>Id:</strong> add <code>--rename-manifest-package your.app.id</code> to the <code>aapt2 link</code> line in <code>build.sh</code>. The code can
+    keep its package name.</li>
+<li><strong>Name:</strong> <code>app_name</code> in <code>res/values/strings.xml</code>, and an icon of your own.</li>
+<li><strong>Key:</strong> make one, as in <a href="Building-from-source.html">Building from source</a>.</li>
+<li><strong>Updates:</strong> change the address in <code>Updates.LATEST</code>, or your users will be offered this Waterfall. Change
+    <code>RELEASE_CERT_SHA256</code> in <code>tools/publish-apk.yml</code> to your key's.</li>
+<li><strong>Website and links:</strong> search for <code>lionblaze55</code>.</li>
 </ol>
 <h2 id="add-a-test">Add a test</h2>
 <p>The tests in <code>app/src/test</code> are ordinary JUnit tests. They can reach package-private code because
 they're in the same package.</p>
 <ol>
 <li>Find the test class for what you changed, or add one named after it (<code>FooTest</code> for <code>Foo</code>).</li>
-<li>Write one short method per behaviour, named after what should happen:
-   <code>java
-   @Test
-   public void addingAFavoriteTwiceKeepsOne() {
-       prefs.addFavorite("B");
-       assertEquals("A B C D E", favorites(prefs));
-   }</code></li>
-<li>Run it: <code>./build.sh debug &amp;&amp; tools/test.sh FooTest</code>. Without a name, <code>tools/test.sh</code> runs them all.</li>
+<li>
+<p>Write one short method per behaviour, named after what should happen:</p>
+<pre><code>@Test
+public void addingAFavoriteTwiceKeepsOne() {
+    prefs.addFavorite("B");
+    assertEquals("A B C D E", favorites(prefs));
+}
+</code></pre>
+</li>
+<li>
+<p>Run it: <code>./build.sh debug &amp;&amp; tools/test.sh FooTest</code>. Without a name, <code>tools/test.sh</code> runs them all.</p>
+</li>
 </ol>
 <p>Android isn't running in these tests, so calling most of <code>android.*</code> throws an error. Keep the logic in
 methods that don't need it, as <code>Weather</code> and <code>Calculator</code> do; <code>MemoryPrefs</code> stands in for the saved
@@ -149,7 +385,7 @@ changelog. The icons are CC BY-SA 4.0; <code>SOURCE.txt</code> and the credits m
 <pre><code class="language-sh">python3 tools/bump_version.py 1.8.0
 </code></pre>
 <p>This updates the version in <code>AndroidManifest.xml</code>, and adds placeholder release notes
-to <code>CHANGELOG.md</code> and the F-Droid changelog. Replace the placeholders, then follow <code>RELEASING.md</code>.</p>
+to <code>CHANGELOG.md</code> and the F-Droid changelog. Replace the placeholders, then follow <a href="Releasing.html">Releasing</a>.</p>
 <p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Common-changes.md">Edit this page on GitHub</a></p></main></div>
 
 <div class="dark">

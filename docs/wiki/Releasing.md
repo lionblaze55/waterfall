@@ -1,4 +1,4 @@
-# Releasing Waterfall
+# Releasing
 
 The steps for putting out a new version, in order. You build and sign it; GitHub publishes it
 (step 5). A release takes about half an hour, most
@@ -6,7 +6,7 @@ of it testing on a phone.
 
 ## Before you start
 
-- `main` builds and the **check** workflow on GitHub is green.
+- `main` builds and the **check** workflow on GitHub is green. (New here? See [[Developer guide]].)
 - You have the release signing key, `signing/waterfall.jks`, and its password. Every release must be
   signed with this same key, or Android refuses to install it over the previous version and people
   have to uninstall (losing their setup) to update.
@@ -103,8 +103,8 @@ Only needed if GitHub Actions is down.
 
 ## 7. Afterwards
 
-- If the look changed, update the screenshots: the README, `docs/index.html` and, once the app is
-  listed there, F-Droid's `fastlane/.../images/phoneScreenshots/`.
+- If the look changed, update the phone pictures on the website ([site/README.md](https://github.com/lionblaze55/waterfall/blob/main/site/README.md)) and, once the app is
+  listed there, F-Droid's `phoneScreenshots` folder under `fastlane/`.
 - If a setting was added or changed, check `docs/wiki/Settings.md` and the page about that feature.
 - Keep an eye on new issues for a few days: problems on phones you didn't test show up here.
 

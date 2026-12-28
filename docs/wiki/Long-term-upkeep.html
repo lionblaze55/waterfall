@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long-term upkeep - Waterfall wiki</title>
+<meta name="description" content="Long-term upkeep - Waterfall wiki">
+<meta property="og:title" content="Long-term upkeep - Waterfall wiki">
+<meta property="og:description" content="Long-term upkeep - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>User guide</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+<li><a href="Privacy.html">Privacy</a></li>
+</ul>
+<p><strong>Developer guide</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html" aria-current="page">Long-term upkeep</a></li>
+</ul></nav>
+<main class="doc"><h1 id="long-term-upkeep">Long-term upkeep</h1>
+<p>How to look after Waterfall for years without it taking over your life. Most of the time there is
+nothing to do: the app has no libraries to update, and the build tools stay at the version you have.</p>
+<h2 id="keep-these-safe">Keep these safe</h2>
+<p>Lose one of these and it can't be replaced, or only with a lot of trouble. Keep two copies, in
+different places.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>signing/waterfall.jks</code> and its password</td>
+<td>Without the key nobody can update from the version they have. Everyone would have to uninstall, and lose their setup</td>
+</tr>
+<tr>
+<td>Your Android SDK folder and your Java installer</td>
+<td>So you can still build if the downloads disappear. The versions are at the top of <code>build.sh</code> and <code>tools/lint.sh</code></td>
+</tr>
+<tr>
+<td>Access to the GitHub account</td>
+<td>Updates and the website both come from there. Turn on two-factor sign-in and save the recovery codes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="every-few-months">Every few months</h2>
+<ul>
+<li>Read new issues. <a href="Testing-and-debugging.html">Testing and debugging</a> has a table that goes from a symptom to the file.</li>
+<li>Look at the Actions tab on GitHub. If the last run is old, start one with <strong>Re-run all jobs</strong> to see
+    whether it still works.</li>
+</ul>
+<h2 id="once-a-year">Once a year</h2>
+<p>A new Android version comes out about once a year. When it does:</p>
+<ol>
+<li>Install Waterfall on it, on a phone or an emulator, and go through the smoke test in
+    <a href="Releasing.html">Releasing</a>. Most years nothing needs changing.</li>
+<li>Read Android's list of
+    <a href="https://developer.android.com/about/versions">behaviour changes for all apps</a> for that version.
+    Look for: launchers, notifications, widgets, background work, exact alarms and gestures.</li>
+<li>Fix what broke. New features can wait until you want them.</li>
+</ol>
+<p>You don't have to build against the new version. If you want to use something new in it, see "Moving to
+a newer Android" in <a href="Building-from-source.html">Building from source</a>.</p>
+<h2 id="every-few-years-raise-targetsdkversion">Every few years: raise targetSdkVersion</h2>
+<p><code>targetSdkVersion</code> in <code>AndroidManifest.xml</code> tells Android which version's rules Waterfall is ready for.
+It's now 33 (Android 13). An app with an old target keeps working, but Android eventually warns about
+it, and new phones refuse to install apps whose target is very old. (Android 15, for example, refuses
+anything below 24.)</p>
+<p>Raise it one version at a time. For each, read the "Behavior changes: apps targeting Android …" page,
+change the number, and do the whole smoke test. These are the changes already known to matter here:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>What to do in Waterfall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>34 (Android 14)</td>
+<td>Check the receivers registered in code (<code>HomeActivity</code>, <code>WaterfallApp</code>). Ones for system broadcasts are fine; any other needs <code>RECEIVER_EXPORTED</code> or <code>RECEIVER_NOT_EXPORTED</code></td>
+</tr>
+<tr>
+<td>35 (Android 15)</td>
+<td>Every screen draws behind the status and navigation bars. The home screen already handles that (<code>HomeActivity.applyInsets</code>); <code>SettingsList</code> and <code>WidgetPickerActivity</code> need the same kind of padding</td>
+</tr>
+<tr>
+<td>36 (Android 16)</td>
+<td><code>onBackPressed</code> is no longer called. Move <code>HomeActivity.onBackPressed</code> to <code>OnBackInvokedCallback</code>, or set <code>android:enableOnBackInvokedCallback="false"</code> in the manifest while you do</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-waterfall-depends-on">What Waterfall depends on</h2>
+<p>Things other people run, and what to do if one goes away. None of them can stop the app itself from
+working, only the part named here.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Used for</th>
+<th>If it goes away</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub releases</td>
+<td>The update check, downloads and the website's download button</td>
+<td>Change <code>Updates.LATEST</code> <strong>before</strong> the old address stops, and put out a release from the old place, so people get a version that looks in the new one</td>
+</tr>
+<tr>
+<td>Google's developer verification</td>
+<td>From 2027, phones with Google's apps make it harder to install apps from developers who haven't registered with Google</td>
+<td>Register the app's name and signing certificate. See <a href="https://developer.android.com/developer-verification">developer verification</a> for the current rules</td>
+</tr>
+<tr>
+<td>GitHub Actions</td>
+<td>The checks on every push, and publishing</td>
+<td>You can do both by hand: <code>tools/check.sh</code>, and "Publishing by hand" in <a href="Releasing.html">Releasing</a></td>
+</tr>
+<tr>
+<td>The actions in <code>.github/workflows/check.yml</code> and <code>tools/publish-apk.yml</code></td>
+<td>Steps inside GitHub Actions</td>
+<td>GitHub warns on the run's page when one is too old. Change the number after the <code>@</code> to the newest version</td>
+</tr>
+<tr>
+<td>Gadgetbridge's weather message</td>
+<td>The weather beside the clock</td>
+<td>See <a href="How-weather-and-updates-work.html">How weather and updates work</a></td>
+</tr>
+<tr>
+<td>Search engine addresses</td>
+<td>Web search</td>
+<td>Change the address in <code>SearchExtras.ENGINES</code></td>
+</tr>
+<tr>
+<td>The Arcticons project</td>
+<td>New icons</td>
+<td>Nothing breaks: the icons are inside the app</td>
+</tr>
+<tr>
+<td>Two hidden Android features</td>
+<td>Opening the notification shade (<code>HomeActions.expandStatusBar</code>), and text colour on Android 8.1 to 11 (<code>Look.colorHints</code>)</td>
+<td>Both do nothing if Android removes them. Swiping down would stop opening notifications</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="saying-no">Saying no</h2>
+<p>The surest way to keep this easy is to keep it small. Before adding something, ask:</p>
+<ul>
+<li>Would most people who use Waterfall use it?</li>
+<li>Could a better default do the job without a setting?</li>
+<li>Will you still want to test it in ten years?</li>
+</ul>
+<p>Taking something out is a good change too. "Remove a feature" in <a href="Common-changes.html">Common changes</a> has the steps.</p>
+<h2 id="handing-it-over">Handing it over</h2>
+<p>If someone else takes over, they need:</p>
+<ol>
+<li>The signing key and its password, sent privately and never through GitHub or email in plain text.</li>
+<li>Access to the repository, with permission to push to <code>main</code> and to publish releases.</li>
+<li>The registration with Google, if there is one, moved to their name.</li>
+<li>An hour with you, or <a href="Developer-guide.html">Developer guide</a> and <a href="Your-first-change.html">Your first change</a>.</li>
+</ol>
+<p>If nobody takes over, say so at the top of the README. The licence lets anyone carry on with a copy,
+but without the key theirs will be a separate app: "Make your own version" in <a href="Common-changes.html">Common changes</a> says
+how.</p>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Long-term-upkeep.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a></li>
@@ -42,23 +42,33 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
 <li><a href="How-search-works.html" aria-current="page">How search works</a></li>
 <li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a></li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="how-search-works">How search works</h1>
 <p>Search lives in four classes: <code>DrawerAdapter</code> builds and ranks the result list, <code>FuzzyScore</code>
@@ -68,13 +78,15 @@ timers and phone numbers. <code>Usage</code> supplies the "apps you use most" bo
 <p><code>DrawerAdapter.rebuild</code> decides what the list shows:</p>
 <ul>
 <li><strong>No query:</strong> every visible app, A to Z, with a letter header before each letter. In grid mode
-  each letter's apps are packed into rows of 3 to 5. Private Space apps follow in their own section.</li>
+    each letter's apps are packed into rows of 3 to 5. Private Space apps follow in their own section.</li>
 <li><strong>A query starting with "."</strong>: only the dot shortcut's result (<code>SearchExtras.dot</code>).</li>
-<li><strong>Any other query</strong>, top to bottom:
-  1. quick answers (<code>SearchExtras.top</code>): a sum, a timer, a phone number, a web address;
-  2. matching apps, ranked (<code>rank</code>);
-  3. matching Android settings pages (<code>SearchExtras.settings</code>), at most four;
-  4. a web search with the chosen engine (<code>SearchExtras.web</code>).</li>
+<li><strong>Any other query</strong>, top to bottom:<ol>
+<li>quick answers (<code>SearchExtras.top</code>): a sum, a timer, a phone number, a web address;</li>
+<li>matching apps, ranked (<code>rank</code>);</li>
+<li>matching Android settings pages (<code>SearchExtras.settings</code>), at most four;</li>
+<li>a web search with the chosen engine (<code>SearchExtras.web</code>).</li>
+</ol>
+</li>
 </ul>
 <p>Rows are plain objects whose class decides how they're drawn: <code>Character</code> (letter header), <code>String</code>
 (section title), <code>AppEntry</code> or <code>Hit</code> (an app; a <code>Hit</code> also knows which letters matched),
@@ -181,7 +193,7 @@ shunting-yard algorithm (<code>toPostfix</code>), and evaluates that with a stac
 <ul>
 <li><code>x</code>, <code>×</code> and <code>*</code> all multiply; <code>/</code> and <code>÷</code> divide; <code>^</code> and <code>**</code> are powers.</li>
 <li>A final <code>+n%</code> or <code>-n%</code> is a shop-style percentage: <code>80+15%</code> is 92. A <code>%</code> anywhere else is the
-  remainder.</li>
+    remainder.</li>
 <li><code>,</code> works as a decimal point and <code>'</code> as a thousands separator.</li>
 <li><code>^</code> groups left to right (<code>2^3^2</code> is 64) and unary minus binds tighter than <code>^</code> (<code>-2^2</code> is 4).</li>
 <li>Results are rounded to 16 significant digits.</li>

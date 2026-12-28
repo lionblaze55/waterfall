@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Releasing - Waterfall wiki</title>
+<meta name="description" content="Releasing - Waterfall wiki">
+<meta property="og:title" content="Releasing - Waterfall wiki">
+<meta property="og:description" content="Releasing - Waterfall wiki">
+<meta name="theme-color" content="#0a121b">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<div class="dark">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="../index.html">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="#0c3547"></rect><path d="M41 37v22M54 31v41M67 41v24" stroke-width="7" stroke-linecap="round" fill="none" stroke="#8fddf5"></path><path d="M41 70v0.5M67 76v0.5" stroke-width="7" stroke-linecap="round" stroke="#5cc3ea"></path></svg>
+<span class="brand-name">Waterfall</span>
+</a>
+<div class="nav-links">
+<a href="../index.html#features">Features</a>
+<a href="../index.html#wallpapers">Screenshots</a>
+<a href="../wiki/index.html">Wiki</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../index.html#support">Support</a>
+</div>
+<a class="nav-github" href="https://github.com/lionblaze55/waterfall">GitHub</a>
+<a class="button button-primary button-small" href="../download.html">Download</a>
+</nav>
+</div>
+
+<div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
+<p><strong>User guide</strong></p>
+<ul>
+<li><a href="Getting-started.html">Getting started</a></li>
+<li><a href="Using-Waterfall.html">Using Waterfall</a></li>
+<li><a href="Search.html">Search</a></li>
+<li><a href="Icons.html">Icons</a></li>
+<li><a href="Backups.html">Backups</a></li>
+<li><a href="Settings.html">Settings</a></li>
+<li><a href="Features.html">Features</a></li>
+<li><a href="Troubleshooting.html">Troubleshooting</a></li>
+<li><a href="Privacy.html">Privacy</a></li>
+</ul>
+<p><strong>Developer guide</strong></p>
+<ul>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
+<li><a href="Code-tour.html">Code tour</a></li>
+<li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
+<li><a href="How-search-works.html">How search works</a></li>
+<li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
+<li><a href="How-data-is-stored.html">How data is stored</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
+<li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html" aria-current="page">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
+</ul></nav>
+<main class="doc"><h1 id="releasing">Releasing</h1>
+<p>The steps for putting out a new version, in order. You build and sign it; GitHub publishes it
+(step 5). A release takes about half an hour, most
+of it testing on a phone.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li><code>main</code> builds and the <strong>check</strong> workflow on GitHub is green. (New here? See <a href="Developer-guide.html">Developer guide</a>.)</li>
+<li>You have the release signing key, <code>signing/waterfall.jks</code>, and its password. Every release must be
+    signed with this same key, or Android refuses to install it over the previous version and people
+    have to uninstall (losing their setup) to update.</li>
+</ul>
+<p>Keep a copy of the key somewhere safe outside this folder, such as a password manager or an
+encrypted backup. It is deliberately left out of git, and there is no way to recover it.</p>
+<h2 id="1-bump-the-version">1. Bump the version</h2>
+<pre><code class="language-sh">python3 tools/bump_version.py 1.8.0
+</code></pre>
+<p>This sets the new version in <code>AndroidManifest.xml</code> (the versionCode goes up by one), and adds empty entries to <code>CHANGELOG.md</code> and the F-Droid changelog.</p>
+<p>Pick the number by what changed: the last part for fixes only (1.7.1), the middle part for new
+features (1.8.0), the first part for big changes in how the app works (2.0.0).</p>
+<h2 id="2-write-the-release-notes">2. Write the release notes</h2>
+<ul>
+<li><code>CHANGELOG.md</code>: what changed, for people reading the repo. Lead with what users will notice.</li>
+<li><code>fastlane/metadata/android/en-US/changelogs/&lt;versionCode&gt;.txt</code>: a short version for app stores,
+    500 characters at most.</li>
+</ul>
+<h2 id="3-run-every-check">3. Run every check</h2>
+<pre><code class="language-sh">tools/check.sh --release
+</code></pre>
+<p>This builds the app, runs the tests and Android lint, and confirms that the version numbers and
+both changelogs agree. Run <code>python3 site/build.py</code> first, so the website's changelog and download
+pages have the new notes. It fails while the placeholder text from step 1 is still there.</p>
+<h2 id="4-test-on-a-real-phone">4. Test on a real phone</h2>
+<p>The screen tests that GitHub runs only show that the screens open, so try it by hand. Install over the
+previous release so you test the update path, not a fresh install:</p>
+<pre><code class="language-sh">./build.sh
+adb install -r build/Waterfall-1.8.0.apk
+</code></pre>
+<p>Smoke test (about ten minutes):</p>
+<ul>
+<li>[ ] The home screen comes up with your favorites, clock, date and battery.</li>
+<li>[ ] Swipe up: search opens and the keyboard rises. Type part of an app name, a sum (<code>12*3</code>) and a
+        timer (<code>5m</code>); each shows the right result.</li>
+<li>[ ] Slide along the alphabet: the list jumps and the letters bulge. Slide inward, pick an app,
+        let go: it opens.</li>
+<li>[ ] Swipe a favorite sideways: its menu opens with notifications and shortcuts.</li>
+<li>[ ] Long-press empty space → Add widget: the picker shows previews; adding one works.</li>
+<li>[ ] Music playing: controls appear in the header and play/pause works.</li>
+<li>[ ] Settings → Look → Animation-free mode on: everything still works, with no animations.</li>
+<li>[ ] Settings → Backup → Back up now: a new file appears in the folder.</li>
+<li>[ ] Whatever this release changed, tried properly.</li>
+</ul>
+<p>If you can, also try a second phone with a different Android version, or a small, slow one.</p>
+<h2 id="5-commit-push-and-drop">5. Commit, push and drop</h2>
+<pre><code class="language-sh">git add -A
+git commit -m &quot;Waterfall 1.8.0&quot;
+git push
+tools/drop-release.sh
+</code></pre>
+<p><code>tools/drop-release.sh</code> runs every check (<code>tools/check.sh --release</code>), builds the APK signed with
+your release key, and force-pushes it to the <code>apk-drop</code> branch along with its version and the <code>main</code>
+commit it was built from. The <strong>Publish APK</strong> workflow on that branch (<code>tools/publish-apk.yml</code>,
+copied there by the script) checks the APK is signed with the release key and publishes
+<strong>Waterfall 1.8.0</strong> tagged <code>v1.8.0</code> on that commit, with the APK, its SHA-256 file, and notes made
+from <code>CHANGELOG.md</code> by <code>tools/release_notes.py</code> (run it yourself to preview them). Watch it on the
+Actions tab; it takes about a minute. The website's download buttons point to the latest release,
+so they update too.</p>
+<p>The signing key never leaves your machine, and the branch only ever holds the latest drop, so it
+doesn't grow. A version that already has a release is never published twice, so it's safe to run
+the script again after a failure.</p>
+<h2 id="6-publishing-by-hand">6. Publishing by hand</h2>
+<p>Only needed if GitHub Actions is down.</p>
+<ol>
+<li>On GitHub, go to <strong>Releases → Draft a new release</strong>, type the tag <code>v1.8.0</code> and choose to create it
+    on publish, targeting <code>main</code>.</li>
+<li>Title it <strong>Waterfall 1.8.0</strong> and paste in the output of
+    <code>python3 tools/release_notes.py 1.8.0 build/Waterfall-1.8.0.apk</code>.</li>
+<li>Attach <code>build/Waterfall-1.8.0.apk</code>. Never
+    attach the test APK from the <strong>check</strong> workflow: it is a debug build.</li>
+<li>Publish.</li>
+</ol>
+<h2 id="7-afterwards">7. Afterwards</h2>
+<ul>
+<li>If the look changed, update the phone pictures on the website (<a href="https://github.com/lionblaze55/waterfall/blob/main/site/README.md">site/README.md</a>) and, once the app is
+    listed there, F-Droid's <code>phoneScreenshots</code> folder under <code>fastlane/</code>.</li>
+<li>If a setting was added or changed, check <code>docs/wiki/Settings.md</code> and the page about that feature.</li>
+<li>Keep an eye on new issues for a few days: problems on phones you didn't test show up here.</li>
+</ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul>
+<li><strong>A bad release is out:</strong> don't delete it. Fix the problem and release the next patch version
+    (1.8.1) as soon as you can. People who already updated can only move forward, because Android
+    won't install a lower versionCode over a higher one.</li>
+<li><strong>Wrong APK attached:</strong> edit the release, delete the asset and upload the right one.</li>
+<li><strong>The tag points at the wrong commit:</strong> delete the release and the tag on GitHub, then run
+    <code>tools/drop-release.sh</code> again (or publish by hand, step 6).</li>
+</ul>
+<p class="doc-edit"><a href="https://github.com/lionblaze55/waterfall/edit/main/docs/wiki/Releasing.md">Edit this page on GitHub</a></p></main></div>
+
+<div class="dark">
+<div class="footer">
+<div class="footer-inner">
+<p class="footer-credits">Waterfall is free software under the GNU GPL v3. Search and icon pack code adapted from <a href="https://github.com/Neamar/KISS">KISS Launcher</a>; gestures, Private Space and search shortcuts from <a href="https://github.com/luantak/fokuslauncher">Fokus Launcher</a>. Icons: <a href="https://github.com/Arcticons-Team/Arcticons">Arcticons</a> by Arcticons-Team, CC BY-SA 4.0.</p>
+<div class="footer-links"><a href="../wiki/Privacy.html">Privacy</a><a href="https://github.com/lionblaze55/waterfall">GitHub</a><a href="https://ko-fi.com/lionblaze55">Ko-fi</a></div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

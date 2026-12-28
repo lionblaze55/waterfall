@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a></li>
@@ -42,23 +42,33 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html">How the home screen works</a></li>
 <li><a href="How-search-works.html">How search works</a></li>
 <li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html" aria-current="page">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a></li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="how-data-is-stored">How data is stored</h1>
 <p>Everything Waterfall keeps lives in <strong>one SharedPreferences file named <code>waterfall</code></strong>, read and
@@ -275,13 +285,13 @@ Each part is read in its own <code>try</code>, so a damaged value loses only tha
 <ul>
 <li>Every stored value is included, sorted by key so the same settings always give the same text.</li>
 <li>Each value carries its type (<code>b</code> boolean, <code>i</code> int, <code>s</code> string, <code>set</code> string set), because
-  SharedPreferences needs it to write the value back. <code>1</code> is a format version.</li>
+    SharedPreferences needs it to write the value back. <code>1</code> is a format version.</li>
 <li><strong>Never exported</strong> (<code>Prefs.deviceOnly</code>): <code>widgets</code> and <code>pending_widget</code> (widget ids only mean
-  something on the phone that issued them), <code>weather</code> and <code>weather_seen</code> (just the latest data from
-  the weather app), <code>update_checked</code> (this phone's last check)
-  and every <code>backup_</code> key (they describe this phone's backups).</li>
+    something on the phone that issued them), <code>weather</code> and <code>weather_seen</code> (just the latest data from
+    the weather app), <code>update_checked</code> (this phone's last check)
+    and every <code>backup_</code> key (they describe this phone's backups).</li>
 <li>Usage counts are included in the file, but left out of <code>backup_hash</code>, so opening apps alone
-  doesn't produce a new backup.</li>
+    doesn't produce a new backup.</li>
 </ul>
 <p><code>Prefs.importJson</code> writes values back key by key with the same exclusions. A setting that isn't in
 the file keeps its current value, because the file only holds settings that had been changed.</p>
@@ -290,16 +300,16 @@ the file keeps its current value, because the file only holds settings that had 
 <ul>
 <li><strong>Daily / weekly:</strong> a periodic job.</li>
 <li><strong>When something changes:</strong> <code>WaterfallApp.backupWatcher</code> sees each change; if
-  <code>AutoBackup.worthBackingUp</code> (not usage, widgets or backup bookkeeping), it schedules a one-off
-  job two minutes later, at most 15. Rescheduling the same job id pushes it back, so a burst of
-  edits makes one backup.</li>
+    <code>AutoBackup.worthBackingUp</code> (not usage, widgets or backup bookkeeping), it schedules a one-off
+    job two minutes later, at most 15. Rescheduling the same job id pushes it back, so a burst of
+    edits makes one backup.</li>
 </ul>
 <p>Files are named <code>waterfall-backup-yyyy-MM-dd_HHmmss.json</code>, so sorting by name sorts by age, and the
 oldest beyond <code>backup_keep</code> are deleted. They're created through the Storage Access Framework
 (<code>DocumentsContract</code>), which is why any folder works, including SD cards and cloud folders.</p>
 <h2 id="resetting">Resetting</h2>
 <p><code>Prefs.resetSettings</code> removes every key except <code>favorites</code>, <code>hidden</code>, <code>renames</code>, <code>widgets</code>, <code>usage</code>,
-<code>setup_done</code>, <code>pending_widget</code> and the <code>backup_</code> keys. Settings go back to their defaults; what the
+<code>setup_done</code>, <code>pending_widget</code>, <code>weather</code>, <code>weather_seen</code>, <code>update_checked</code> and the <code>backup_</code> keys. Settings go back to their defaults; what the
 person built stays.</p>
 <h2 id="adding-something-to-store">Adding something to store</h2>
 <p>See <a href="Common-changes.html">Common changes</a>. In short: add a key constant in <code>Prefs</code>, read it with a default where it's

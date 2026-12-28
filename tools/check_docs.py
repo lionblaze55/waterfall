@@ -11,7 +11,10 @@ It reports:
     {@link Prefs#version}) because the code moved or was renamed
   - a `Class.member` in a Markdown file that doesn't exist in the source
   - a [[wiki link]] or relative Markdown link to a file, or a heading in it, that doesn't exist
-  - a class missing from README's "How the code is laid out" table
+  - a link to a page of the website that isn't in docs/
+  - a file or folder named in a Markdown file (`tools/check.sh`) that doesn't exist
+  - a class missing from the table in docs/wiki/Architecture.md, or a setting key missing from
+    docs/wiki/How-data-is-stored.md
   - (--release) version numbers that disagree between AndroidManifest.xml, CHANGELOG.md and the
     F-Droid changelog
 
@@ -24,6 +27,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA_DIR = 'app/src/main/java'
 DOC_DIRS = ['.', 'docs/wiki']
+SITE = 'https://lionblaze55.github.io/waterfall/'  # served from docs/
 # Written by bump_version.py into new changelog entries; a release must replace it.
 PLACEHOLDER = 'Describe the changes in this release.'
 
@@ -93,7 +97,8 @@ def check_references():
                     err(rel(path), line, f'comment refers to {target}.{name}, which does not exist')
 
 
-WIKI_LINK = re.compile(r'\[\[([^\]|]+)(?:\|[^\]]+)?\]\]')
+# [[Page]] or [[words|Page]]
+WIKI_LINK = re.compile(r'\[\[(?:[^\]|]+\|)?([^\]|]+)\]\]')
 MD_LINK = re.compile(r'\]\(([^)\s]+)\)')
 
 
@@ -114,6 +119,9 @@ def anchors(path):
 
 
 CODE_SPAN = re.compile(r'`[^`\n]+`')
+# A path in the repository, in a code span. Paths with <placeholders> or * don't match.
+REPO_PATH = re.compile(r'`((?:app|docs|fastlane|site|tools|\.github)/[\w./-]+)`')
+
 
 
 def check_docs():
@@ -140,6 +148,9 @@ def check_docs():
                     for target, name in DOT_REF.findall(span):
                         if target in codes and not declares(codes[target], name):
                             err(p, n, f'{span} refers to {target}.{name}, which does not exist')
+                for target in REPO_PATH.findall(line):
+                    if not os.path.exists(os.path.join(ROOT, target)):
+                        err(p, n, f'{target} does not exist')
                 line = CODE_SPAN.sub('', line)
                 if d == 'docs/wiki':
                     for m in WIKI_LINK.finditer(line):
@@ -148,6 +159,10 @@ def check_docs():
                             err(p, n, f'wiki link [[{m.group(1)}]] has no page docs/wiki/{target}.md')
                 for m in MD_LINK.finditer(line):
                     target = m.group(1)
+                    if target.startswith(SITE):
+                        built = target[len(SITE):].partition('#')[0]
+                        if not os.path.exists(os.path.join(ROOT, 'docs', built)):
+                            err(p, n, f'link to {target}, which the website does not have')
                     if re.match(r'^[a-z]+:', target):
                         continue  # web links aren't checked
                     target, _, anchor = target.partition('#')
@@ -158,21 +173,22 @@ def check_docs():
                         err(p, n, f'link to {m.group(1)}: no heading with that anchor')
 
 
-def check_class_list():
-    """README's "How the code is laid out" table must name every class, so it stays a complete
-    map of the code."""
-    readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
-    start = readme.find('## How the code is laid out')
-    if start < 0:
-        err('README.md', 1, 'no "How the code is laid out" section')
-        return
-    end = readme.find('\n## ', start + 1)
-    named = set(re.findall(r'`(\w+)`', readme[start:end if end > 0 else None]))
-    line = readme.count('\n', 0, start) + 1
+def check_lists():
+    """Two tables in the wiki promise to be complete: every class, and every stored setting."""
+    page = os.path.join('docs', 'wiki', 'Architecture.md')
+    text = open(os.path.join(ROOT, page), encoding='utf-8').read()
+    named = set(re.findall(r'`(\w+)`', text[text.index('## Every file'):]))
     for path in java_files():
         cls = os.path.basename(path)[:-5]
         if cls not in named:
-            err('README.md', line, f'{cls} is missing from the "How the code is laid out" table')
+            err(page, 1, f'{cls} is missing from the "Every file" table')
+
+    page = os.path.join('docs', 'wiki', 'How-data-is-stored.md')
+    text = open(os.path.join(ROOT, page), encoding='utf-8').read()
+    prefs = open(os.path.join(ROOT, JAVA_DIR, 'app/waterfall/launcher/Prefs.java'), encoding='utf-8').read()
+    for key in re.findall(r'static final String \w+ = "(\w+)";', prefs):
+        if f'`{key}`' not in text:
+            err(page, 1, f'the setting key {key} is not described')
 
 
 def check_versions():
@@ -198,7 +214,7 @@ def check_versions():
 def main():
     check_references()
     check_docs()
-    check_class_list()
+    check_lists()
     if '--release' in sys.argv:
         check_versions()
     for e in errors:

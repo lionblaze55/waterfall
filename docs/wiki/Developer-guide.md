@@ -1,64 +1,72 @@
 # Developer guide
 
-Start here if you want to change Waterfall's code. It's a small project on purpose: plain Java, no
-libraries, about 12,500 lines in one package. You can read your way around it in an afternoon.
+Everything you need to change Waterfall on your own. It's a small project on purpose: plain Java, no
+libraries, about 12,700 lines in one package.
 
-## Get set up
+## Start here
 
-[[Building from source]] lists what to install. Then `./build.sh install` puts a test version on your
-phone, beside the Waterfall you normally use and with its own settings, so you can try anything.
+1. [[Building from source]]: install the tools, and put a test version on your phone.
+2. [[Your first change]]: add a small feature from start to finish, in about half an hour.
+3. [[Android basics]]: only if you haven't written an Android app before. The dozen ideas Waterfall's
+   code relies on, and where to see each one.
+4. [[Architecture]]: how the pieces fit together, and what every file does.
 
-Before sending a change, run `tools/check.sh`. If it ends with "all checks passed", you're ready.
+You don't need to read the rest in advance. Come back for the page you need:
 
-## Read these first
+| I want to… | Page |
+| --- | --- |
+| add, change or remove something | [[Common changes]]: step-by-step recipes |
+| find out where a problem comes from | [[Testing and debugging]]: a table from symptom to file, and the tools |
+| follow what the code does when something happens | [[Code tour]] |
+| understand one part properly | [[How the home screen works]], [[How search works]], [[How icons work]], [[How weather and updates work]], [[How data is stored]] |
+| know why something is the way it is | [[Design decisions]] |
+| put out a new version | [[Releasing]] |
+| keep the project healthy over the years, or hand it over | [[Long-term upkeep]] |
+| look up a word | [[Glossary]] |
+| change the website | [site/README.md](https://github.com/lionblaze55/waterfall/blob/main/site/README.md) |
 
-1. [ARCHITECTURE.md](https://github.com/lionblaze55/waterfall/blob/main/ARCHITECTURE.md): how the
-   pieces fit together, in about ten minutes.
-2. [[Code tour]]: what happens, class by class, when you press home, search, pick an app, get a
-   notification or change a setting.
-3. The comment at the top of whichever class you're changing. Every class has one, and the
-   tricky methods explain themselves step by step.
+## The rules of the code
 
-## The rules of the house
-
-- **No libraries, almost no network.** Only the Android framework, `org.json` and the Java
-  standard library. The only network use is `Updates` asking GitHub for the latest
-  release and `UpdateInstaller` downloading it.
+- **No libraries in the app.** Only the Android framework and the Java standard library. Tests may use
+  libraries.
+- **Almost no network.** The only uses are `Updates`, which asks GitHub for the latest release, and
+  `UpdateInstaller`, which downloads it.
 - **New Android features sit behind a version check.** Waterfall runs on Android 8 and up, so
   anything newer goes inside `if (Build.VERSION.SDK_INT >= …)`. Android lint catches a missing one.
-- **Views in code.** No layout XML. Screens are built in methods like `HomeActivity.buildUi`.
-- **Slow work off the main thread.** Disk, other apps' resources and queries run on
-  `WaterfallApp.io`; results come back with `WaterfallApp.main.post(...)`.
-- **Works in animation-free mode.** Check `look.lite` before animating, and test with it on.
+- **Views are built in Java.** There are no layout XML files.
+- **Slow work stays off the main thread.** Disk, other apps' resources and calendar queries run on
+  `WaterfallApp.io`, and results come back with `WaterfallApp.main.post(...)`.
+- **Everything works in animation-free mode.** Check `look.lite` before animating, and test with it on.
 - **Clear before clever.** Make code faster only to fix something people would notice on a slow
-  phone, and in a form the next person can follow. A comment
-  says what it avoids. If it needs locks or flags shared between threads, find a simpler way or
-  leave it out.
-- **Explain the non-obvious.** Every class gets a doc comment. Numbers that change behaviour get a
-  comment saying why they are what they are.
+  phone, and in a form the next person can follow, with a comment saying what it avoids. If it needs
+  locks or flags shared between threads, find a simpler way or leave it out.
+- **Few settings.** A good default beats an option.
+
+## Comments
+
+- Every class starts with a comment saying what it is for.
+- Methods get one unless the name says it all.
+- Inside a method, explain why, not what: the reason for an order, a workaround for a phone, a limit.
+- A number that changes behaviour (a distance, a time, a size, a weight) says why it has that value.
+  Paddings and corner sizes don't need it.
+- If you change code, read the comment above it and fix it too. `tools/check_docs.py` finds comments
+  that name something that no longer exists, but it can't tell when one has become untrue.
 
 ## Where things are
 
 | Path | What's there |
 | --- | --- |
-| `app/src/main/java/app/waterfall/launcher/` | All the code, one package |
-| `app/src/main/res/` | The app icon, the themes, a few strings and the screen-lock service config |
-| `app/src/main/assets/arcticons/` | The built-in icon set, in a compact binary format |
-| `app/src/test/` | Tests for the logic, run on your computer |
+| `app/src/main/java/app/waterfall/launcher/` | All the code. [[Architecture]] lists every file |
 | `app/src/main/AndroidManifest.xml` | The version number, the supported Android versions, permissions, and the parts of the app Android can start |
+| `app/src/main/res/` | The app icon, the weather icons, the themes and a few strings |
+| `app/src/main/assets/arcticons/` | The built-in icon set, in a compact binary format |
+| `app/src/debug/` | The name of the test version |
+| `app/src/test/` | Tests for the logic, run on your computer |
+| `app/lint.xml` | The Android lint checks that are turned off, and why |
 | `build.sh` | Builds the APK |
 | `tools/` | Scripts: `check.sh` and the checks it runs, `screens.py`, `bump_version.py`, releasing, the Arcticons converter |
-| `docs/*.html`, `docs/wiki/*.html`, `docs/fonts/` | The website and its fonts, served by GitHub Pages. Generated: don't edit by hand |
-| `site/` | The website's sources: words in `src/index.html`, looks in `src/style.css`. `build.py` puts them together and turns the wiki and changelog into pages; `site/README.md` says where to change what |
 | `docs/wiki/` | This wiki |
+| `site/` | The website's sources |
+| `docs/*.html`, `docs/wiki/*.html` | The website. Generated by `site/build.py`: don't edit by hand |
 | `fastlane/` | Store listing text for F-Droid |
-
-## Find your way to a change
-
-| I want to… | Read |
-| --- | --- |
-| understand one subsystem | [[How the home screen works]], [[How search works]], [[How icons work]], [[How data is stored]] |
-| make a common change | [[Common changes]]: settings, gesture actions, quick answers, search engines, glyphs, tests |
-| look up a term | [[Glossary]] |
-| put out a release | [RELEASING.md](https://github.com/lionblaze55/waterfall/blob/main/RELEASING.md) |
-| send a change | [CONTRIBUTING.md](https://github.com/lionblaze55/waterfall/blob/main/CONTRIBUTING.md) |
+| `.github/workflows/check.yml` | What GitHub runs on every push |

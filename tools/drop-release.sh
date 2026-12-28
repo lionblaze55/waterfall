@@ -24,7 +24,7 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 if [ ! -f signing/waterfall.jks ]; then
-    echo "The release key, signing/waterfall.jks, isn't here. See RELEASING.md." >&2
+    echo "The release key, signing/waterfall.jks, isn't here. See docs/wiki/Releasing.md." >&2
     exit 1
 fi
 if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$commit" ]; then

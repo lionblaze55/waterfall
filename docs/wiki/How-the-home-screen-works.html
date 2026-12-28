@@ -32,7 +32,7 @@
 </div>
 
 <div class="wiki"><nav class="wiki-nav" aria-label="Wiki pages"><p><strong><a href="index.html">Home</a></strong></p>
-<p><strong>Using Waterfall</strong></p>
+<p><strong>User guide</strong></p>
 <ul>
 <li><a href="Getting-started.html">Getting started</a></li>
 <li><a href="Using-Waterfall.html">Using Waterfall</a></li>
@@ -42,23 +42,33 @@
 <li><a href="Settings.html">Settings</a></li>
 <li><a href="Features.html">Features</a></li>
 <li><a href="Troubleshooting.html">Troubleshooting</a></li>
-</ul>
-<p><strong>About</strong></p>
-<ul>
 <li><a href="Privacy.html">Privacy</a></li>
-<li><a href="Building-from-source.html">Building from source</a></li>
 </ul>
-<p><strong>Developers</strong></p>
+<p><strong>Developer guide</strong></p>
 <ul>
-<li><a href="Developer-guide.html">Developer guide</a></li>
+<li><a href="Developer-guide.html">Start here</a></li>
+<li><a href="Building-from-source.html">Building from source</a></li>
+<li><a href="Your-first-change.html">Your first change</a></li>
+<li><a href="Android-basics.html">Android basics</a></li>
+<li><a href="Common-changes.html">Common changes</a></li>
+<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+</ul>
+<p><strong>How it works</strong></p>
+<ul>
+<li><a href="Architecture.html">Architecture</a></li>
 <li><a href="Code-tour.html">Code tour</a></li>
 <li><a href="How-the-home-screen-works.html" aria-current="page">How the home screen works</a></li>
 <li><a href="How-search-works.html">How search works</a></li>
 <li><a href="How-icons-work.html">How icons work</a></li>
+<li><a href="How-weather-and-updates-work.html">How weather and updates work</a></li>
 <li><a href="How-data-is-stored.html">How data is stored</a></li>
-<li><a href="Common-changes.html">Common changes</a></li>
-<li><a href="Testing-and-debugging.html">Testing and debugging</a></li>
+<li><a href="Design-decisions.html">Design decisions</a></li>
 <li><a href="Glossary.html">Glossary</a></li>
+</ul>
+<p><strong>Running the project</strong></p>
+<ul>
+<li><a href="Releasing.html">Releasing</a></li>
+<li><a href="Long-term-upkeep.html">Long-term upkeep</a></li>
 </ul></nav>
 <main class="doc"><h1 id="how-the-home-screen-works">How the home screen works</h1>
 <p>The home screen is one activity, <code>HomeActivity</code>, helped by seven classes that each own one part:
@@ -147,17 +157,17 @@ key, a row in <code>SettingsActivity</code> and a line where it's used, with no 
 <code>date</code>, <code>glance</code>, <code>media</code>, drawn by <code>HeaderWidget</code> and <code>MediaView</code>) and app widgets (<code>w:&lt;id&gt;</code>).</p>
 <ul>
 <li><code>Prefs.layout()</code> returns the saved order, repairing it on the way: unknown ids are dropped,
-  missing built-ins are put back near their usual place, new widgets go at the end.</li>
+    missing built-ins are put back near their usual place, new widgets go at the end.</li>
 <li><code>HomeBlocks.rebuildBlocks</code> wraps each block in a <code>WidgetFrame</code>, which adds the long-press menu.
-  Before that it removes widgets whose app was uninstalled.</li>
+    Before that it removes widgets whose app was uninstalled.</li>
 <li><code>HomeBlocks.syncBlocks</code> hides frames whose content is hidden (clock switched off, nothing
-  playing) and sets the gaps: 4 dp between text blocks, 16 dp around widgets and music.</li>
+    playing) and sets the gaps: 4 dp between text blocks, 16 dp around widgets and music.</li>
 <li>The <code>clock</code> block is a row: the clock on its side and the weather chip on the other, its icon
-  starting 6 dp below the top of the digits, as in Fokus. <code>WeatherReceiver</code> stores new weather
-  directly, and <code>HomeActivity</code>'s <code>weatherWatcher</code> refreshes the header when it arrives. See
-  <code>Weather</code> for the message format.</li>
+    starting 6 dp below the top of the digits, as in Fokus. <code>WeatherReceiver</code> stores new weather
+    directly, and <code>HomeActivity</code>'s <code>weatherWatcher</code> refreshes the header when it arrives. See
+    <code>Weather</code> for the message format.</li>
 <li>Built-in blocks can be moved but not removed: they're switched off in settings. Moving skips
-  hidden blocks, so every move visibly does something.</li>
+    hidden blocks, so every move visibly does something.</li>
 </ul>
 <p>Adding a widget is a chain of up to three screens (picker, Android's bind permission, the widget's
 own setup), each returning to <code>onActivityResult</code>. The widget id is saved in <code>pending_widget</code> while
@@ -226,12 +236,12 @@ the system's light or dark mode rather than the wallpaper, since it has its own 
 <h2 id="notifications-and-music">Notifications and music</h2>
 <ul>
 <li><code>NotifService</code> (a notification listener) batches changes for 120 ms, then gives <code>NotifStore</code> a
-  fresh snapshot: per app and profile, newest first, without ongoing notifications or group
-  summaries. The home screen listens and updates previews and dots (<code>syncNotifs</code>).</li>
+    fresh snapshot: per app and profile, newest first, without ongoing notifications or group
+    summaries. The home screen listens and updates previews and dots (<code>syncNotifs</code>).</li>
 <li><code>MediaWatcher</code> follows every active media session (allowed because the notification listener is
-  connected), picks the one playing, and only notifies when something visible changes. <code>MediaView</code>
-  draws the controls. <code>MediaActions</code> guesses the app's like and save buttons from keywords in their
-  names, because Android has no standard for them.</li>
+    connected), picks the one playing, and only notifies when something visible changes. <code>MediaView</code>
+    draws the controls. <code>MediaActions</code> guesses the app's like and save buttons from keywords in their
+    names, because Android has no standard for them.</li>
 </ul>
 <h2 id="insets-and-edges">Insets and edges</h2>
 <p>The window draws behind the status bar, navigation bar and keyboard. <code>applyInsets</code> pads each layer

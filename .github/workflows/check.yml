@@ -3,7 +3,7 @@
 #   screens  opens the app's screens on an emulator (tools/screens.py)
 #
 # The APK kept from a run is the test version. It installs beside the real Waterfall and is only for
-# testing: releases are built and signed on your own computer (RELEASING.md).
+# testing: releases are built and signed on your own computer (docs/wiki/Releasing.md).
 name: check
 
 on:
