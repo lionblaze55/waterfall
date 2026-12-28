@@ -1,0 +1,2 @@
+• Nothing should look or work differently: this version tidies the code and explains it better.
+• The wiki on the website now has a user guide and a developer guide.

@@ -3,6 +3,17 @@
 All notable changes to Waterfall. Version numbers follow `versionName` (`versionCode` in
 brackets).
 
+## 1.9.3 (21): documentation, nothing should look or work differently
+
+- **Wiki:** it now has a user guide and a developer guide. The developer guide covers setting up the
+  tools, a first change from start to finish, recipes for common changes, how each part works, where to
+  look when something breaks, and how to look after the project over the years.
+- **Code:** the longest methods are split into smaller ones, and more of the code is explained in
+  comments.
+- **Checks:** `tools/check.sh` now also fails when a file or setting is missing from the documentation,
+  or when a page mentions something that is gone.
+- **Website:** lists and code examples inside numbered steps show up properly.
+
 ## 1.9.2 (20): upkeep behind the scenes, nothing should look or work differently
 
 This version is about keeping Waterfall easy to maintain.
